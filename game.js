@@ -1,0 +1,11475 @@
+"use strict";
+(() => {
+  var __defProp = Object.defineProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+
+  // src/asset.ts
+  var asset = (p) => globalThis.__ASSETS?.[p] ?? p;
+
+  // src/data.ts
+  var RARITIES = [
+    { name: "Common", color: "#c4cdd9", glow: "#ffffff", sell: 8, odds: 0.7 },
+    { name: "Rare", color: "#3d9bff", glow: "#9fd0ff", sell: 20, odds: 0.245 },
+    { name: "Epic", color: "#b45cff", glow: "#e2bcff", sell: 50, odds: 0.05 },
+    { name: "Legendary", color: "#ffb300", glow: "#ffe28a", sell: 120, odds: 5e-3 },
+    { name: "Mythic", color: "#ff4f7b", glow: "#ffb3c6", sell: 300, odds: 0 }
+    // crafted from recipes only
+  ];
+  var RARITY_MARK = [
+    { letter: "C", shape: "circle" },
+    { letter: "R", shape: "diamond" },
+    { letter: "E", shape: "triangle" },
+    { letter: "L", shape: "star" },
+    { letter: "M", shape: "hex" }
+  ];
+  var HEROES = [
+    // ---------- Common ----------
+    {
+      id: "squire",
+      name: "Ash Squire",
+      rarity: 0,
+      role: "Swordsman",
+      lore: "A rookie blade who trains at dawn.",
+      dmg: 14,
+      rate: 1.1,
+      range: 150,
+      proj: "slash",
+      projSpeed: 520,
+      skill: { name: "Whirl Cut", desc: "Spins into a blade storm: 3\xD7 damage in an area.", every: 6, kind: "whirl", mult: 3, r: 55 }
+    },
+    {
+      id: "spark",
+      name: "Spark Pupil",
+      rarity: 0,
+      role: "Mage",
+      lore: "First-year student. Explodes things by accident.",
+      dmg: 10,
+      rate: 0.9,
+      range: 170,
+      proj: "spark",
+      projSpeed: 420,
+      splash: 40,
+      skill: { name: "Spark Burst", desc: "Fires 5 sparks at 5 foes, 2\xD7 damage each.", every: 7, kind: "burst", mult: 2, n: 5 }
+    },
+    {
+      id: "acolyte",
+      name: "Bone Acolyte",
+      rarity: 0,
+      role: "Necromancer",
+      lore: "Carries a lantern skull that whispers.",
+      dmg: 9,
+      rate: 1,
+      range: 165,
+      proj: "skull",
+      projSpeed: 380,
+      slow: { pct: 0.2, dur: 1.2 },
+      skill: { name: "Bone Rain", desc: "Skulls rain down: 2\xD7 damage and a 40% slow.", every: 7, kind: "rain", mult: 2, r: 65, slow: { pct: 0.4, dur: 2 } }
+    },
+    // ---------- Rare ----------
+    {
+      id: "gravekid",
+      name: "Graveyard Kid",
+      rarity: 1,
+      role: "Zombie herder",
+      lore: "Skips class to walk his zombies. They adore him.",
+      dmg: 20,
+      rate: 1.2,
+      range: 180,
+      proj: "rot",
+      projSpeed: 460,
+      slow: { pct: 0.25, dur: 1 },
+      skill: { name: "Shambling Horde", desc: "Sends 2 zombies down the road. They grab and slow every monster they touch.", every: 8, kind: "horde", mult: 1.2, minions: { n: 2, life: 8, slow: 0.5 } }
+    },
+    {
+      id: "archer",
+      name: "Wisp Archer",
+      rarity: 1,
+      role: "Archer",
+      lore: "Her arrows are guided by forest wisps.",
+      dmg: 22,
+      rate: 2,
+      range: 230,
+      proj: "arrow",
+      projSpeed: 760,
+      skill: { name: "Arrow Storm", desc: "A volley from the sky: 4\xD7 damage in an area.", every: 6, kind: "rain", mult: 4, r: 60 }
+    },
+    {
+      id: "warden",
+      name: "Rune Warden",
+      rarity: 1,
+      role: "Guardian",
+      lore: "Rune shield, iron will.",
+      dmg: 32,
+      rate: 0.9,
+      range: 160,
+      proj: "rune",
+      projSpeed: 480,
+      stun: { chance: 0.15, dur: 0.6 },
+      skill: { name: "Rune Prison", desc: "Locks foes in runes: 2\xD7 damage and a 1.5 s stun.", every: 8, kind: "prison", mult: 2, r: 65, stun: 1.5 }
+    },
+    {
+      id: "binder",
+      name: "Grave Binder",
+      rarity: 1,
+      role: "Necromancer",
+      lore: "Binds restless souls with a chained tome.",
+      dmg: 16,
+      rate: 1,
+      range: 190,
+      proj: "chain",
+      projSpeed: 500,
+      dot: { dps: 22, dur: 3 },
+      skill: { name: "Soul Chains", desc: "Chains 6 foes together with a heavy curse.", every: 7, kind: "chains", mult: 1.5, n: 6, burn: { mult: 1.5, dur: 4 } }
+    },
+    {
+      id: "ironwolf",
+      name: "Iron Fang",
+      rarity: 1,
+      role: "Beast summon",
+      lore: "An armored wolf spirit bound by an old pact.",
+      creature: true,
+      dmg: 26,
+      rate: 1.4,
+      range: 170,
+      proj: "fang",
+      projSpeed: 620,
+      skill: { name: "Pack Howl", desc: "Nearby heroes attack 50% faster for 5 s.", every: 9, kind: "howl", mult: 0, r: 110, haste: { pct: 0.5, dur: 5 } }
+    },
+    {
+      id: "golem",
+      name: "Moss Golem",
+      rarity: 1,
+      role: "Construct",
+      lore: "A ruin guardian that woke up covered in moss.",
+      creature: true,
+      dmg: 36,
+      rate: 0.75,
+      range: 160,
+      proj: "rock",
+      projSpeed: 420,
+      splash: 35,
+      skill: { name: "Quake", desc: "Slams the ground: 2.5\xD7 damage and a 1 s stun.", every: 8, kind: "quake", mult: 2.5, r: 80, stun: 1 }
+    },
+    // ---------- Epic ----------
+    {
+      id: "weaver",
+      name: "Bone Weaver",
+      rarity: 2,
+      role: "Undead spider",
+      lore: "Spins webs from the threads of old graves.",
+      creature: true,
+      dmg: 50,
+      rate: 1.3,
+      range: 200,
+      proj: "venom",
+      projSpeed: 520,
+      dot: { dps: 30, dur: 3 },
+      skill: { name: "Web Grave", desc: "Webs an area: 2\xD7 damage, a 1.5 s hold and strong venom.", every: 7, kind: "web", mult: 2, r: 80, stun: 1.5, burn: { mult: 1.2, dur: 4 } }
+    },
+    {
+      id: "duelist",
+      name: "Eclipse Duelist",
+      rarity: 2,
+      role: "Twin blades",
+      lore: "Strikes twice before the shadow falls.",
+      dmg: 70,
+      rate: 1.6,
+      range: 170,
+      proj: "moon",
+      projSpeed: 640,
+      crit: { chance: 0.3, mult: 2.5 },
+      skill: { name: "Eclipse", desc: "Six shadow cuts on one foe: 6\xD7 damage.", every: 6, kind: "eclipse", mult: 6 }
+    },
+    {
+      id: "frost",
+      name: "Frost Archmage",
+      rarity: 2,
+      role: "Archmage",
+      lore: "Reborn with all her old spells intact.",
+      dmg: 55,
+      rate: 0.8,
+      range: 210,
+      proj: "ice",
+      projSpeed: 420,
+      splash: 70,
+      slow: { pct: 0.35, dur: 1.5 },
+      skill: { name: "Blizzard", desc: "Freezes an area: 3\xD7 damage and a 1.2 s freeze.", every: 8, kind: "blizzard", mult: 3, r: 95, stun: 1.2 }
+    },
+    {
+      id: "summoner",
+      name: "Pact Summoner",
+      rarity: 2,
+      role: "Summoner",
+      lore: "Her fox spirit hunts three foes at once.",
+      dmg: 48,
+      rate: 1.2,
+      range: 220,
+      proj: "spirit",
+      projSpeed: 560,
+      chain: 2,
+      skill: { name: "Foxfire Pack", desc: "Three fox spirits hunt for 3\xD7 damage each.", every: 7, kind: "fox", mult: 3, n: 3 }
+    },
+    {
+      id: "wyvern",
+      name: "Ember Wyvern",
+      rarity: 2,
+      role: "Drake summon",
+      lore: "Small, armored and very easily annoyed.",
+      creature: true,
+      dmg: 58,
+      rate: 1,
+      range: 200,
+      proj: "fire",
+      projSpeed: 480,
+      splash: 50,
+      dot: { dps: 20, dur: 2 },
+      skill: { name: "Flame Breath", desc: "Breathes fire: 3\xD7 damage and a strong burn.", every: 7, kind: "breath", mult: 3, r: 85, burn: { mult: 1, dur: 3 } }
+    },
+    {
+      id: "paladin",
+      name: "Oathbound Armor",
+      rarity: 2,
+      role: "Living armor",
+      lore: "An empty suit of armor that kept its oath.",
+      creature: true,
+      dmg: 85,
+      rate: 0.9,
+      range: 180,
+      proj: "holy",
+      projSpeed: 560,
+      skill: { name: "Judgment", desc: "A pillar of light hits the toughest foe for 10\xD7.", every: 8, kind: "judgment", mult: 10 }
+    },
+    // ---------- Legendary ----------
+    {
+      id: "captain",
+      name: "Bone Captain",
+      rarity: 3,
+      role: "Undead commander",
+      lore: "Died holding the line. Still holding it.",
+      creature: true,
+      dmg: 175,
+      rate: 1,
+      range: 200,
+      proj: "cleave",
+      projSpeed: 600,
+      splash: 50,
+      skill: { name: "Rise, Legion!", desc: "Raises 3 skeleton soldiers that march into the monsters, cutting everything they meet.", every: 8, kind: "legion", mult: 1.5, minions: { n: 3, life: 6 } }
+    },
+    {
+      id: "sovereign",
+      name: "Grave Sovereign",
+      rarity: 3,
+      role: "Necro lord",
+      lore: "Commands a tide of shades from beyond.",
+      dmg: 150,
+      rate: 1,
+      range: 240,
+      proj: "shade",
+      projSpeed: 520,
+      chain: 4,
+      dot: { dps: 90, dur: 3 },
+      skill: { name: "Shade Tide", desc: "A wave of shades: 3\xD7 damage and a curse on everything in range.", every: 9, kind: "tide", mult: 3, burn: { mult: 1, dur: 4 } }
+    },
+    {
+      id: "sage",
+      name: "Starfall Sage",
+      rarity: 3,
+      role: "Archmage",
+      lore: "Calls stars down from a forbidden sky.",
+      dmg: 300,
+      rate: 0.5,
+      range: 260,
+      proj: "star",
+      projSpeed: 700,
+      splash: 110,
+      stun: { chance: 0.25, dur: 0.8 },
+      skill: { name: "Starfall", desc: "Five meteors: 3\xD7 damage each, with a stun.", every: 9, kind: "meteor", mult: 3, n: 5, r: 75, stun: 0.6 }
+    },
+    {
+      id: "reaper",
+      name: "Moon Reaper",
+      rarity: 3,
+      role: "Reaper",
+      lore: "Her scythe harvests what is already fading.",
+      dmg: 190,
+      rate: 1.3,
+      range: 190,
+      proj: "scythe",
+      projSpeed: 620,
+      splash: 55,
+      execute: 0.12,
+      skill: { name: "Harvest Moon", desc: "A giant crescent: 3\xD7 damage, reaps foes below 25%.", every: 8, kind: "harvest", mult: 3, r: 115, execute: 0.25 }
+    },
+    {
+      id: "phoenix",
+      name: "Dawn Phoenix",
+      rarity: 3,
+      role: "Firebird summon",
+      lore: "Every time it falls, it rises brighter.",
+      creature: true,
+      dmg: 170,
+      rate: 1.1,
+      range: 230,
+      proj: "fire",
+      projSpeed: 560,
+      splash: 60,
+      dot: { dps: 60, dur: 2 },
+      skill: { name: "Rebirth Blaze", desc: "A ring of fire: 3\xD7 damage and a burn on everything in range.", every: 10, kind: "blaze", mult: 3, burn: { mult: 1.2, dur: 3 } }
+    },
+    {
+      id: "dragon",
+      name: "Tempest Dragon",
+      rarity: 3,
+      role: "Dragon summon",
+      lore: "Sleeps in storm clouds. Wakes up loud.",
+      creature: true,
+      dmg: 160,
+      rate: 1.2,
+      range: 240,
+      proj: "bolt",
+      projSpeed: 900,
+      chain: 2,
+      skill: { name: "Thunderstorm", desc: "8 lightning strikes, 3\xD7 damage each.", every: 9, kind: "thunder", mult: 3, n: 8, stun: 0.4 }
+    }
+  ];
+  HEROES.push(
+    {
+      id: "archon",
+      name: "Ossuary Archon",
+      rarity: 4,
+      role: "Mythic necromancer",
+      lore: "Headmaster of a school that teaches the dead to fight.",
+      creature: true,
+      dmg: 520,
+      rate: 1.1,
+      range: 260,
+      proj: "shade",
+      projSpeed: 560,
+      chain: 4,
+      dot: { dps: 260, dur: 3 },
+      skill: {
+        name: "Army of the Grave",
+        desc: "Raises 5 skeleton soldiers and curses every monster in range: 3\xD7 damage.",
+        every: 8,
+        kind: "archon",
+        mult: 3,
+        minions: { n: 5, life: 7 },
+        burn: { mult: 1, dur: 4 }
+      }
+    },
+    {
+      id: "seraph",
+      name: "Seraph of Dawn",
+      rarity: 4,
+      role: "Mythic guardian",
+      lore: "Four wings, one oath: nothing passes the dawn.",
+      dmg: 600,
+      rate: 1,
+      range: 260,
+      proj: "holy",
+      projSpeed: 620,
+      splash: 70,
+      skill: { name: "Daybreak", desc: "Light floods the whole map: 4\xD7 damage and a 1 s stun on every monster.", every: 10, kind: "daybreak", mult: 4, stun: 1 }
+    },
+    {
+      id: "leviathan",
+      name: "Sky Leviathan",
+      rarity: 4,
+      role: "Mythic storm beast",
+      lore: "An armored whale that swims through thunderclouds.",
+      creature: true,
+      dmg: 560,
+      rate: 1.2,
+      range: 270,
+      proj: "bolt",
+      projSpeed: 900,
+      chain: 3,
+      splash: 40,
+      skill: { name: "Cataclysm", desc: "12 lightning strikes for 3\xD7 damage, and every monster is slowed by 40%.", every: 9, kind: "cataclysm", mult: 3, n: 12, stun: 0.4 }
+    }
+  );
+  var RECIPES = [
+    { mythic: "archon", needs: ["captain", "gravekid", "weaver"] },
+    { mythic: "seraph", needs: ["phoenix", "paladin", "warden"] },
+    { mythic: "leviathan", needs: ["dragon", "wyvern", "ironwolf"] }
+  ];
+  var recipeFor = (id) => RECIPES.find((r) => r.mythic === id);
+  var NECRO = ["acolyte", "binder", "gravekid", "weaver", "sovereign", "reaper", "captain", "archon"];
+  var HOLY = ["squire", "warden", "paladin", "phoenix", "sage", "seraph"];
+  var factionOf = (id) => NECRO.includes(id) ? "necro" : HOLY.includes(id) ? "holy" : "neutral";
+  var FACTIONS = {
+    necro: { name: "Necro", color: "#7dff9a", need: 3, bonus: "Slain monsters may rise as skeletons that fight for you (20%)" },
+    holy: { name: "Holy", color: "#ffe07a", need: 3, bonus: "+20% damage to bosses for every hero" },
+    neutral: { name: "Neutral", color: "#c9bfe6", need: 0, bonus: "" }
+  };
+  var HERO_BY_ID = Object.fromEntries(HEROES.map((h) => [h.id, h]));
+  var heroesOfRarity = (r) => HEROES.filter((h) => h.rarity === r);
+  var MONSTERS = {
+    // Verdant Meadow
+    ghoul: { id: "ghoul", name: "Ghoul Pup", hp: 1, speed: 58, size: 13, weight: 1, gold: 2, stones: 0 },
+    bat: { id: "bat", name: "Grave Bat", hp: 0.7, speed: 92, size: 12, weight: 1, gold: 2, stones: 0 },
+    imp: { id: "imp", name: "Ember Imp", hp: 1, speed: 72, size: 13, weight: 1, gold: 2, stones: 0 },
+    knight: { id: "knight", name: "Rust Knight", hp: 2.1, speed: 44, size: 15, weight: 1, gold: 3, stones: 0 },
+    wraith: { id: "wraith", name: "Mist Wraith", hp: 1.3, speed: 78, size: 14, weight: 1, gold: 2, stones: 0 },
+    // Frostpeak
+    snowslime: { id: "snowslime", name: "Snow Slime", hp: 1, speed: 60, size: 13, weight: 1, gold: 2, stones: 0 },
+    yeti: { id: "yeti", name: "Yeti Cub", hp: 2.4, speed: 42, size: 16, weight: 1, gold: 3, stones: 0, armor: 0.25 },
+    // Ember Wastes
+    magmaslime: { id: "magmaslime", name: "Magma Slime", hp: 1.1, speed: 56, size: 13, weight: 1, gold: 2, stones: 0, regen: 0.03 },
+    salamander: { id: "salamander", name: "Salamander", hp: 0.9, speed: 105, size: 13, weight: 1, gold: 2, stones: 0 },
+    // Sunken Crypt
+    bogslime: { id: "bogslime", name: "Bog Slime", hp: 1.1, speed: 58, size: 13, weight: 1, gold: 2, stones: 0 },
+    skeleton: { id: "skeleton", name: "Rattle Bones", hp: 1.4, speed: 66, size: 14, weight: 1, gold: 2, stones: 0, regen: 0.04 },
+    toad: { id: "toad", name: "Crypt Toad", hp: 2.6, speed: 40, size: 16, weight: 1, gold: 3, stones: 0, armor: 0.3 },
+    // Void Rift
+    voidslime: { id: "voidslime", name: "Void Slime", hp: 1.3, speed: 62, size: 13, weight: 1, gold: 2, stones: 0, regen: 0.03, armor: 0.15 },
+    voideye: { id: "voideye", name: "Rift Eye", hp: 1, speed: 110, size: 13, weight: 1, gold: 2, stones: 0 },
+    // Bosses
+    colossus: { id: "colossus", name: "Bone Colossus", hp: 17.6, speed: 34, size: 30, weight: 20, gold: 50, stones: 2, boss: true },
+    lich: { id: "lich", name: "Lich Warden", hp: 17.6, speed: 38, size: 28, weight: 20, gold: 50, stones: 2, boss: true },
+    abyss: { id: "abyss", name: "Abyss Lord", hp: 18.7, speed: 36, size: 32, weight: 20, gold: 60, stones: 3, boss: true },
+    frostgiant: { id: "frostgiant", name: "Frost Giant", hp: 19.8, speed: 30, size: 32, weight: 20, gold: 55, stones: 2, boss: true, armor: 0.2 },
+    magmatitan: { id: "magmatitan", name: "Magma Titan", hp: 18.7, speed: 32, size: 32, weight: 20, gold: 60, stones: 3, boss: true, regen: 4e-3 },
+    herald: { id: "herald", name: "Void Herald", hp: 20.9, speed: 40, size: 30, weight: 20, gold: 70, stones: 3, boss: true, armor: 0.15, regen: 3e-3 }
+  };
+  var MAPS = [
+    {
+      id: "meadow",
+      name: "Courtyard & Grove",
+      blurb: "The Lucky Courtyard at the tower's foot and the Whispering Grove that grew around it.",
+      traits: "Slimes, wisps, critters and moss golems",
+      hpMult: 1,
+      crystalMult: 1,
+      goal: 15,
+      normal: ["ghoul", "bat", "imp", "knight", "wraith"],
+      bosses: ["colossus", "lich", "abyss"],
+      theme: {
+        grass: ["#7fd05a", "#4fae45"],
+        pathEdge: "#a07a4a",
+        path: "#e9cf98",
+        tiles: ["#f3e2bd", "#ead5a8"],
+        platform: "#c9a774",
+        deco: "tree",
+        ambient: "fireflies",
+        portal: ["#f6e0ff", "#c79bff", "#8f5cff"]
+      }
+    },
+    {
+      id: "frost",
+      name: "Bathhouse & Bazaar",
+      blurb: "The Sunken Bathhouse and the Sunlit Bazaar. Yetis shrug off weak hits.",
+      traits: "Armored crabs and turtles \xB7 desert raiders",
+      hpMult: 1.7,
+      crystalMult: 1.5,
+      goal: 18,
+      normal: ["snowslime", "yeti", "bat", "wraith", "snowslime"],
+      bosses: ["frostgiant", "lich", "frostgiant"],
+      theme: {
+        grass: ["#e8f4ff", "#bcd8f0"],
+        pathEdge: "#7fa6c9",
+        path: "#d6ecff",
+        tiles: ["#f4fbff", "#e0eefa"],
+        platform: "#9cbcd9",
+        deco: "pine",
+        ambient: "snow",
+        portal: ["#ffffff", "#9fe2ff", "#3d9bff"]
+      }
+    },
+    {
+      id: "ember",
+      name: "Pit & Grotto",
+      blurb: "The Smelting Pit and the Prism Grotto below it. Slimes reform and salamanders sprint.",
+      traits: "Lava slimes \xB7 fast salamanders \xB7 crystal golems",
+      hpMult: 2.2,
+      crystalMult: 2,
+      goal: 20,
+      normal: ["magmaslime", "salamander", "imp", "knight", "salamander"],
+      bosses: ["magmatitan", "abyss", "magmatitan"],
+      theme: {
+        grass: ["#5a3a3a", "#3a2228"],
+        pathEdge: "#2a1414",
+        path: "#8a5a3a",
+        tiles: ["#f0c9a0", "#e3b78a"],
+        platform: "#7a3a2a",
+        deco: "rock",
+        ambient: "embers",
+        portal: ["#fff0a0", "#ff8a2a", "#c43b2e"]
+      }
+    },
+    {
+      id: "crypt",
+      name: "Foundry & Sanctum",
+      blurb: "The Brass Foundry and the Cloud Sanctum above it. The bones keep putting themselves back together.",
+      traits: "Clockwork guards \xB7 sky lions and spirits",
+      hpMult: 2.9,
+      crystalMult: 2.5,
+      goal: 22,
+      normal: ["bogslime", "skeleton", "toad", "ghoul", "wraith"],
+      bosses: ["lich", "colossus", "lich"],
+      theme: {
+        grass: ["#3f6b5e", "#24443c"],
+        pathEdge: "#1e2e2a",
+        path: "#6f8a7a",
+        tiles: ["#d8e6d8", "#c4d6c6"],
+        platform: "#4a6a5a",
+        deco: "tomb",
+        ambient: "bubbles",
+        portal: ["#d0ffe8", "#7fd6c8", "#2f6a66"]
+      }
+    },
+    {
+      id: "void",
+      name: "Crypt & Altar",
+      blurb: "The Lantern Crypt and the Starlight Altar at the top of the tower. Everything here is armored, fast or both.",
+      traits: "Liches, gargoyles and star beasts \xB7 endless",
+      hpMult: 3.2,
+      crystalMult: 3,
+      goal: 25,
+      normal: ["voidslime", "voideye", "skeleton", "wraith", "voideye"],
+      bosses: ["herald", "abyss", "herald"],
+      theme: {
+        grass: ["#2a1f4a", "#140e28"],
+        pathEdge: "#0a0618",
+        path: "#4a3a7a",
+        tiles: ["#e2d6ff", "#d0c0f4"],
+        platform: "#3a2a6a",
+        deco: "crystal",
+        ambient: "stars",
+        portal: ["#ffffff", "#d1a6ff", "#a35cff"]
+      }
+    }
+  ];
+  var MAP_BY_ID = Object.fromEntries(MAPS.map((m) => [m.id, m]));
+  var START_HEROES = ["squire", "spark", "acolyte", "archer", "warden", "duelist", "frost", "sage"];
+  var HERO_LEVEL_BONUS = 0.08;
+  var CFG = {
+    startGold: 120,
+    startStones: 3,
+    summonBase: 20,
+    summonStep: 1,
+    waveTime: 22,
+    spawnCount: 22,
+    spawnInterval: 0.45,
+    bossEvery: 5,
+    maxWeight: 100,
+    hpBase: 32,
+    hpGrowth: 1.215,
+    waveBonus: (w) => 16 + w * 2,
+    upgradeCost: (lvl) => 50 + lvl * 50,
+    upgradeBonus: 0.12,
+    // Lucky roll: [stone cost, rarity, success chance]
+    lucky: [
+      { cost: 1, rarity: 2, chance: 0.5 },
+      { cost: 2, rarity: 3, chance: 0.25 }
+    ]
+  };
+  var BW = 450;
+  var BH = 500;
+  var PATH = { x0: 34, y0: 34, x1: 416, y1: 466, w: 44 };
+  var COLS = 4;
+  var ROWS = 5;
+  var CELL = 72;
+  var CW = 72;
+  var CH = 72;
+  var GX = (BW - COLS * 72) / 2;
+  var GY = (BH - ROWS * 72) / 2;
+  var US = 1;
+  function setGrid(gx, gy, cw, ch) {
+    GX = gx;
+    GY = gy;
+    CW = cw;
+    CH = ch;
+    CELL = Math.min(cw, ch);
+    US = Math.min(1.05, CELL / 72 * 1.28);
+  }
+  var MAX_STACK = 3;
+
+  // src/bestiary.ts
+  var BASE = {
+    slime: { hp: 1, speed: 58, size: 13 },
+    ghost: { hp: 1.3, speed: 78, size: 14 },
+    bat: { hp: 0.7, speed: 92, size: 12 },
+    imp: { hp: 1, speed: 72, size: 13 },
+    knight: { hp: 2.1, speed: 44, size: 15, armor: 0.2 },
+    beast: { hp: 2.4, speed: 42, size: 16, armor: 0.15 },
+    lizard: { hp: 0.9, speed: 105, size: 13 },
+    toad: { hp: 2.6, speed: 40, size: 16, armor: 0.3 },
+    eye: { hp: 1, speed: 110, size: 13 },
+    bones: { hp: 1.4, speed: 66, size: 14, regen: 0.04 },
+    giant: { hp: 18, speed: 32, size: 31 },
+    caster: { hp: 18, speed: 38, size: 29 }
+  };
+  var O = "#2a1f33";
+  var FAMILIES = [
+    {
+      id: "ruins",
+      chapter: 0,
+      second: "caster",
+      secondName: "Rune Warden",
+      bossStats: { hp: 17.6, gold: 50, stones: 2 },
+      mod: () => {
+      },
+      rows: [
+        ["Moss Slime", "slime", "slime", "#7ed957", "#c8f5a0", "#3f8a32", "#5ff0e8", O],
+        ["Ruin Wisp", "wisp", "ghost", "#4fd8e0", "#c8fbff", "#1f6a7a", "#5ff0e8"],
+        ["Gargoyle Hatchling", "gargoyle", "knight", "#8a8f99", "#b8bcc4", "#5a5f6a", "#ff5a5a"],
+        ["Vine Goblin", "goblin", "imp", "#7fb85a", "#c8e89a", "#5a3a24", "#3f7a32", "#ffe14a", "club"],
+        ["Moss Bear", "beast", "beast", "#8a6a48", "#c9a883", "#5a3f26", "#6fae4a"],
+        ["Rubble Lizard", "drake", "lizard", "#5fb85a", "#c8e89a", "#3f7a32", "#a9a28c"],
+        ["Rune Golem", "golem", "toad", "#8a8f99", "#b8bcc4", "#5a5f6a", "#5ff0e8"],
+        ["Ancient Watcher", "watcher", "eye", "#8a8f99", "#b8bcc4", "#5a5f6a", "#3fb0d0"],
+        ["Old Bones", "bones", "bones", "#3a3040", "#f4efe2", "#3a3040", "#7fffc0"],
+        ["Moss Golem", "toad", "toad", "#7fa66a", "#c8e0a8", "#4a6a3a", "#8a94aa"]
+      ],
+      boss: ["Ruin Colossus", "golem", "toad", "#8a8f99", "#b8bcc4", "#5a5f6a", "#5ff0e8", O, "moss"]
+    },
+    {
+      id: "flora",
+      chapter: 0,
+      second: "giant",
+      secondName: "Elder Treant",
+      bossStats: { hp: 17.6, gold: 50, stones: 2, regen: 2e-3 },
+      mod: (a, d) => {
+        if (a === "slime" || a === "beast") d.regen = 0.02;
+      },
+      rows: [
+        ["Sprout Pixie", "pixie", "bat", "#7fdc5a", "#ffe0c8", "#3f8a32", "#c8ffb0"],
+        ["Spore Sprite", "mushroom", "slime", "#6fcf5a", "#f4ead2", "#3f7a32", "#d8ffb0"],
+        ["Bramble Hedgehog", "hedgehog", "knight", "#a07a52", "#e8d0b0", "#5a3f26", "#6fae4a"],
+        ["Thorn Imp", "imp", "imp", "#c43b3b", "#ffb0a0", "#6a1a1a", "#3f8a32", "#ffe14a"],
+        ["Bark Centaur", "centaur", "ghost", "#8a5a32", "#e8c49a", "#4a2a18", "#d8b07a"],
+        ["Mossback Boar", "boar", "beast", "#8a5a4a", "#c9a08a", "#4a2a24", "#6fae4a"],
+        ["Leaf Drake", "drake", "lizard", "#5fbf4a", "#c8f0a0", "#2f7a2a", "#9fe86a", O, "wings"],
+        ["Toadstool Shaman", "mushroom", "bones", "#e8463c", "#f4ead2", "#8a2a24", "#7dffb0", O, "shaman"],
+        ["Root Ent", "ent", "beast", "#7a5a3a", "#a8865a", "#4a3420", "#6fcf5a", "#ffe07a"],
+        ["Thornback Boar", "bat", "beast", "#d77ab8", "#ffd0ec", "#8a3a7a", "#7dffb0", "#fff7a0"]
+      ],
+      boss: ["Spore Queen", "pixie", "bat", "#b07ae8", "#ffe0c8", "#6a3ab0", "#e8b0ff", O, "queen"]
+    },
+    {
+      id: "aqua",
+      chapter: 1,
+      second: "caster",
+      secondName: "Deep Siren",
+      bossStats: { hp: 19, gold: 55, stones: 2, regen: 3e-3 },
+      mod: (a, d) => {
+        if (a === "slime" || a === "ghost") d.regen = 0.03;
+      },
+      rows: [
+        ["Bubble Jelly", "jelly", "slime", "#8fd8ff", "#e0f6ff", "#3a8ab0", "#c8a0ff"],
+        ["Tide Wraith", "hood", "ghost", "#3a8ab0", "#8fd8ff", "#14304a", "#8fe8ff"],
+        ["Coral Crab", "crab", "toad", "#ff6a4a", "#ffc0a0", "#a8302a", "#ffd0a0"],
+        ["Seahorse Imp", "seahorse", "lizard", "#3fa0d8", "#a8e0ff", "#1f5a8a", "#ffd36a"],
+        ["Triton Guard", "warrior", "knight", "#3a8ab0", "#ffe0c8", "#1f5a7a", "#ffd36a", O, "helm:triton,weapon:trident"],
+        ["Walrus Cub", "walrus", "beast", "#a8785a", "#e0c0a0", "#6a4a32", "#fff8e8"],
+        ["Newt Darter", "drake", "lizard", "#3fb8c8", "#c8f4f8", "#1f6a7a", "#ffb347"],
+        ["Shell Turtle", "turtle", "toad", "#5a9a4a", "#c8e0a0", "#2f5a2a", "#8fbf6a"],
+        ["Deep Kraken", "octopus", "ghost", "#4a6ad8", "#a8c0ff", "#24347a", "#ffe07a"],
+        ["Coral Turtle", "slime", "toad", "#5fc8e8", "#d8fbff", "#1f5a7a", "#8fe8ff", O]
+      ],
+      boss: ["Tide Leviathan", "serpent", "lizard", "#3a8ab0", "#d8f4ff", "#1f4a6a", "#7fe8ff", O, "shark"]
+    },
+    {
+      id: "sand",
+      chapter: 1,
+      second: "giant",
+      secondName: "Sphinx Guardian",
+      bossStats: { hp: 19.8, gold: 55, stones: 2, armor: 0.2 },
+      mod: (a, d) => {
+        if (a === "lizard" || a === "bat") d.speed *= 1.15;
+        if (a === "toad") d.armor = 0.35;
+      },
+      rows: [
+        ["Dune Beetle", "beetle", "knight", "#8a5a2a", "#c9a06a", "#4a2a14", "#e8b23a"],
+        ["Sand Spirit", "wisp", "ghost", "#e8c07a", "#fff0c8", "#8a5a2a", "#ffd36a"],
+        ["Dust Bat", "bat", "bat", "#a8784a", "#e8c8a0", "#6a4a2a", "#ffd36a", "#c43b4e"],
+        ["Scarab Imp", "imp", "imp", "#2f8a8a", "#8fd8c8", "#1a4a4a", "#e8b23a", "#ffe14a"],
+        ["Anubian Warrior", "warrior", "knight", "#e8b23a", "#2a2430", "#8a5a2a", "#3f7ad8", O, "helm:jackal,weapon:spear"],
+        ["Sand Wyrm", "serpent", "lizard", "#d8a24a", "#fff0c8", "#8a5a2a", "#c86a2a"],
+        ["Desert Fennec", "fox", "eye", "#f0c890", "#fff4e0", "#a8784a", "#ffb0a0"],
+        ["Sphinx Cub", "lion", "beast", "#e8b45a", "#fff0c8", "#8a5a2a", "#3f6ad8", O, "nemes"],
+        ["Mummy Priest", "mummy", "bones", "#e8dcc0", "#fff8e8", "#a89a7a", "#ffd36a"],
+        ["Gold Scarab", "toad", "knight", "#d8954a", "#f4d498", "#6a3a1a", "#e8b23a"]
+      ],
+      boss: ["Sun Pharaoh", "caster", "ghost", "#e8b23a", "#c9845a", "#3f5ad8", "#ffd36a", O, "nemes"]
+    },
+    {
+      id: "forge",
+      chapter: 2,
+      second: "giant",
+      secondName: "Forge Colossus",
+      bossStats: { hp: 18.7, gold: 60, stones: 3, regen: 4e-3 },
+      mod: (a, d) => {
+        if (a === "slime") d.regen = 0.03;
+        if (a === "knight") d.armor = 0.3;
+        if (a === "imp") d.speed *= 1.1;
+      },
+      rows: [
+        ["Magma Slag", "slime", "slime", "#4a2a2a", "#ff8a2a", "#ff5a2a", "#ff8a2a", "#ffe07a"],
+        ["Smoke Wraith", "hood", "ghost", "#6a6a74", "#a8a8b0", "#24242a", "#ff8a2a"],
+        ["Ember Bat", "bat", "bat", "#c43b2e", "#ffb347", "#5a1a14", "#ff8a2a", "#ffe07a"],
+        ["Fire Salamander", "drake", "lizard", "#ff7a2a", "#ffd36a", "#a8302a", "#ffe07a", O, "flame"],
+        ["Iron Knight", "warrior", "knight", "#8a94aa", "#c9d4e8", "#4a5060", "#e8463c", O, "helm:plume,weapon:sword"],
+        ["Ash Hound", "wolf", "lizard", "#4a4a50", "#7a7a84", "#24242a", "#ff8a2a"],
+        ["Pyros Basilisk", "drake", "imp", "#c43b2e", "#ffb347", "#6a1a14", "#ffd36a", O, "crest,flame"],
+        ["Furnace Golem", "golem", "toad", "#8a5a3a", "#c08a5a", "#4a2a1a", "#ff8a2a", O, "furnace"],
+        ["Forge Fiend", "fiend", "ghost", "#5a2a2a", "#8a3a2a", "#2a1414", "#ff8a2a", "#ffe07a"],
+        ["Anvil Golem", "toad", "toad", "#5a5a66", "#8a8a94", "#2a2a30", "#ff8a2a"]
+      ],
+      boss: ["Cinder Tyrant", "fiend", "ghost", "#3a1a1a", "#6a2a1a", "#1a0a0a", "#ff5a2a", "#ffe07a", "tyrant"]
+    },
+    {
+      id: "crystal",
+      chapter: 2,
+      second: "giant",
+      secondName: "Crystal Colossus",
+      bossStats: { hp: 18.7, gold: 60, stones: 3, armor: 0.15 },
+      mod: (a, d) => {
+        if (a === "knight" || a === "beast" || a === "toad" || a === "bones") d.armor = (d.armor ?? 0) + 0.1;
+      },
+      rows: [
+        ["Gem Slime", "slime", "slime", "#b07aff", "#e8d0ff", "#6a3ab0", "#c47aff", O],
+        ["Prism Wisp", "wisp", "ghost", "#5fc8ff", "#e0f8ff", "#2a6ab0", "#9fe8ff"],
+        ["Shard Bat", "bat", "bat", "#6a5ab8", "#c8b8ff", "#3a2a7a", "#7fe8ff", "#7fe8ff"],
+        ["Geode Imp", "imp", "imp", "#8a5ad8", "#d8c0ff", "#4a2a8a", "#7fe8ff", "#ffe07a"],
+        ["Crystal Knight", "warrior", "knight", "#7a8ad8", "#d8e0ff", "#3a3a8a", "#5fe8ff", O, "helm:plume,weapon:sword"],
+        ["Quartz Bear", "beast", "beast", "#eef2ff", "#ffffff", "#a8b0c8", "#9fe8ff"],
+        ["Glint Lizard", "drake", "lizard", "#8a6ad8", "#d8c8ff", "#4a3a8a", "#c47aff"],
+        ["Amethyst Golem", "golem", "toad", "#8a5ad8", "#c8a0ff", "#4a2a8a", "#e8d0ff"],
+        ["Shard Golem", "golem", "bones", "#a8c0e8", "#e8f4ff", "#5a6a9a", "#5fe8ff", O, "crystal"],
+        ["Sapphire Golem", "eye", "toad", "#9a7aff", "#e8dcff", "#3a2a6a", "#5fd8e8"]
+      ],
+      boss: ["Crystal Archon", "caster", "ghost", "#6a8ad8", "#e0e8ff", "#2a3a7a", "#5fe8ff", O, "crystal"]
+    },
+    {
+      id: "clock",
+      chapter: 3,
+      second: "giant",
+      secondName: "Clockwork Colossus",
+      bossStats: { hp: 17.6, gold: 50, stones: 2, armor: 0.15 },
+      mod: (a, d) => {
+        d.armor = Math.max(d.armor ?? 0, 0.15);
+        d.speed *= 0.92;
+      },
+      rows: [
+        ["Oil Slime", "slime", "slime", "#4a4458", "#9a9ab4", "#24202e", "#ffc84a", "#ffe07a"],
+        ["Steam Ghost", "ghost", "ghost", "#d8d8de", "#f4f4f6", "#5a5a66", "#ffc84a"],
+        ["Cog Bat", "bat", "bat", "#6a6a74", "#c8964a", "#3a3a44", "#ffc84a", "#ffc84a"],
+        ["Springwork Goblin", "goblin", "imp", "#7fa85a", "#c8e09a", "#5a3a1a", "#c8964a", "#ffe14a", "goggles"],
+        ["Brass Guard", "warrior", "knight", "#c8964a", "#ffe0a0", "#6a4a1a", "#e8463c", O, "helm:plume,weapon:axe"],
+        ["Iron Bear", "beast", "beast", "#8a6a4a", "#c9a883", "#5a3f26", "#c8964a"],
+        ["Wind-up Lizard", "drake", "lizard", "#5fb85a", "#c8e89a", "#2f7a2a", "#c8964a", O, "key"],
+        ["Boiler Golem", "golem", "toad", "#a8763a", "#e0b070", "#5a3a1a", "#ff8a2a", O, "boiler"],
+        ["Chrono Sentinel", "warrior", "bones", "#7a7f8a", "#c8ccd4", "#3a3f4a", "#ffc84a", O, "helm:visor,weapon:spear"],
+        ["Copper Golem", "eye", "toad", "#c8964a", "#ffe0a0", "#5a3a1a", "#7fe8ff"]
+      ],
+      boss: ["Chrono Tinker", "goblin", "imp", "#7fa85a", "#c8e09a", "#5a3a1a", "#ffc84a", "#ffe14a", "tinker"]
+    },
+    {
+      id: "celestial",
+      chapter: 3,
+      second: "giant",
+      secondName: "Sky Guardian",
+      bossStats: { hp: 17.6, gold: 50, stones: 2, regen: 3e-3 },
+      mod: (a, d) => {
+        if (a === "ghost" || a === "bat") d.speed *= 1.1;
+        if (a === "bones" || a === "knight") d.regen = 0.02;
+      },
+      rows: [
+        ["Cloud Spirit", "cloud", "slime", "#ffffff", "#e8f4ff", "#a8c0e0", "#ffd35a"],
+        ["Halo Wisp", "wisp", "ghost", "#ffd36a", "#fff8d0", "#c89a2a", "#ffe08a", O, "halo"],
+        ["Seraph Bird", "bird", "bat", "#ffffff", "#e8eef8", "#8aa0c8", "#ffb02e"],
+        ["Cherub Imp", "pixie", "imp", "#ffffff", "#ffd8c0", "#c8b8a0", "#e8f4ff", O, "cherub"],
+        ["Gilded Guard", "warrior", "knight", "#e8b23a", "#fff0b0", "#8a6a1a", "#e8463c", O, "helm:plume,weapon:sword"],
+        ["Jade Lion", "lion", "beast", "#5fbf8a", "#c8f0d8", "#2f7a5a", "#2f8a5a", O, "jade"],
+        ["Sun Qilin", "lion", "lizard", "#e8a23a", "#ffe0a0", "#8a5a1a", "#4fbf98", O, "qilin"],
+        ["Jade Dragonling", "serpent", "ghost", "#4fbf6a", "#d8f4c8", "#2a7a3a", "#e8b23a", O, "dragon"],
+        ["Celestial Monk", "monk", "bones", "#e8783a", "#ffd8b8", "#8a3a1a", "#ffe08a"],
+        ["Gold Lion", "eye", "beast", "#f2c96a", "#fff3d0", "#8a6a2a", "#ffb02e"]
+      ],
+      boss: ["Sky Sovereign", "caster", "ghost", "#f4f0e6", "#ffe0c8", "#4fbf98", "#e8b23a", O, "crown"]
+    },
+    {
+      id: "shadow",
+      chapter: 4,
+      second: "giant",
+      secondName: "Shadow Colossus",
+      bossStats: { hp: 20.9, gold: 70, stones: 3, armor: 0.15, regen: 3e-3 },
+      mod: (a, d) => {
+        if (a === "slime" || a === "ghost" || a === "bones") d.regen = 0.03;
+        if (a === "eye") d.speed *= 1.1;
+      },
+      rows: [
+        ["Shade Slime", "slime", "slime", "#3a3050", "#8a7ab0", "#1a1430", "#c47aff", "#f07aff"],
+        ["Night Wraith", "hood", "ghost", "#3a3050", "#8a7ab0", "#14101e", "#f07aff"],
+        ["Gloom Bat", "bat", "bat", "#4a3a6a", "#a890e0", "#2a1f40", "#c47aff", "#f07aff"],
+        ["Hex Imp", "imp", "imp", "#7a4ab0", "#c8a0f0", "#3a1a5a", "#f07aff", "#ffe07a"],
+        ["Dark Knight", "warrior", "knight", "#3a3448", "#8a84a0", "#1a1424", "#ff4a4a", O, "helm:horns,weapon:sword"],
+        ["Shadow Hound", "wolf", "lizard", "#2a2434", "#5a5070", "#141018", "#ff4a4a"],
+        ["Gloom Lizard", "drake", "imp", "#6a5aa8", "#b8a8e8", "#3a2a6a", "#b06cff"],
+        ["Gargoyle Fiend", "gargoyle", "beast", "#5a5068", "#8a809a", "#2a2434", "#f07aff"],
+        ["Grave Bones", "bones", "bones", "#3a3050", "#e8e4f0", "#3a3050", "#c47aff"],
+        ["Stone Gargoyle", "eye", "beast", "#6a58a8", "#b8a0f0", "#1a1430", "#f07aff"]
+      ],
+      boss: ["Night Lich", "caster", "ghost", "#4a3a7a", "#e8e4f0", "#1a1430", "#c47aff", O, "skull"]
+    },
+    {
+      id: "astral",
+      chapter: 4,
+      second: "giant",
+      secondName: "Star Colossus",
+      bossStats: { hp: 20.9, gold: 70, stones: 3, armor: 0.15, regen: 3e-3 },
+      mod: (a, d) => {
+        d.armor = (d.armor ?? 0) + 0.1;
+        if (a === "slime" || a === "ghost") d.regen = 0.02;
+      },
+      rows: [
+        ["Nebula Blob", "slime", "slime", "#8a5ae8", "#e0c8ff", "#4a2a9a", "#ff7ad8", O],
+        ["Comet Wisp", "comet", "ghost", "#5fa8ff", "#e0f0ff", "#2a4a9a", "#9fe8ff"],
+        ["Star Bat", "bat", "bat", "#3a3a8a", "#ffd36a", "#1a1a4a", "#9fd0ff", "#ffe08a"],
+        ["Meteor Imp", "imp", "imp", "#c84a3a", "#ffb08a", "#6a1a14", "#ffb347", "#ffe07a"],
+        ["Astral Knight", "warrior", "knight", "#5a5ab0", "#c0c8ff", "#2a2a6a", "#c47aff", O, "helm:plume,weapon:sword"],
+        ["Cosmic Beast", "wolf", "beast", "#2a2a6a", "#6a6ac8", "#14143a", "#ff7ad8", O, "cosmic"],
+        ["Comet Lizard", "drake", "lizard", "#3fa8d8", "#c8f0ff", "#1f5a8a", "#ffd36a", O, "flame"],
+        ["Moon Toad", "toad", "toad", "#5a8ad8", "#c8dcff", "#2a4a8a", "#c0c8e0"],
+        ["Galaxy Eye", "vortex", "eye", "#8a5ae8", "#ffd0f0", "#2a1a5a", "#ff7ad8"],
+        ["Sun Toad", "bones", "toad", "#2a2a5a", "#d8e0ff", "#2a2a5a", "#9fd0ff"]
+      ],
+      boss: ["Void Overlord", "octopus", "ghost", "#4a2a7a", "#b08aff", "#1a0e30", "#f07aff", O, "overlord"]
+    }
+  ];
+  var OLD_AVG = [1.22, 1.28, 1.2, 1.48, 1.2];
+  var OLD_SHAPES = /* @__PURE__ */ new Set(["slime", "ghost", "bat", "imp", "knight", "beast", "toad", "eye", "bones"]);
+  var LOOKS = {};
+  var BOARD_MONSTERS = {};
+  var MON_MAIN_COLOR = {};
+  var toLook = (r) => OLD_SHAPES.has(r[1]) ? { arch: r[1], acc: "none", pal: { main: r[3], light: r[4], dark: r[5], alt: r[5], glow: r[6], metal: r[6], eye: r[7] ?? O } } : { shape: r[1], b: r[3], l: r[4], d: r[5], a: r[6], e: r[7], v: r[8] };
+  for (const f of FAMILIES) {
+    const avg = f.rows.reduce((s2, r) => s2 + BASE[r[2]].hp, 0) / f.rows.length, hpK = OLD_AVG[f.chapter] / avg;
+    const normal = f.rows.map((r, i) => {
+      const id = `${f.id}_${i}`, b = BASE[r[2]];
+      const d = { id, name: r[0], hp: b.hp, speed: b.speed, size: b.size, weight: 1, gold: b.hp > 2 ? 3 : 2, stones: 0, armor: b.armor, regen: b.regen };
+      f.mod(r[2], d);
+      d.hp = +(d.hp * hpK).toFixed(3);
+      if (!d.armor) delete d.armor;
+      if (!d.regen) delete d.regen;
+      MONSTERS[id] = d;
+      LOOKS[id] = toLook(r);
+      MON_MAIN_COLOR[id] = r[3];
+      return id;
+    });
+    const bid = `${f.id}_boss`;
+    MONSTERS[bid] = { id: bid, name: f.boss[0], hp: 18, speed: 34, size: 31, weight: 20, gold: 50, stones: 2, boss: true, ...f.bossStats };
+    LOOKS[bid] = toLook(f.boss);
+    MON_MAIN_COLOR[bid] = f.boss[3];
+    const SECOND_ROW = { ruins: 6, flora: 8, aqua: 8, sand: 7, forge: 7, crystal: 8, clock: 7, celestial: 5, shadow: 7, astral: 5 };
+    const sr = f.rows[SECOND_ROW[f.id]];
+    const sid = `${f.id}_${f.second}`, sb = BASE[f.second], pal = { main: sr[3], light: sr[4], dark: sr[5], alt: sr[5], glow: sr[6], metal: sr[6], eye: O };
+    MONSTERS[sid] = { id: sid, name: f.secondName, hp: sb.hp, speed: sb.speed, size: sb.size, weight: 20, gold: 50, stones: 2, boss: true, ...f.bossStats };
+    LOOKS[sid] = { arch: f.second, acc: "none", pal };
+    MON_MAIN_COLOR[sid] = f.boss[3];
+    BOARD_MONSTERS[f.id] = { normal, bosses: [bid, sid] };
+  }
+  var FACE = {
+    ruins: "FFFFFLFFFF",
+    flora: "FFLFFLLFFF",
+    aqua: "FFFLFLLLFL",
+    sand: "LFFFFLFFFF",
+    forge: "FFFLFLLFFF",
+    crystal: "FFFFFLLFFF",
+    clock: "FFFFFFLFFF",
+    celestial: "FFLFFLLLFF",
+    shadow: "FFFFFLLFFF",
+    astral: "FRFFFLLLFF"
+  };
+  var VARIANT = {
+    ruins: { tenth: [6, 70], second: [7, 0] },
+    flora: { tenth: [5, -40], second: [8, 0] },
+    aqua: { tenth: [7, 150], second: [8, 60] },
+    sand: { tenth: [0, 25], second: [7, 0] },
+    forge: { tenth: [7, -20], second: [7, 0] },
+    crystal: { tenth: [7, -60], second: [8, 0] },
+    clock: { tenth: [7, -25], second: [7, 0] },
+    celestial: { tenth: [5, -110], second: [6, 0] },
+    shadow: { tenth: [7, 200], second: [7, 0] },
+    astral: { tenth: [7, 170], second: [5, 0] }
+  };
+  var SRC = {};
+  for (const f of FAMILIES) {
+    const face2 = (i) => FACE[f.id][i];
+    for (let i = 0; i < 9; i++) SRC[`${f.id}_${i}`] = { file: `${f.id}_${i}`, hue: 0, face: face2(i) };
+    SRC[`${f.id}_boss`] = { file: `${f.id}_boss`, hue: 0, face: face2(9) };
+    const v2 = VARIANT[f.id];
+    SRC[`${f.id}_9`] = { file: `${f.id}_${v2.tenth[0]}`, hue: v2.tenth[1], face: face2(v2.tenth[0]) };
+    SRC[`${f.id}_${f.second}`] = { file: `${f.id}_${v2.second[0]}`, hue: v2.second[1], face: face2(v2.second[0]) };
+  }
+  var SPRITE_IDS = Object.keys(SRC);
+  var SPRITES = {};
+  var SPRITE_FRONT = {};
+  function preloadSprites(base = "assets/monsters/") {
+    if (typeof Image === "undefined") return Promise.resolve();
+    const files = [...new Set(Object.values(SRC).map((x) => x.file))], imgs2 = {};
+    return Promise.all(files.map((fn) => new Promise((res) => {
+      const im = new Image();
+      im.onload = () => {
+        imgs2[fn] = im;
+        res();
+      };
+      im.onerror = () => res();
+      im.src = asset(base + fn + ".png");
+    }))).then(() => {
+      for (const [id, sp] of Object.entries(SRC)) {
+        const im = imgs2[sp.file];
+        if (!im) continue;
+        const cv2 = document.createElement("canvas");
+        cv2.width = im.width;
+        cv2.height = im.height;
+        const c = cv2.getContext("2d");
+        if (sp.face === "L") {
+          c.translate(im.width, 0);
+          c.scale(-1, 1);
+        }
+        if (sp.hue) c.filter = `hue-rotate(${sp.hue}deg) saturate(1.1)`;
+        c.drawImage(im, 0, 0);
+        SPRITES[id] = cv2;
+        SPRITE_FRONT[id] = sp.face === "F";
+      }
+    });
+  }
+
+  // src/board.ts
+  var BOARDS = {
+    ruins: {
+      id: "ruins",
+      name: "Lucky Courtyard",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#5ff0e8",
+      lift: 0,
+      anims: [{ k: "flame", p: [[920, 178], [920, 762], [28, 812], [757, 1022]], col: "#ffb347" }, { k: "motes", kind: "firefly", n: 12 }]
+    },
+    flora: {
+      id: "flora",
+      name: "Whispering Grove",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#7dff6a",
+      lift: 0,
+      anims: [{ k: "glow", p: [[920, 180], [28, 812], [757, 1022]], col: "#ff8a6a", r: 30 }, { k: "motes", kind: "firefly", n: 18 }]
+    },
+    aqua: {
+      id: "aqua",
+      name: "Sunken Bathhouse",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#6fe2ff",
+      lift: 0,
+      anims: [{ k: "ripple", p: [[40, 300], [915, 250], [905, 820], [40, 880], [300, 330], [650, 330], [300, 790], [660, 800]] }, { k: "motes", kind: "bubble", n: 12 }]
+    },
+    sand: {
+      id: "sand",
+      name: "Sunlit Bazaar",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#ffd36a",
+      lift: 0,
+      anims: [{ k: "flame", p: [[20, 385], [925, 700]], col: "#ffb347" }, { k: "motes", kind: "dust", n: 20 }]
+    },
+    forge: {
+      id: "forge",
+      name: "Smelting Pit",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#ff9a3a",
+      lift: 0.05,
+      anims: [{ k: "glow", p: [[18, 370], [18, 720], [935, 330], [935, 720], [890, 985], [60, 985], [880, 110], [690, 40]], col: "#ff8a2a", r: 45 }, { k: "motes", kind: "ember", n: 22 }]
+    },
+    crystal: {
+      id: "crystal",
+      name: "Prism Grotto",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#c47aff",
+      lift: 0.05,
+      anims: [{ k: "glow", p: [[240, 60], [860, 70], [30, 700], [925, 700], [80, 990], [870, 990]], col: "#b98aff", r: 45 }, { k: "motes", kind: "spark", n: 18 }]
+    },
+    clock: {
+      id: "clock",
+      name: "Brass Foundry",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#ffc84a",
+      lift: 0,
+      anims: [{ k: "steam", p: [[300, 30], [905, 380], [905, 760]] }, { k: "motes", kind: "dust", n: 12 }]
+    },
+    celestial: {
+      id: "celestial",
+      name: "Cloud Sanctum",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#ffe08a",
+      lift: 0,
+      anims: [{ k: "clouds" }, { k: "motes", kind: "gold", n: 16 }]
+    },
+    shadow: {
+      id: "shadow",
+      name: "Lantern Crypt",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#b06cff",
+      lift: 0.05,
+      anims: [{ k: "flame", p: [[28, 380], [925, 380], [28, 720], [925, 720], [218, 1010], [735, 1010], [218, 40], [735, 40]], col: "#c47aff" }, { k: "motes", kind: "wisp", n: 12 }]
+    },
+    astral: {
+      id: "astral",
+      name: "Starlight Altar",
+      road: [110, 150, 835, 952],
+      ch: 78,
+      inner: [214, 258, 744, 850],
+      portal: [104, 108],
+      portalCol: "#c79bff",
+      lift: 0.05,
+      anims: [{ k: "motes", kind: "star", n: 36 }]
+    }
+  };
+  var CHAPTER_BOARDS = [["ruins", "flora"], ["aqua", "sand"], ["forge", "crystal"], ["clock", "celestial"], ["shadow", "astral"]];
+  function boardFor(chapter, kind, num) {
+    const pair = CHAPTER_BOARDS[Math.max(0, Math.min(4, chapter))];
+    if (kind === "treasure") return pair[0];
+    if (kind === "elite" || kind === "endless") return pair[1];
+    return num <= 4 ? pair[0] : pair[1];
+  }
+  var VIEW = { k: BW / 950, ox: 0, oy: 0 };
+  var ROUTE = rectRoute(34, 34, 416, 466, 0);
+  var SEGS = [];
+  var LOOP = 0;
+  var PORTAL = { x: 34, y: 34 };
+  var CUR = null;
+  buildSegs();
+  function rectRoute(x0, y0, x1, y1, c) {
+    if (c <= 0) return [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+    return [
+      { x: x0 + c, y: y0 },
+      { x: x1 - c, y: y0 },
+      { x: x1, y: y0 + c },
+      { x: x1, y: y1 - c },
+      { x: x1 - c, y: y1 },
+      { x: x0 + c, y: y1 },
+      { x: x0, y: y1 - c },
+      { x: x0, y: y0 + c }
+    ];
+  }
+  function buildSegs() {
+    SEGS = [];
+    let at = 0;
+    ROUTE.forEach((p, i) => {
+      const q = ROUTE[(i + 1) % ROUTE.length], dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy);
+      SEGS.push({ x: p.x, y: p.y, dx: dx / len, dy: dy / len, len, at });
+      at += len;
+    });
+    LOOP = at;
+  }
+  function setBoard(id) {
+    const b = id ? BOARDS[id] : null;
+    CUR = b;
+    if (!b) {
+      VIEW = { k: BW / 950, ox: 0, oy: 0 };
+      ROUTE = rectRoute(34, 34, 416, 466, 0);
+      PORTAL = { x: 34, y: 34 };
+      setGrid(81, 70, 72, 72);
+      buildSegs();
+      return;
+    }
+    const m = 85, [rx0, ry0, rx1, ry1] = b.road;
+    const vx0 = rx0 - m, vy0 = ry0 - m, vx1 = rx1 + m, vy1 = ry1 + m;
+    const k = BW / 950;
+    void vy0;
+    void vy1;
+    let ox = BW / 2 - (vx0 + vx1) / 2 * k, oy = BH / 2 - (vy0 + vy1) / 2 * k;
+    ox = Math.min(0, Math.max(BW - 950 * k, ox));
+    oy = Math.min(0, Math.max(BH - 1056 * k, oy));
+    VIEW = { k, ox, oy };
+    const X = (x) => x * k + ox, Y = (y) => y * k + oy;
+    ROUTE = rectRoute(X(rx0), Y(ry0), X(rx1), Y(ry1), b.ch * k);
+    PORTAL = { x: X(b.portal[0]), y: Y(b.portal[1]) };
+    const [ix0, iy0, ix1, iy1] = b.inner, cw = (ix1 - ix0) / 4 * k, chh = (iy1 - iy0) / 5 * k;
+    setGrid(X(ix0), Y(iy0) - chh * 0.08, cw, chh);
+    buildSegs();
+  }
+  function routePos(d) {
+    d = (d % LOOP + LOOP) % LOOP;
+    let lo = 0, hi = SEGS.length - 1;
+    while (lo < hi) {
+      const mid = lo + hi + 1 >> 1;
+      if (SEGS[mid].at <= d) lo = mid;
+      else hi = mid - 1;
+    }
+    const s2 = SEGS[lo], u = d - s2.at, x = s2.x + s2.dx * u, y = s2.y + s2.dy * u;
+    const dir = Math.abs(s2.dx) > 0.2 ? Math.sign(s2.dx) : x > BW / 2 ? 1 : -1;
+    return { x, y, dir };
+  }
+  var imgs = {};
+  function preloadBoards(base = "assets/maps/") {
+    return Promise.all([preloadSprites(), ...Object.keys(BOARDS).map((id) => new Promise((res) => {
+      const im = new Image();
+      im.onload = () => {
+        imgs[id] = im;
+        res();
+      };
+      im.onerror = () => res();
+      im.src = asset(base + id + ".jpg");
+    }))]);
+  }
+  var cache = /* @__PURE__ */ new Map();
+  function boardCanvas(id, dpr2) {
+    const im = imgs[id], b = BOARDS[id];
+    if (!im || !b) return null;
+    const key = id + "@" + dpr2;
+    let cv2 = cache.get(key);
+    if (cv2) return cv2;
+    if (CUR?.id !== id) setBoard(id);
+    cv2 = document.createElement("canvas");
+    cv2.width = Math.round(BW * dpr2);
+    cv2.height = Math.round(BH * dpr2);
+    const c = cv2.getContext("2d");
+    c.scale(dpr2, dpr2);
+    c.imageSmoothingQuality = "high";
+    c.drawImage(im, VIEW.ox, VIEW.oy, 950 * VIEW.k, 1056 * VIEW.k);
+    if (b.lift > 0) {
+      c.globalCompositeOperation = "screen";
+      c.fillStyle = `rgba(255,255,255,${b.lift})`;
+      c.fillRect(0, 0, BW, BH);
+      c.globalCompositeOperation = "source-over";
+    }
+    cache.set(key, cv2);
+    return cv2;
+  }
+  var TAU = Math.PI * 2;
+  function glowAt(c, x, y, r, col, a) {
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, col);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.globalAlpha = a;
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+    c.globalAlpha = 1;
+  }
+  var hash = (n) => {
+    const x = Math.sin(n * 127.1) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  function drawBoardAnim(c, t2, low) {
+    const b = CUR;
+    if (!b) return;
+    const { k, ox, oy } = VIEW, X = (x) => x * k + ox, Y = (y) => y * k + oy;
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    {
+      const px = PORTAL.x, py = PORTAL.y, R2 = 26;
+      glowAt(c, px, py, R2 * 1.6, b.portalCol, 0.35 + Math.sin(t2 * 2) * 0.1);
+      c.strokeStyle = b.portalCol;
+      c.lineWidth = 2;
+      for (let j = 0; j < 3; j++) {
+        c.globalAlpha = 0.35 - j * 0.08;
+        c.beginPath();
+        for (let a = 0; a < 7; a += 0.25) {
+          const r = a * 2.6 + j * 3;
+          c.lineTo(px + Math.cos(a + t2 * 2.2 + j * 2) * r, py + Math.sin(a + t2 * 2.2 + j * 2) * r * 0.9);
+        }
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+    for (const a of b.anims) {
+      if (a.k === "flame") a.p.forEach(([x0, y0], i) => {
+        const x = X(x0), y = Y(y0), f = 0.7 + Math.sin(t2 * 11 + i * 3) * 0.15 + Math.sin(t2 * 17 + i) * 0.1;
+        glowAt(c, x, y, 24 * f, a.col, 0.45 * f);
+        if (!low) for (let j = 0; j < 3; j++) {
+          const ph = (t2 * 0.9 + j / 3 + hash(i)) % 1;
+          c.globalAlpha = (1 - ph) * 0.9;
+          c.fillStyle = a.col;
+          c.beginPath();
+          c.arc(x + Math.sin(ph * 9 + i + j) * 4, y - 6 - ph * 22, 1.4 * (1 - ph) + 0.4, 0, TAU);
+          c.fill();
+        }
+        c.globalAlpha = 1;
+      });
+      if (a.k === "glow") a.p.forEach(([x0, y0], i) => glowAt(c, X(x0), Y(y0), (a.r ?? 40) * k * 1.6, a.col, 0.18 + 0.14 * Math.sin(t2 * 1.6 + i * 1.7)));
+      if (a.k === "ripple" && !low) a.p.forEach(([x0, y0], i) => {
+        const x = X(x0), y = Y(y0);
+        for (let j = 0; j < 2; j++) {
+          const ph = (t2 * 0.45 + i * 0.37 + j * 0.5) % 1;
+          c.globalAlpha = (1 - ph) * 0.45;
+          c.strokeStyle = "#d8fbff";
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.ellipse(x, y, 4 + ph * 18, (4 + ph * 18) * 0.42, 0, 0, TAU);
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+      });
+      if (a.k === "steam" && !low) {
+        c.globalCompositeOperation = "source-over";
+        a.p.forEach(([x0, y0], i) => {
+          const x = X(x0), y = Y(y0);
+          for (let j = 0; j < 4; j++) {
+            const ph = (t2 * 0.35 + j / 4 + hash(i + 3)) % 1;
+            c.globalAlpha = Math.sin(ph * Math.PI) * 0.32;
+            c.fillStyle = "#f2f2f2";
+            c.beginPath();
+            c.arc(x + Math.sin(ph * 5 + j) * 6, y - ph * 40, 4 + ph * 10, 0, TAU);
+            c.fill();
+          }
+        });
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = "lighter";
+      }
+      if (a.k === "clouds") {
+        c.globalCompositeOperation = "source-over";
+        for (let j = 0; j < 4; j++) {
+          const sp = 6 + j * 3, x = (t2 * sp + j * 140) % (BW + 160) - 80, y = j % 2 ? 14 + j * 8 : BH - 20 - j * 6;
+          c.globalAlpha = 0.55;
+          c.fillStyle = "#ffffff";
+          for (const [dx, dy, r] of [[-14, 2, 12], [0, -4, 15], [15, 1, 12], [5, 6, 12]]) {
+            c.beginPath();
+            c.arc(x + dx, y + dy, r, 0, TAU);
+            c.fill();
+          }
+        }
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = "lighter";
+      }
+      if (a.k === "motes" && !low) {
+        for (let i = 0; i < a.n; i++) {
+          const h1 = hash(i * 3.1 + 1), h2 = hash(i * 7.3 + 2), h3 = hash(i * 1.7 + 5);
+          let x = h1 * BW, y = h2 * BH, r = 1.4, col = "#ffffff", al = 0.7;
+          switch (a.kind) {
+            case "firefly":
+              x += Math.sin(t2 * 0.7 + i) * 14;
+              y += Math.cos(t2 * 0.6 + i * 2) * 10;
+              col = "#d6ff7a";
+              al = 0.4 + 0.5 * Math.max(0, Math.sin(t2 * 2 + i * 3));
+              r = 1.8;
+              break;
+            case "dust":
+              x = (h1 * BW + t2 * (14 + h3 * 16)) % BW;
+              y += Math.sin(t2 + i) * 6;
+              col = "#fff0c8";
+              al = 0.35;
+              r = 1.2;
+              break;
+            case "ember": {
+              const ph = (t2 * (0.12 + h3 * 0.1) + h2) % 1;
+              y = BH * (1 - ph);
+              x += Math.sin(t2 * 2 + i) * 8;
+              col = "#ffb347";
+              al = 0.8 * (1 - ph);
+              r = 1.6;
+              break;
+            }
+            case "bubble": {
+              const ph = (t2 * (0.08 + h3 * 0.06) + h2) % 1;
+              y = BH * (1 - ph);
+              x += Math.sin(t2 * 1.5 + i) * 5;
+              col = "#d8fbff";
+              al = 0.5 * (1 - ph);
+              r = 1.8;
+              c.globalAlpha = al;
+              c.strokeStyle = col;
+              c.lineWidth = 1;
+              c.beginPath();
+              c.arc(x, y, r + 1, 0, TAU);
+              c.stroke();
+              continue;
+            }
+            case "spark":
+              col = i % 2 ? "#c47aff" : "#7fe8ff";
+              al = Math.max(0, Math.sin(t2 * 2.5 + i * 2.3));
+              r = 1.6;
+              break;
+            case "star":
+              al = 0.25 + 0.75 * Math.max(0, Math.sin(t2 * 1.8 + i * 1.9));
+              r = 1 + h3;
+              break;
+            case "wisp":
+              x += Math.sin(t2 * 0.4 + i) * 20;
+              y -= (t2 * 6 + i * 30) % 60;
+              col = "#c9a0ff";
+              al = 0.35;
+              r = 2.2;
+              break;
+            case "gold":
+              x += Math.sin(t2 * 0.5 + i) * 10;
+              y += Math.cos(t2 * 0.4 + i) * 8;
+              col = "#ffe08a";
+              al = 0.3 + 0.5 * Math.max(0, Math.sin(t2 * 2 + i * 2));
+              r = 1.6;
+              break;
+          }
+          c.globalAlpha = al;
+          c.fillStyle = col;
+          c.beginPath();
+          c.arc(x, y, r, 0, TAU);
+          c.fill();
+          if (a.kind === "star" && r > 1.6) {
+            c.fillRect(x - 4, y - 0.4, 8, 0.8);
+            c.fillRect(x - 0.4, y - 4, 0.8, 8);
+          }
+        }
+        c.globalAlpha = 1;
+      }
+    }
+    c.restore();
+  }
+
+  // src/economy.ts
+  var CRYSTAL_TYPES = ["soul", "radiant", "arcane", "prism"];
+  var CRYSTALS = {
+    soul: { name: "Soul", color: "#4fdc7a", light: "#c8ffd8", faction: "necro" },
+    radiant: { name: "Radiant", color: "#ffc21a", light: "#fff1b8", faction: "holy" },
+    arcane: { name: "Arcane", color: "#4f9dff", light: "#cfe4ff", faction: "neutral" },
+    prism: { name: "Prism", color: "#ff6fd0", light: "#ffe0f6", faction: "any" }
+    // wildcard
+  };
+  var TIERS = ["Shard", "Crystal", "Prime"];
+  var FUSE_COST = 5;
+  var crystalOf = (heroId) => {
+    const f = factionOf(heroId);
+    return f === "necro" ? "soul" : f === "holy" ? "radiant" : "arcane";
+  };
+  var TIER_ODDS = [
+    [0.9, 0.1, 0],
+    [0.7, 0.28, 0.02],
+    [0.45, 0.45, 0.1],
+    [0.25, 0.55, 0.2],
+    [0.1, 0.5, 0.4]
+  ];
+  var TYPE_WEIGHTS = [
+    { soul: 25, radiant: 25, arcane: 50, prism: 3 },
+    // Verdant Meadow
+    { soul: 15, radiant: 35, arcane: 50, prism: 3 },
+    // Frostpeak Pass
+    { soul: 20, radiant: 50, arcane: 30, prism: 4 },
+    // Ember Wastes
+    { soul: 60, radiant: 20, arcane: 20, prism: 4 },
+    // Sunken Crypt
+    { soul: 33, radiant: 33, arcane: 34, prism: 8 }
+    // Void Rift
+  ];
+  var DROP = {
+    eliteChance: 0.03,
+    elitePerWave: 2,
+    eliteHp: 3,
+    eliteSpeed: 1.15,
+    eliteDropChance: 0.6,
+    bossCrystals: [3, 6],
+    sigilChance: 0.1,
+    sigilPity: 12,
+    // guaranteed after 12 boss kills without one
+    coreChance: 0.08,
+    corePity: 15
+    // Mythic Core: Void Rift bosses only
+  };
+  function unlockCost(heroId) {
+    const h = HERO_BY_ID[heroId], type = crystalOf(heroId);
+    switch (h.rarity) {
+      case 0:
+        return null;
+      // Commons are free
+      case 1:
+        return { type, tiers: [30, 0, 0] };
+      case 2:
+        return { type, tiers: [40, 15, 0] };
+      case 3:
+        return { type, tiers: [0, 25, 10], sigil: 1 };
+      default:
+        return { type, tiers: [0, 0, 0], core: 1 };
+    }
+  }
+  var HERO_LEVEL_MAX = 10;
+  function levelCost(heroId, lvl) {
+    const type = crystalOf(heroId);
+    if (lvl < 4) return { type, tiers: [8 + lvl * 4, 0, 0] };
+    if (lvl < 7) return { type, tiers: [0, 5 + (lvl - 4) * 2, 0] };
+    return { type, tiers: [0, 0, 3 + (lvl - 7)] };
+  }
+  var BONUS_TEXT = {
+    nosell: "Don't sell any hero",
+    nolucky: "No lucky rolls",
+    nolegend: "No Legendary heroes"
+  };
+  var WAVES = [6, 7, 8, 9, 10, 10, 12, 15];
+  var OFFSET = [0, 1, 2, 3, 4, 4, 5, 6];
+  var BONUSES = ["nosell", "nolucky", "nolegend"];
+  var REWARDS = { "1-3": "gravekid", "1-6": "binder", "1-8": "summoner" };
+  var STAR_GATE = [0, 10, 26, 44, 62];
+  var LEVELS = [];
+  MAPS.forEach((m, c) => {
+    const ch = c + 1;
+    for (let i = 1; i <= 8; i++) {
+      const id = `${ch}-${i}`;
+      LEVELS.push({
+        id,
+        chapter: c,
+        mapId: m.id,
+        kind: i === 8 ? "boss" : "level",
+        num: i,
+        label: id,
+        waves: WAVES[i - 1],
+        offset: OFFSET[i - 1],
+        elite: DROP.eliteChance,
+        dropBoost: 1,
+        tierShift: 0,
+        hpBonus: 1,
+        bonus: BONUSES[(i + c) % 3],
+        reward: REWARDS[id],
+        after: i > 1 ? `${ch}-${i - 1}` : c > 0 ? `${c}-8` : null
+      });
+      if (i === 3) LEVELS.push({
+        id: `${ch}-T`,
+        chapter: c,
+        mapId: m.id,
+        kind: "treasure",
+        num: 0,
+        label: "Treasure",
+        waves: 8,
+        offset: 3,
+        elite: 0.15,
+        dropBoost: 1 / DROP.eliteDropChance,
+        tierShift: 0,
+        hpBonus: 1,
+        bonus: null,
+        after: id
+      });
+      if (i === 6) LEVELS.push({
+        id: `${ch}-E`,
+        chapter: c,
+        mapId: m.id,
+        kind: "elite",
+        num: 0,
+        label: "Elite",
+        waves: 10,
+        offset: 6,
+        elite: 0.05,
+        dropBoost: 1.2,
+        tierShift: 1,
+        hpBonus: 1.25,
+        bonus: null,
+        after: id
+      });
+    }
+    LEVELS.push({
+      id: `${ch}-X`,
+      chapter: c,
+      mapId: m.id,
+      kind: "endless",
+      num: 0,
+      label: "Endless",
+      waves: 0,
+      offset: 0,
+      elite: DROP.eliteChance,
+      dropBoost: 1,
+      tierShift: 0,
+      hpBonus: 1,
+      bonus: null,
+      after: `${ch}-8`
+    });
+  });
+  var LEVEL_BY_ID = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
+  var chapterLevels = (c) => LEVELS.filter((l) => l.chapter === c);
+  var MAX_STARS_PER_CHAPTER = 24;
+  var CHEST = {
+    firstRolls: 6,
+    repeatRolls: 2,
+    starBonusRolls: 2
+    /* first 3-star */
+  };
+  function rollType(chapter, rnd2 = Math.random) {
+    const w = TYPE_WEIGHTS[chapter];
+    if (rnd2() * 100 < w.prism) return "prism";
+    const r = rnd2() * (w.soul + w.radiant + w.arcane);
+    return r < w.soul ? "soul" : r < w.soul + w.radiant ? "radiant" : "arcane";
+  }
+  function rollTier(chapter, shift = 0, rnd2 = Math.random) {
+    const o = TIER_ODDS[chapter];
+    let r = rnd2(), t2 = 0;
+    for (; t2 < 2; t2++) {
+      if (r < o[t2]) break;
+      r -= o[t2];
+    }
+    return Math.min(2, t2 + shift);
+  }
+  var amountFor = (tier, rnd2 = Math.random) => tier === 0 ? 2 + Math.floor(rnd2() * 3) : 1;
+
+  // src/game.ts
+  var game_exports = {};
+  __export(game_exports, {
+    STATE_VERSION: () => STATE_VERSION,
+    addLoot: () => addLoot,
+    banner: () => banner,
+    boardFull: () => boardFull,
+    bossAlive: () => bossAlive,
+    bossTimeLeft: () => bossTimeLeft,
+    canMerge: () => canMerge,
+    cellAt: () => cellAt,
+    cellCenter: () => cellCenter,
+    craft: () => craft,
+    dmgMult: () => dmgMult,
+    dropCell: () => dropCell,
+    fmt: () => fmt,
+    isBossWave: () => isBossWave,
+    luckyRoll: () => luckyRoll,
+    merge: () => merge,
+    mergeBlock: () => mergeBlock,
+    newGame: () => newGame,
+    pathPos: () => pathPos,
+    placeHero: () => placeHero,
+    poolOf: () => poolOf,
+    projColor: () => projColor,
+    recipeReady: () => recipeReady,
+    rollRarity: () => rollRarity,
+    runHp: () => runHp,
+    scriptedSummon: () => scriptedSummon,
+    sell: () => sell,
+    snd: () => snd,
+    spawnAlly: () => spawnAlly,
+    summon: () => summon,
+    summonCost: () => summonCost,
+    toast: () => toast,
+    unitOffset: () => unitOffset,
+    update: () => update,
+    upgrade: () => upgrade,
+    vfx: () => vfx,
+    waveHp: () => waveHp,
+    weight: () => weight
+  });
+  var STATE_VERSION = 8;
+  function vfx(s2, e) {
+    if (s2.vfx.length < 80) s2.vfx.push(e);
+  }
+  function snd(s2, name) {
+    if (s2.sounds.length < 24) s2.sounds.push(name);
+  }
+  var pathPos = routePos;
+  function cellCenter(i) {
+    const c = i % COLS, r = Math.floor(i / COLS);
+    return { x: GX + c * CW + CW / 2, y: GY + r * CH + CH / 2 };
+  }
+  function cellAt(x, y) {
+    const c = Math.floor((x - GX) / CW), r = Math.floor((y - GY) / CH);
+    if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return -1;
+    return r * COLS + c;
+  }
+  function unitOffset(n, k) {
+    const o = n === 1 ? { x: 0, y: 2, s: 1.2 } : n === 2 ? { x: k === 0 ? -14 : 14, y: 3, s: 0.98 } : [{ x: 0, y: -9, s: 0.86 }, { x: -16, y: 11, s: 0.86 }, { x: 16, y: 11, s: 0.86 }][k];
+    return { x: o.x * US, y: o.y * US, s: o.s * US };
+  }
+  function newGame(setup = { levelId: "1-1", pool: [], heroLv: {}, best: 0, pity: 0, corePity: 0 }) {
+    const best = setup.best, L = LEVEL_BY_ID[setup.levelId] ?? LEVEL_BY_ID["1-1"];
+    const board = boardFor(L.chapter, L.kind, L.num);
+    setBoard(board);
+    return {
+      board,
+      monOff: L.kind === "level" || L.kind === "boss" ? (L.num - 1) % 4 * 2 + (L.num > 4 ? 1 : 0) : 3,
+      mapId: L.mapId,
+      pool: [...setup.pool],
+      heroLv: { ...setup.heroLv },
+      unlockedMaps: [],
+      levelId: L.id,
+      chapter: L.chapter,
+      maxWaves: L.waves,
+      offset: L.offset,
+      eliteChance: L.elite,
+      dropBoost: L.dropBoost,
+      tierShift: L.tierShift,
+      hpBonus: L.hpBonus,
+      extra: 0,
+      elitesThisWave: 0,
+      loot: { cr: {}, sigil: 0, core: 0 },
+      pity: setup.pity,
+      corePity: setup.corePity,
+      peakWeight: 0,
+      flags: { sold: false, lucky: false, legend: false },
+      won: false,
+      events: [],
+      bannerQ: [],
+      allies: [],
+      fac: { necro: 0, holy: 0 },
+      sounds: [],
+      tutorial: false,
+      merges: 0,
+      loseReason: null,
+      bossWarned: false,
+      vfx: [],
+      time: 0,
+      wave: 0,
+      waveT: 3,
+      spawnLeft: 0,
+      spawnT: 0,
+      gold: CFG.startGold,
+      stones: CFG.startStones,
+      summons: 0,
+      kills: 0,
+      cells: Array.from({ length: COLS * ROWS }, () => ({ units: [] })),
+      monsters: [],
+      projs: [],
+      fx: [],
+      nextId: 1,
+      upg: [0, 0],
+      over: false,
+      started: false,
+      toast: null,
+      best,
+      version: STATE_VERSION,
+      strikes: [],
+      shake: 0,
+      banner: null,
+      flash: null
+    };
+  }
+  var summonCost = (s2) => CFG.summonBase + s2.summons * CFG.summonStep;
+  var weight = (s2) => s2.monsters.reduce((a, m) => a + MONSTERS[m.type].weight, 0);
+  var isBossWave = (w) => w > 0 && w % CFG.bossEvery === 0;
+  function toast(s2, text) {
+    s2.toast = { text, t: 1.8 };
+  }
+  function banner(s2, text, color) {
+    if (s2.banner && s2.banner.t < s2.banner.life * 0.6) s2.bannerQ.push({ text, color });
+    else s2.banner = { text, color, t: 0, life: 1.5 };
+  }
+  function poolOf(s2, r) {
+    const all = heroesOfRarity(r);
+    const own = all.filter((h) => s2.pool.includes(h.id));
+    return own.length ? own : all;
+  }
+  function pick(a) {
+    return a[Math.floor(Math.random() * a.length)];
+  }
+  function rollRarity() {
+    let r = Math.random();
+    for (let i = 0; i < RARITIES.length; i++) {
+      r -= RARITIES[i].odds;
+      if (r <= 0) return i;
+    }
+    return 0;
+  }
+  function placeHero(s2, heroId, prefer = -1) {
+    let idx = -1;
+    if (prefer >= 0 && s2.cells[prefer].units.length === 0) idx = prefer;
+    if (idx < 0) idx = s2.cells.findIndex((c) => c.units.length > 0 && c.units.length < MAX_STACK && c.units[0].hero === heroId);
+    if (idx < 0) idx = s2.cells.findIndex((c) => c.units.length === 0);
+    if (idx < 0) return -1;
+    s2.cells[idx].units.push({ hero: heroId, cd: 0.5 + Math.random() * 0.5, anim: 0, mana: Math.random() * 30, cast: 0, haste: 0, pop: 0.5 });
+    const p = cellCenter(idx);
+    const r = HERO_BY_ID[heroId].rarity;
+    if (r === 3) s2.flags.legend = true;
+    snd(s2, ["summon", "rare", "epic", "legendary", "mythic"][r] ?? "summon");
+    s2.fx.push({ kind: "summon", x: p.x, y: p.y, t: 0, life: 0.6, color: RARITIES[r].color });
+    if (r >= 2) s2.fx.push({ kind: "skill", sub: "beam", x: p.x, y: p.y + 20, t: 0, life: 0.9, color: RARITIES[r].glow, r: 30 });
+    if (r >= 3) vfx(s2, { k: "reveal", hero: heroId });
+    return idx;
+  }
+  function boardFull(s2, heroId) {
+    return !s2.cells.some((c) => c.units.length === 0 || heroId && c.units.length < MAX_STACK && c.units[0].hero === heroId);
+  }
+  function scriptedSummon(s2, heroId, cell) {
+    const cost = summonCost(s2);
+    if (s2.gold < cost) s2.gold = cost;
+    if (placeHero(s2, heroId, cell) < 0) return null;
+    s2.gold -= cost;
+    s2.summons++;
+    return heroId;
+  }
+  function summon(s2) {
+    const cost = summonCost(s2);
+    if (s2.gold < cost) {
+      toast(s2, "Not enough gold");
+      snd(s2, "fail");
+      return null;
+    }
+    const r = rollRarity();
+    const hero = pick(poolOf(s2, r));
+    if (placeHero(s2, hero.id) < 0) {
+      toast(s2, "Board is full: merge or sell");
+      return null;
+    }
+    s2.gold -= cost;
+    s2.summons++;
+    if (r >= 2) toast(s2, `${RARITIES[r].name}! ${hero.name}`);
+    return hero.id;
+  }
+  function luckyRoll(s2, opt) {
+    const o = CFG.lucky[opt];
+    if (s2.stones < o.cost) {
+      toast(s2, "Not enough luck stones");
+      return null;
+    }
+    if (boardFull(s2)) {
+      toast(s2, "Board is full: merge or sell");
+      return null;
+    }
+    s2.stones -= o.cost;
+    s2.flags.lucky = true;
+    if (Math.random() < o.chance) {
+      const hero = pick(poolOf(s2, o.rarity));
+      placeHero(s2, hero.id);
+      toast(s2, `Lucky! ${hero.name}`);
+      snd(s2, "lucky");
+      return true;
+    }
+    toast(s2, "No luck this time\u2026");
+    snd(s2, "fail");
+    return false;
+  }
+  function canMerge(s2, i) {
+    const c = s2.cells[i];
+    return c.units.length === MAX_STACK && HERO_BY_ID[c.units[0].hero].rarity < 3;
+  }
+  function mergeBlock(s2, i) {
+    const c = s2.cells[i];
+    if (!c.units.length) return "";
+    if (HERO_BY_ID[c.units[0].hero].rarity >= 3) return "This hero is already at the top rank";
+    return `Need ${MAX_STACK} to merge (${c.units.length}/${MAX_STACK})`;
+  }
+  function merge(s2, i) {
+    if (!canMerge(s2, i)) return null;
+    const r = HERO_BY_ID[s2.cells[i].units[0].hero].rarity + 1;
+    vfx(s2, { k: "merge", cell: i, hero: s2.cells[i].units[0].hero });
+    s2.cells[i].units = [];
+    const hero = pick(poolOf(s2, r));
+    placeHero(s2, hero.id, i);
+    const p = cellCenter(i);
+    s2.fx.push({ kind: "merge", x: p.x, y: p.y, t: 0, life: 0.8, color: RARITIES[r].color });
+    toast(s2, `Merged into ${hero.name}`);
+    snd(s2, "merge");
+    s2.merges++;
+    return hero.id;
+  }
+  function sell(s2, i) {
+    const c = s2.cells[i];
+    if (!c.units.length) return;
+    const def = HERO_BY_ID[c.units[0].hero];
+    c.units.pop();
+    s2.flags.sold = true;
+    s2.gold += RARITIES[def.rarity].sell;
+    snd(s2, "sell");
+  }
+  function dropCell(s2, a, b) {
+    if (a === b || a < 0 || b < 0) return;
+    const A = s2.cells[a], B = s2.cells[b];
+    if (A.units.length && B.units.length && A.units[0].hero === B.units[0].hero && B.units.length < MAX_STACK) {
+      while (A.units.length && B.units.length < MAX_STACK) B.units.push(A.units.pop());
+      const p = cellCenter(b);
+      s2.fx.push({ kind: "summon", x: p.x, y: p.y, t: 0, life: 0.5, color: RARITIES[HERO_BY_ID[B.units[0].hero].rarity].color });
+      if (canMerge(s2, b)) toast(s2, "Ready to merge!");
+      snd(s2, "stack");
+      return;
+    }
+    s2.cells[a] = B;
+    s2.cells[b] = A;
+  }
+  function recipeReady(s2, mythic) {
+    const r = RECIPES.find((x) => x.mythic === mythic);
+    return !!r && r.needs.every((id) => s2.cells.some((c) => c.units.length && c.units[0].hero === id));
+  }
+  function craft(s2, mythic) {
+    const r = RECIPES.find((x) => x.mythic === mythic);
+    if (!r || !recipeReady(s2, mythic)) {
+      toast(s2, "Missing ingredients");
+      snd(s2, "fail");
+      return false;
+    }
+    const taken = [];
+    for (const id of r.needs) {
+      let best = -1;
+      s2.cells.forEach((c, i) => {
+        if (c.units.length && c.units[0].hero === id && (best < 0 || c.units.length < s2.cells[best].units.length)) best = i;
+      });
+      s2.cells[best].units.pop();
+      taken.push({ cell: best, hero: id });
+    }
+    const home = taken.find((t2) => s2.cells[t2.cell].units.length === 0)?.cell ?? -1;
+    if (placeHero(s2, mythic, home) < 0) {
+      for (const t2 of taken) s2.cells[t2.cell].units.push({ hero: t2.hero, cd: 0.5, anim: 0, mana: 0, cast: 0, haste: 0 });
+      toast(s2, "Board is full");
+      return false;
+    }
+    if (!s2.pool.includes(mythic)) {
+      s2.pool.push(mythic);
+      s2.events.push({ type: "hero", id: mythic });
+    }
+    return true;
+  }
+  function addLoot(s2, type, tier, n) {
+    const k = `${type}:${tier}`;
+    s2.loot.cr[k] = (s2.loot.cr[k] ?? 0) + n;
+  }
+  function dropCrystals(s2, x, y, rolls, bonusShift = 0) {
+    for (let i = 0; i < rolls; i++) {
+      const type = rollType(s2.chapter), tier = rollTier(s2.chapter, s2.tierShift + bonusShift), n = amountFor(tier);
+      addLoot(s2, type, tier, n);
+      vfx(s2, { k: "drop", x, y, color: CRYSTALS[type].color, tier });
+      if (tier >= 2 || type === "prism") toast(s2, `${CRYSTALS[type].name} ${TIERS[tier]}!`);
+    }
+    snd(s2, "crystal");
+  }
+  function bossDrops(s2, x, y) {
+    const [a, b] = DROP.bossCrystals;
+    dropCrystals(s2, x, y, a + Math.floor(Math.random() * (b - a + 1)));
+    if (Math.random() < DROP.sigilChance * s2.dropBoost || s2.pity + 1 >= DROP.sigilPity) {
+      s2.loot.sigil++;
+      s2.pity = 0;
+      banner(s2, "Legend Sigil!", RARITIES[3].color);
+      snd(s2, "unlock");
+      vfx(s2, { k: "drop", x, y, color: RARITIES[3].color, tier: 3 });
+    } else s2.pity++;
+    if (s2.mapId === "void") {
+      if (Math.random() < DROP.coreChance * s2.dropBoost || s2.corePity + 1 >= DROP.corePity) {
+        s2.loot.core++;
+        s2.corePity = 0;
+        banner(s2, "Mythic Core!", RARITIES[4].color);
+        snd(s2, "mythic");
+        vfx(s2, { k: "drop", x, y, color: RARITIES[4].color, tier: 4 });
+      } else s2.corePity++;
+    }
+  }
+  var bossAlive = (s2) => s2.monsters.some((m) => MONSTERS[m.type].boss && m.hp > 0);
+  function bossTimeLeft(s2) {
+    if (!bossAlive(s2)) return null;
+    const w = s2.wave + s2.extra, wavesUntil = CFG.bossEvery - w % CFG.bossEvery;
+    return Math.max(0, s2.waveT + (wavesUntil - 1) * CFG.waveTime);
+  }
+  function upgrade(s2, g) {
+    const cost = CFG.upgradeCost(s2.upg[g]);
+    if (s2.gold < cost) {
+      toast(s2, "Not enough gold");
+      return false;
+    }
+    s2.gold -= cost;
+    s2.upg[g]++;
+    snd(s2, "upgrade");
+    return true;
+  }
+  function dmgMult(s2, def) {
+    return (1 + CFG.upgradeBonus * s2.upg[def.rarity < 2 ? 0 : 1]) * (1 + HERO_LEVEL_BONUS * (s2.heroLv[def.id] || 0));
+  }
+  function startWave(s2) {
+    const map = MAP_BY_ID[s2.mapId];
+    if (s2.maxWaves && s2.wave >= s2.maxWaves) {
+      s2.extra++;
+      s2.waveT = CFG.waveTime;
+      if (isBossWave(s2.wave + s2.extra) && bossAlive(s2)) {
+        s2.over = true;
+        s2.loseReason = "boss";
+      }
+      return;
+    }
+    if (isBossWave(s2.wave + 1) && bossAlive(s2)) {
+      s2.over = true;
+      s2.loseReason = "boss";
+      s2.best = Math.max(s2.best, s2.wave);
+      return;
+    }
+    s2.bossWarned = false;
+    s2.wave++;
+    s2.waveT = CFG.waveTime;
+    s2.gold += CFG.waveBonus(s2.wave);
+    s2.elitesThisWave = 0;
+    if (isBossWave(s2.wave)) {
+      const bl = BOARD_MONSTERS[s2.board]?.bosses ?? map.bosses;
+      const boss = bl[(s2.wave / CFG.bossEvery - 1) % bl.length];
+      spawn(s2, boss);
+      s2.spawnLeft = 6;
+      vfx(s2, { k: "bossin", type: boss });
+      s2.shake = 0.5;
+      s2.flash = { color: "rgba(255,60,80,", t: 0.4 };
+      snd(s2, "boss");
+    } else {
+      s2.spawnLeft = CFG.spawnCount;
+      banner(s2, s2.maxWaves && s2.wave === s2.maxWaves ? "Final wave!" : `Wave ${s2.wave}`, "#ffc83a");
+      snd(s2, "wave");
+    }
+    s2.spawnT = 0.6;
+  }
+  function waveHp(w) {
+    return CFG.hpBase * Math.pow(CFG.hpGrowth, w - 1) + w * 6;
+  }
+  var runHp = (s2) => waveHp(s2.wave + s2.offset) * MAP_BY_ID[s2.mapId].hpMult * s2.hpBonus;
+  function spawn(s2, type) {
+    const def = MONSTERS[type];
+    const elite = !def.boss && s2.elitesThisWave < DROP.elitePerWave && Math.random() < s2.eliteChance;
+    if (elite) s2.elitesThisWave++;
+    const hp = runHp(s2) * def.hp * (elite ? DROP.eliteHp : 1);
+    const p = pathPos(0);
+    s2.monsters.push({
+      elite,
+      id: s2.nextId++,
+      type,
+      hp,
+      maxHp: hp,
+      speed: def.speed * (elite ? DROP.eliteSpeed : 1),
+      dist: 0,
+      slowT: 0,
+      slowPct: 0,
+      stunT: 0,
+      dotT: 0,
+      dotDps: 0,
+      hitFlash: 0,
+      x: p.x,
+      y: p.y,
+      dir: 1
+    });
+  }
+  function normalType(s2) {
+    const cyc = BOARD_MONSTERS[s2.board]?.normal ?? MAP_BY_ID[s2.mapId].normal, w = s2.wave;
+    const main = cyc[(w - 1 + (s2.monOff ?? 0)) % cyc.length];
+    if (w < 3 || Math.random() < 0.7) return main;
+    return cyc[((s2.monOff ?? 0) + Math.floor(Math.random() * Math.min(cyc.length, 1 + Math.floor(w / 2)))) % cyc.length];
+  }
+  function findTarget(s2, x, y, range) {
+    let best = null;
+    const r2 = range * range;
+    for (const m of s2.monsters) {
+      const dx = m.x - x, dy = m.y - y;
+      if (dx * dx + dy * dy <= r2 && (!best || m.dist > best.dist)) best = m;
+    }
+    return best;
+  }
+  function damage(s2, m, d, def, showNum, crit = false, eff) {
+    if (m.hp <= 0) return;
+    const mdef = MONSTERS[m.type];
+    if (mdef.armor) d *= 1 - mdef.armor;
+    if (mdef.boss && s2.fac.holy >= FACTIONS.holy.need) d *= 1.2;
+    m.hp -= d;
+    m.hitFlash = 0.12;
+    const boss = !!MONSTERS[m.type].boss;
+    const slow = eff ? eff.slow : def.slow;
+    if (slow) {
+      const pct = boss ? slow.pct / 2 : slow.pct;
+      if (pct >= m.slowPct || m.slowT <= 0) {
+        m.slowPct = pct;
+        m.slowT = slow.dur;
+      }
+    }
+    const stun = eff ? eff.stun : def.stun && Math.random() < def.stun.chance ? def.stun.dur : 0;
+    if (stun) m.stunT = Math.max(m.stunT, boss ? stun / 2 : stun);
+    const dot = eff ? eff.dot : def.dot && { dps: def.dot.dps * dmgMult(s2, def), dur: def.dot.dur };
+    if (dot) {
+      if (dot.dps >= m.dotDps || m.dotT <= 0) {
+        m.dotDps = dot.dps;
+        m.dotT = dot.dur;
+      }
+    }
+    const execute = eff ? eff.execute : def.execute;
+    if (execute && !boss && m.hp > 0 && m.hp < m.maxHp * execute) {
+      m.hp = 0;
+      s2.fx.push({ kind: "text", x: m.x, y: m.y - 22, t: 0, life: 0.8, text: "REAP", color: "#e9d8ff" });
+    }
+    if (showNum && s2.fx.length < 120)
+      s2.fx.push({
+        kind: "num",
+        x: m.x + (Math.random() * 10 - 5),
+        y: m.y - 18,
+        t: 0,
+        life: 0.7,
+        text: fmt(d),
+        color: crit ? "#ffcc33" : "#ffffff"
+      });
+  }
+  function inRange(s2, x, y, r) {
+    return s2.monsters.filter((m) => m.hp > 0 && (m.x - x) ** 2 + (m.y - y) ** 2 <= r * r);
+  }
+  function area(s2, x, y, r, d, def, eff) {
+    let first = true;
+    for (const m of inRange(s2, x, y, r)) {
+      damage(s2, m, d, def, first, first, eff);
+      first = false;
+    }
+  }
+  function castSkill(s2, i, def, t2) {
+    const sk = def.skill, cp = cellCenter(i), col = RARITIES[def.rarity].glow;
+    const base = def.dmg * dmgMult(s2, def), D = base * sk.mult;
+    const eff = {
+      stun: sk.stun,
+      slow: sk.slow,
+      execute: sk.execute,
+      dot: sk.burn && { dps: base * sk.burn.mult, dur: sk.burn.dur }
+    };
+    let ly = cp.y - 34;
+    for (let guard = 0; guard < 6 && s2.fx.some((f) => f.kind === "text" && f.t < 0.9 && Math.abs(f.x - cp.x) < 80 && Math.abs(f.y - ly) < 15); guard++) ly -= 16;
+    s2.fx.push({ kind: "text", x: cp.x, y: ly, t: 0, life: 1.1, text: sk.name, color: col });
+    snd(s2, "skill:" + sk.kind);
+    const fx = (sub, x, y, life, extra = {}) => s2.fx.push({ kind: "skill", sub, x, y, t: 0, life, r: sk.r, sx: cp.x, sy: cp.y, color: col, ...extra });
+    const later = (delay, x, y, r, target, boom) => s2.strikes.push({ t: delay, x, y, r, dmg: D, hero: def.id, eff, target, boom });
+    const foes = inRange(s2, cp.x, cp.y, def.range);
+    const pickN = (n, repeat = false) => {
+      const a = [...foes].sort((p, q) => q.dist - p.dist);
+      const out = [];
+      for (let k = 0; k < n && a.length; k++) out.push(repeat ? a[Math.floor(Math.random() * a.length)] : a[k % a.length]);
+      return out;
+    };
+    switch (sk.kind) {
+      case "whirl":
+        fx("whirl", t2.x, t2.y, 0.55);
+        later(0.15, t2.x, t2.y, sk.r);
+        break;
+      case "prison":
+        fx("prison", t2.x, t2.y, 1.2);
+        later(0.25, t2.x, t2.y, sk.r);
+        break;
+      case "blizzard":
+        fx("blizzard", t2.x, t2.y, 1.3);
+        later(0.3, t2.x, t2.y, sk.r);
+        break;
+      case "harvest":
+        fx("harvest", t2.x, t2.y, 0.7);
+        later(0.25, t2.x, t2.y, sk.r);
+        break;
+      case "quake":
+        fx("quake", t2.x, t2.y, 0.8);
+        later(0.1, t2.x, t2.y, sk.r);
+        s2.shake = Math.max(s2.shake, 0.3);
+        break;
+      case "breath":
+        fx("breath", t2.x, t2.y, 0.8);
+        later(0.3, t2.x, t2.y, sk.r);
+        break;
+      case "rain":
+        fx("rain", t2.x, t2.y, 0.8, { item: def.proj });
+        later(0.5, t2.x, t2.y, sk.r);
+        break;
+      case "eclipse":
+        fx("eclipse", t2.x, t2.y, 0.7);
+        later(0.4, t2.x, t2.y, 0, t2.id);
+        break;
+      case "burst":
+      case "fox":
+        for (const m of pickN(sk.n)) s2.projs.push({
+          id: s2.nextId++,
+          kind: sk.kind === "fox" ? "spirit" : def.proj,
+          x: cp.x,
+          y: cp.y - 10,
+          target: m.id,
+          hero: def.id,
+          dmg: D,
+          crit: true,
+          speed: def.projSpeed * 1.2,
+          age: 0,
+          big: true
+        });
+        fx("ring", cp.x, cp.y, 0.5, { r: 34 });
+        break;
+      case "chains": {
+        const ts = pickN(sk.n);
+        fx("chains", cp.x, cp.y, 0.8, { pts: ts.flatMap((m) => [m.x, m.y]) });
+        ts.forEach((m, k) => damage(s2, m, D, def, k === 0, k === 0, eff));
+        break;
+      }
+      case "tide":
+      case "blaze":
+        fx(sk.kind, cp.x, cp.y, 0.9, { r: def.range });
+        later(0.35, cp.x, cp.y, def.range);
+        s2.shake = Math.max(s2.shake, 0.25);
+        break;
+      case "meteor":
+        pickN(sk.n, true).forEach((m, k) => {
+          const delay = 0.15 * k;
+          s2.fx.push({ kind: "skill", sub: "meteor", x: m.x, y: m.y, t: -delay, life: 0.55, color: col });
+          later(0.55 + delay, m.x, m.y, sk.r, void 0, "#ffd36a");
+        });
+        s2.shake = Math.max(s2.shake, 0.6);
+        break;
+      case "thunder": {
+        const ts = pickN(sk.n, true);
+        fx("thunder", cp.x, cp.y, 0.45, { pts: ts.flatMap((m) => [m.x, m.y]) });
+        ts.forEach((m, k) => damage(s2, m, D, def, k < 3, true, eff));
+        s2.flash = { color: "rgba(230,240,255,", t: 0.2 };
+        s2.shake = Math.max(s2.shake, 0.25);
+        break;
+      }
+      case "judgment": {
+        const big = foes.reduce((a, m) => m.hp > a.hp ? m : a, t2);
+        fx("beam", big.x, big.y, 0.8, { r: 26, color: "#ffe07a" });
+        later(0.4, big.x, big.y, 0, big.id, "#ffe07a");
+        s2.shake = Math.max(s2.shake, 0.2);
+        break;
+      }
+      case "legion":
+      case "horde": {
+        const mn = sk.minions;
+        for (let k = 0; k < mn.n; k++) {
+          const d0 = t2.dist + 40 + k * 24;
+          spawnAlly(s2, sk.kind === "legion" ? "soldier" : "zombie", d0, mn.life, D, mn.slow ?? 0);
+          const p = pathPos(d0);
+          s2.fx.push({ kind: "skill", sub: "rise", x: p.x, y: p.y, t: -k * 0.12, life: 0.7, color: sk.kind === "legion" ? "#6ff0e0" : "#9dff7a" });
+        }
+        break;
+      }
+      case "web":
+        fx("web", t2.x, t2.y, 1.6);
+        later(0.2, t2.x, t2.y, sk.r);
+        break;
+      case "archon": {
+        for (let k = 0; k < sk.minions.n; k++) {
+          const d0 = t2.dist + 30 + k * 22;
+          spawnAlly(s2, "soldier", d0, sk.minions.life, D * 0.6);
+          const p = pathPos(d0);
+          s2.fx.push({ kind: "skill", sub: "rise", x: p.x, y: p.y, t: -k * 0.1, life: 0.7, color: "#b46bff" });
+        }
+        fx("tide", cp.x, cp.y, 0.9, { r: def.range });
+        later(0.35, cp.x, cp.y, def.range);
+        s2.shake = Math.max(s2.shake, 0.3);
+        break;
+      }
+      case "daybreak": {
+        s2.flash = { color: "rgba(255,240,190,", t: 0.45 };
+        s2.shake = Math.max(s2.shake, 0.3);
+        for (const m of s2.monsters.slice(0, 10)) s2.fx.push({ kind: "skill", sub: "beam", x: m.x, y: m.y, t: 0, life: 0.8, r: 22, color: "#fff3c0" });
+        for (const m of [...s2.monsters]) damage(s2, m, D, def, MONSTERS[m.type].boss === true, true, eff);
+        break;
+      }
+      case "cataclysm": {
+        const ts = pickN(sk.n, true);
+        fx("thunder", cp.x, cp.y, 0.55, { pts: ts.flatMap((m) => [m.x, m.y]) });
+        ts.forEach((m, k) => damage(s2, m, D, def, k < 3, true, eff));
+        for (const m of s2.monsters) {
+          m.slowPct = Math.max(m.slowPct, MONSTERS[m.type].boss ? 0.2 : 0.4);
+          m.slowT = Math.max(m.slowT, 2);
+        }
+        s2.flash = { color: "rgba(200,230,255,", t: 0.3 };
+        s2.shake = Math.max(s2.shake, 0.4);
+        break;
+      }
+      case "howl": {
+        fx("howl", cp.x, cp.y, 1);
+        s2.cells.forEach((c, j) => {
+          const q = cellCenter(j);
+          if ((q.x - cp.x) ** 2 + (q.y - cp.y) ** 2 > sk.r ** 2) return;
+          c.units.forEach((u) => u.haste = sk.haste.dur);
+        });
+        break;
+      }
+    }
+  }
+  function spawnAlly(s2, kind, dist, life, dmg, slow = 0) {
+    if (s2.allies.length >= 12) s2.allies.shift();
+    const p = pathPos(dist);
+    s2.allies.push({ id: s2.nextId++, kind, dist, x: p.x, y: p.y, dir: -p.dir, life, maxLife: life, dmg, slow, hitT: 0 });
+  }
+  var ALLY_EFF_DEF = HERO_BY_ID["acolyte"];
+  function updateAllies(s2, dt) {
+    if (!s2.allies.length) return;
+    for (const a of s2.allies) {
+      a.life -= dt;
+      a.dist -= (a.kind === "zombie" ? 28 : 46) * dt;
+      const p = pathPos(a.dist);
+      a.x = p.x;
+      a.y = p.y;
+      a.dir = -p.dir;
+      a.hitT -= dt;
+      if (a.hitT > 0) continue;
+      const near = s2.monsters.filter((m) => m.hp > 0 && (m.x - a.x) ** 2 + (m.y - a.y) ** 2 < 22 * 22);
+      if (!near.length) continue;
+      a.hitT = 0.4;
+      near.forEach((m, k) => damage(
+        s2,
+        m,
+        a.dmg,
+        ALLY_EFF_DEF,
+        k === 0,
+        false,
+        { slow: a.slow ? { pct: a.slow, dur: 0.6 } : void 0 }
+      ));
+      s2.fx.push({ kind: "spark", x: a.x, y: a.y - 6, t: 0, life: 0.25, color: a.kind === "zombie" ? "#9dff7a" : "#6ff0e0" });
+    }
+    s2.allies = s2.allies.filter((a) => {
+      if (a.life > 0) return true;
+      s2.fx.push({ kind: "boom", x: a.x, y: a.y, t: 0, life: 0.35, r: 14, color: "#d8ffe8" });
+      return false;
+    });
+  }
+  function countFactions(s2) {
+    let necro = 0, holy = 0;
+    for (const c of s2.cells) for (const u of c.units) {
+      const f = factionOf(u.hero);
+      if (f === "necro") necro++;
+      else if (f === "holy") holy++;
+    }
+    const was = s2.fac;
+    if (necro >= FACTIONS.necro.need && was.necro < FACTIONS.necro.need) {
+      toast(s2, "Necro bonus active: the dead rise for you");
+      snd(s2, "faction");
+    }
+    if (holy >= FACTIONS.holy.need && was.holy < FACTIONS.holy.need) {
+      toast(s2, "Holy bonus active: +20% boss damage");
+      snd(s2, "faction");
+    }
+    s2.fac = { necro, holy };
+  }
+  function runStrikes(s2, dt) {
+    if (!s2.strikes.length) return;
+    const keep = [];
+    for (const k of s2.strikes) {
+      k.t -= dt;
+      if (k.t > 0) {
+        keep.push(k);
+        continue;
+      }
+      const def = HERO_BY_ID[k.hero];
+      if (k.target !== void 0) {
+        const m = s2.monsters.find((mm) => mm.id === k.target);
+        if (m) {
+          damage(s2, m, k.dmg, def, true, true, k.eff);
+          if (k.boom) s2.fx.push({ kind: "boom", x: m.x, y: m.y, t: 0, life: 0.4, r: 40, color: k.boom });
+        }
+      } else {
+        area(s2, k.x, k.y, k.r, k.dmg, def, k.eff);
+        if (k.boom) s2.fx.push({ kind: "boom", x: k.x, y: k.y, t: 0, life: 0.45, r: k.r, color: k.boom });
+      }
+    }
+    s2.strikes = keep;
+  }
+  function hit(s2, p, target) {
+    const def = HERO_BY_ID[p.hero];
+    damage(s2, target, p.dmg, def, true, p.crit);
+    vfx(s2, { k: "hit", x: target.x, y: target.y, color: projColor(p.kind), crit: p.crit, big: !!p.big || def.rarity >= 3 });
+    if (def.splash) {
+      s2.fx.push({ kind: "boom", x: target.x, y: target.y, t: 0, life: 0.35, r: def.splash, color: projColor(p.kind) });
+      const r2 = def.splash * def.splash;
+      for (const m of s2.monsters) {
+        if (m === target) continue;
+        const dx = m.x - target.x, dy = m.y - target.y;
+        if (dx * dx + dy * dy <= r2) damage(s2, m, p.dmg * 0.7, def, false);
+      }
+    } else {
+      s2.fx.push({ kind: "spark", x: target.x, y: target.y, t: 0, life: 0.25, color: projColor(p.kind) });
+    }
+    if (def.chain) {
+      let from = target;
+      const hitIds = /* @__PURE__ */ new Set([target.id]);
+      let d = p.dmg;
+      for (let k = 0; k < def.chain; k++) {
+        d *= 0.8;
+        let next = null, bd = 130 * 130;
+        for (const m of s2.monsters) {
+          if (hitIds.has(m.id) || m.hp <= 0) continue;
+          const dx = m.x - from.x, dy = m.y - from.y, dd = dx * dx + dy * dy;
+          if (dd < bd) {
+            bd = dd;
+            next = m;
+          }
+        }
+        if (!next) break;
+        hitIds.add(next.id);
+        s2.fx.push({ kind: "spark", x: next.x, y: next.y, t: 0, life: 0.3, color: projColor(p.kind) });
+        damage(s2, next, d, def, false);
+        from = next;
+      }
+    }
+  }
+  function projColor(kind) {
+    return {
+      slash: "#e8f1ff",
+      spark: "#ffd84a",
+      skull: "#9dff9a",
+      arrow: "#b7ff7a",
+      rune: "#6fd2ff",
+      chain: "#c08bff",
+      moon: "#ff5d73",
+      ice: "#9ff0ff",
+      spirit: "#ff9a3c",
+      shade: "#b46bff",
+      star: "#fff3a0",
+      scythe: "#e6d4ff",
+      fang: "#e8f1ff",
+      rock: "#b9b59a",
+      fire: "#ff8a2a",
+      holy: "#ffe07a",
+      bolt: "#bfe8ff",
+      cleave: "#6ff0e0",
+      rot: "#9dff7a",
+      venom: "#7dff9a"
+    }[kind] ?? "#fff";
+  }
+  function fmt(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+    if (n >= 1e4) return Math.round(n / 1e3) + "K";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+    return String(Math.round(n));
+  }
+  function update(s2, dt) {
+    if (s2.over || !s2.started) return;
+    s2.time += dt;
+    if (s2.toast) {
+      s2.toast.t -= dt;
+      if (s2.toast.t <= 0) s2.toast = null;
+    }
+    if (s2.banner && (s2.banner.t += dt) > s2.banner.life) s2.banner = null;
+    if (!s2.banner && s2.bannerQ.length) {
+      const b = s2.bannerQ.shift();
+      s2.banner = { ...b, t: 0, life: 1.6 };
+    }
+    if (s2.flash && (s2.flash.t -= dt) <= 0) s2.flash = null;
+    if (s2.shake > 0) s2.shake -= dt;
+    if (!s2.tutorial) s2.waveT -= dt;
+    if (s2.waveT <= 0) startWave(s2);
+    if (s2.spawnLeft > 0) {
+      s2.spawnT -= dt;
+      if (s2.spawnT <= 0) {
+        spawn(s2, normalType(s2));
+        s2.spawnLeft--;
+        s2.spawnT = CFG.spawnInterval;
+      }
+    }
+    for (const m of s2.monsters) {
+      if (m.dotT > 0) {
+        m.dotT -= dt;
+        m.hp -= m.dotDps * dt;
+      }
+      const rg = MONSTERS[m.type].regen;
+      if (rg && m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * rg * dt);
+      if (m.hitFlash > 0) m.hitFlash -= dt;
+      let sp = m.speed;
+      if (m.stunT > 0) {
+        m.stunT -= dt;
+        sp = 0;
+      } else if (m.slowT > 0) {
+        m.slowT -= dt;
+        sp *= 1 - m.slowPct;
+      }
+      m.dist += sp * dt;
+      const p = pathPos(m.dist);
+      m.x = p.x;
+      m.y = p.y;
+      m.dir = p.dir;
+    }
+    countFactions(s2);
+    s2.cells.forEach((c, i) => {
+      if (!c.units.length) return;
+      const def = HERO_BY_ID[c.units[0].hero];
+      const cp = cellCenter(i);
+      for (const u of c.units) {
+        if (u.anim > 0) u.anim -= dt;
+        if (u.pop && u.pop > 0) u.pop -= dt;
+        if (u.cast > 0) u.cast -= dt;
+        if (u.haste > 0) u.haste -= dt;
+        u.cd -= dt;
+        if (u.cd > 0) continue;
+        const t2 = findTarget(s2, cp.x, cp.y, def.range);
+        if (!t2) {
+          u.cd = 0.05;
+          continue;
+        }
+        u.cd = 1 / (def.rate * (u.haste > 0 ? 1.5 : 1));
+        u.anim = 0.18;
+        {
+          const dx = t2.x - cp.x, dy = t2.y - cp.y, dl = Math.hypot(dx, dy) || 1;
+          u.ax = dx / dl;
+          u.ay = dy / dl;
+        }
+        if (["slash", "cleave", "moon", "scythe", "fang"].includes(def.proj))
+          vfx(s2, { k: "swipe", x: cp.x + u.ax * 14, y: cp.y + u.ay * 14, ax: u.ax, ay: u.ay, color: projColor(def.proj) });
+        u.mana += 100 / (def.rate * def.skill.every);
+        if (u.mana >= 100) {
+          u.mana = 0;
+          u.cast = 0.5;
+          vfx(s2, { k: "charge", cell: i, color: RARITIES[def.rarity].glow });
+          if (def.rarity >= 3) vfx(s2, { k: "cutin", hero: def.id });
+          castSkill(s2, i, def, t2);
+          continue;
+        }
+        let d = def.dmg * dmgMult(s2, def);
+        let crit = false;
+        if (def.crit && Math.random() < def.crit.chance) {
+          d *= def.crit.mult;
+          crit = true;
+        }
+        const sx = def.proj === "star" ? t2.x - 40 : cp.x, sy = def.proj === "star" ? t2.y - 260 : cp.y - 10;
+        s2.projs.push({
+          id: s2.nextId++,
+          kind: def.proj,
+          x: sx,
+          y: sy,
+          target: t2.id,
+          hero: def.id,
+          dmg: d,
+          crit,
+          speed: def.projSpeed,
+          age: 0
+        });
+      }
+    });
+    runStrikes(s2, dt);
+    updateAllies(s2, dt);
+    const byId = new Map(s2.monsters.map((m) => [m.id, m]));
+    s2.projs = s2.projs.filter((p) => {
+      const t2 = byId.get(p.target);
+      p.age += dt;
+      if (!t2 || t2.hp <= 0) return false;
+      const dx = t2.x - p.x, dy = t2.y - p.y, d = Math.hypot(dx, dy), step2 = p.speed * dt;
+      if (d <= step2 + 8) {
+        hit(s2, p, t2);
+        return false;
+      }
+      p.x += dx / d * step2;
+      p.y += dy / d * step2;
+      return p.age < 3;
+    });
+    s2.monsters = s2.monsters.filter((m) => {
+      if (m.hp > 0) return true;
+      const def = MONSTERS[m.type];
+      const g = def.gold + Math.floor(s2.wave / 6);
+      vfx(s2, { k: "die", x: m.x, y: m.y, type: m.type, gold: g });
+      s2.gold += g;
+      if (s2.fx.length < 140) s2.fx.push({ kind: "coin", x: m.x, y: m.y - 6, t: 0, life: 0.8, text: `+${g}` });
+      s2.stones += def.stones;
+      s2.kills++;
+      if (!def.boss && s2.fac.necro >= FACTIONS.necro.need && Math.random() < 0.2) {
+        spawnAlly(s2, "risen", m.dist, 5, runHp(s2) * 0.25);
+        s2.fx.push({ kind: "skill", sub: "rise", x: m.x, y: m.y, t: 0, life: 0.6, color: "#7dff9a" });
+        snd(s2, "rise");
+      }
+      snd(s2, def.boss ? "bosskill" : "coin");
+      if (m.elite && Math.random() < DROP.eliteDropChance * s2.dropBoost) dropCrystals(s2, m.x, m.y, 1 + Math.floor(Math.random() * 2));
+      if (def.boss) bossDrops(s2, m.x, m.y);
+      if (def.boss) {
+        toast(s2, `Boss defeated! +${def.stones} luck stones`);
+        s2.fx.push({ kind: "merge", x: m.x, y: m.y, t: 0, life: 0.9, color: "#ffd34a" });
+      } else {
+        s2.fx.push({ kind: "boom", x: m.x, y: m.y, t: 0, life: 0.3, r: 16, color: "#ffffff" });
+      }
+      return false;
+    });
+    s2.fx = s2.fx.filter((f) => (f.t += dt) < f.life);
+    const btl = bossTimeLeft(s2);
+    if (btl !== null && btl < 20 && !s2.bossWarned) {
+      s2.bossWarned = true;
+      toast(s2, "Defeat the boss before the next one arrives!");
+      snd(s2, "boss");
+    }
+    const wNow = weight(s2);
+    if (wNow > s2.peakWeight) s2.peakWeight = wNow;
+    if (!s2.over && s2.maxWaves && s2.wave >= s2.maxWaves && s2.spawnLeft === 0 && s2.monsters.length === 0) {
+      s2.over = true;
+      s2.won = true;
+      s2.loseReason = null;
+      banner(s2, "Victory!", "#7dff6a");
+      snd(s2, "clear");
+    }
+    if (!s2.over && wNow >= CFG.maxWeight) {
+      s2.over = true;
+      s2.loseReason = "road";
+      s2.best = Math.max(s2.best, s2.wave);
+    }
+  }
+
+  // src/ldstyle.ts
+  var TAU2 = Math.PI * 2;
+  var INK = "#1d1530";
+  var LW = 2.2;
+  function toon(c, path, base, shade, x0, y0, x1, y1, cut = 0.6) {
+    path();
+    const g = c.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, base);
+    g.addColorStop(cut, base);
+    g.addColorStop(cut + 1e-3, shade);
+    g.addColorStop(1, shade);
+    c.fillStyle = g;
+    c.fill();
+    c.lineJoin = "round";
+    c.strokeStyle = INK;
+    c.lineWidth = LW;
+    c.stroke();
+  }
+  function oval(c, x, y, rx, ry, base, shade, cut = 0.62) {
+    toon(c, () => {
+      c.beginPath();
+      c.ellipse(x, y, rx, ry, 0, 0, TAU2);
+    }, base, shade, x - rx * 0.5, y - ry, x + rx * 0.5, y + ry, cut);
+  }
+  function gloss(c, x, y, rx, ry, a = 0.75) {
+    c.save();
+    c.globalAlpha = a;
+    c.fillStyle = "#fff";
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, -0.5, 0, TAU2);
+    c.fill();
+    c.restore();
+  }
+  function flat(c, x, y, rx, ry, fill, stroke = true) {
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, TAU2);
+    c.fillStyle = fill;
+    c.fill();
+    if (stroke) {
+      c.strokeStyle = INK;
+      c.lineWidth = LW;
+      c.stroke();
+    }
+  }
+  function poly(c, pts, fill, stroke = true) {
+    c.beginPath();
+    for (let i = 0; i < pts.length; i += 2) i ? c.lineTo(pts[i], pts[i + 1]) : c.moveTo(pts[i], pts[i + 1]);
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+    if (stroke) {
+      c.lineJoin = "round";
+      c.strokeStyle = INK;
+      c.lineWidth = LW;
+      c.stroke();
+    }
+  }
+  function eyes(c, x, y, gap, r, look, iris = INK) {
+    for (const s2 of [-1, 1]) {
+      flat(c, x + s2 * gap, y, r, r * 1.15, "#fff");
+      c.beginPath();
+      c.ellipse(x + s2 * gap + look * r * 0.4, y + r * 0.2, r * 0.5, r * 0.6, 0, 0, TAU2);
+      c.fillStyle = iris;
+      c.fill();
+      c.beginPath();
+      c.arc(x + s2 * gap + look * r * 0.4 - r * 0.18, y - r * 0.05, r * 0.2, 0, TAU2);
+      c.fillStyle = "#fff";
+      c.fill();
+    }
+  }
+  function glowEyes(c, x, y, gap, r, col, look) {
+    c.save();
+    c.shadowColor = col;
+    c.shadowBlur = 8;
+    for (const s2 of [-1, 1]) {
+      c.beginPath();
+      c.ellipse(x + s2 * gap + look * 0.8, y, r, r * 1.2, 0, 0, TAU2);
+      c.fillStyle = col;
+      c.fill();
+    }
+    c.restore();
+    for (const s2 of [-1, 1]) {
+      c.beginPath();
+      c.arc(x + s2 * gap + look * 0.8 - r * 0.3, y - r * 0.4, r * 0.35, 0, TAU2);
+      c.fillStyle = "#fff";
+      c.fill();
+    }
+  }
+  function mouth(c, x, y, w, kind = "smile") {
+    c.strokeStyle = INK;
+    c.lineWidth = 1.6;
+    c.lineCap = "round";
+    c.beginPath();
+    if (kind === "o") {
+      c.ellipse(x, y, w * 0.4, w * 0.5, 0, 0, TAU2);
+      c.fillStyle = "#5a1f2e";
+      c.fill();
+      c.stroke();
+      return;
+    }
+    c.arc(x, y - w * 0.4, w, 0.35, Math.PI - 0.35);
+    c.stroke();
+    if (kind === "fang" || kind === "grin") {
+      poly(c, [x - w * 0.5, y + w * 0.5, x - w * 0.25, y + w * 1.1, x, y + w * 0.55], "#fff", false);
+      if (kind === "grin") poly(c, [x, y + w * 0.55, x + w * 0.25, y + w * 1.1, x + w * 0.5, y + w * 0.5], "#fff", false);
+    }
+  }
+  function blush(c, x, y, gap) {
+    c.save();
+    c.globalAlpha = 0.45;
+    for (const s2 of [-1, 1]) {
+      c.beginPath();
+      c.ellipse(x + s2 * gap, y, 2.6, 1.5, 0, 0, TAU2);
+      c.fillStyle = "#ff7a9a";
+      c.fill();
+    }
+    c.restore();
+  }
+  function feet(c, y, gap, t2, col, shade, r = 3.4) {
+    const st = Math.sin(t2 * 10);
+    oval(c, -gap, y - Math.max(0, st) * 2.5, r * 1.2, r, col, shade);
+    oval(c, gap, y - Math.max(0, -st) * 2.5, r * 1.2, r, col, shade);
+  }
+  function moss(c, x, y, w) {
+    for (let i = 0; i < 4; i++) {
+      const xx = x - w / 2 + (i + 0.5) * w / 4;
+      flat(c, xx, y - i % 2 * 1.2, w / 5, w / 7, i % 2 ? "#7fd05a" : "#5fae45", false);
+    }
+    c.beginPath();
+    c.moveTo(x - w / 2, y + 1);
+    c.quadraticCurveTo(x, y - w / 3.4, x + w / 2, y + 1);
+    c.strokeStyle = INK;
+    c.lineWidth = 1.4;
+    c.stroke();
+  }
+  function rune(c, x, y, s2, col, t2) {
+    c.save();
+    c.translate(x, y);
+    c.scale(s2, s2);
+    c.shadowColor = col;
+    c.shadowBlur = 6 + Math.sin(t2 * 4) * 3;
+    c.strokeStyle = col;
+    c.lineWidth = 1.6;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(0, -4);
+    c.lineTo(0, 4);
+    c.moveTo(-3, -1.5);
+    c.lineTo(0, 1);
+    c.lineTo(3, -1.5);
+    c.stroke();
+    c.restore();
+  }
+  var RUINS_LD = {
+    // 1 Moss Slime: hopping jelly with a moss cap and a tiny flower
+    ruins_0(c, t2, d) {
+      const h = Math.abs(Math.sin(t2 * 6)), sq = 1 - h * 0.12;
+      c.save();
+      c.translate(0, 12);
+      c.scale(1 + (1 - h) * 0.12, sq);
+      c.translate(0, -12);
+      toon(c, () => {
+        c.beginPath();
+        c.moveTo(-15, 12);
+        c.bezierCurveTo(-17, -12, 17, -12, 15, 12);
+        c.quadraticCurveTo(0, 15, -15, 12);
+        c.closePath();
+      }, "#8ee05a", "#5fb83f", -6, -10, 6, 13, 0.58);
+      gloss(c, -7, -3, 4, 2.4);
+      moss(c, 1, -6.5, 15);
+      flat(c, 6, -9, 2, 2, "#ffe07a");
+      flat(c, 6, -9, 0.8, 0.8, "#ff8a4a", false);
+      eyes(c, 1 + d * 1.5, 2, 5, 3.2, d);
+      mouth(c, 1 + d * 1.5, 8, 2.4);
+      blush(c, 1 + d * 1.5, 6.5, 9);
+      c.restore();
+    },
+    // 2 Ruin Wisp: floating teal flame, no feet
+    ruins_1(c, t2, d) {
+      const f = Math.sin(t2 * 12) * 1.5, bob = Math.sin(t2 * 4) * 2;
+      c.translate(0, -4 + bob);
+      c.save();
+      c.shadowColor = "#5ff0e8";
+      c.shadowBlur = 14;
+      toon(c, () => {
+        c.beginPath();
+        c.moveTo(-1 + d, -19 - f);
+        c.quadraticCurveTo(8, -9, 12, 0);
+        c.bezierCurveTo(14, 13, -14, 13, -12, 0);
+        c.quadraticCurveTo(-9, -8, -1 + d, -19 - f);
+        c.closePath();
+      }, "#6ff6ee", "#2fb8c8", -6, -16, 6, 12, 0.55);
+      c.restore();
+      flat(c, 0, 4, 7, 6.5, "#d8fffb", false);
+      gloss(c, -6, -4, 2.6, 1.6);
+      eyes(c, d * 1.5, 2, 4.2, 2.8, d);
+      mouth(c, d * 1.5, 7.5, 1.8, "o");
+    },
+    // 3 Gargoyle Hatchling: round stone chick with flapping bat wings and nubby horns
+    ruins_2(c, t2, d) {
+      const w = Math.sin(t2 * 14) * 0.35;
+      for (const s2 of [-1, 1]) {
+        c.save();
+        c.translate(s2 * 10, -2);
+        c.rotate(s2 * (0.35 + w));
+        poly(c, [0, 0, s2 * 13, -8, s2 * 11, 0, s2 * 14, 4, s2 * 6, 6], "#7a8090");
+        c.restore();
+      }
+      feet(c, 12, 5, t2, "#8a909c", "#6a707c");
+      oval(c, 0, 2, 12, 11, "#a7adb8", "#868c98");
+      poly(c, [-7, -8, -9, -16, -3, -10], "#c9ced6");
+      poly(c, [7, -8, 9, -16, 3, -10], "#c9ced6");
+      gloss(c, -6, -4, 3, 1.8);
+      eyes(c, d * 1.5, 0, 4.4, 3, d, "#c43b4e");
+      mouth(c, d * 1.5, 6.5, 2.2, "fang");
+      c.strokeStyle = "#6a707c";
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(-9, 6);
+      c.lineTo(-6, 9);
+      c.moveTo(8, -3);
+      c.lineTo(10, 0);
+      c.stroke();
+    },
+    // 4 Vine Goblin: big ears, leaf cap, little club
+    ruins_3(c, t2, d) {
+      const sw = Math.sin(t2 * 10) * 0.25;
+      feet(c, 13, 4.5, t2, "#5a3a24", "#3f2818", 3);
+      oval(c, 0, 7, 8, 7, "#7a5a3a", "#5a3f26");
+      c.strokeStyle = "#3f8a32";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-8, 7);
+      c.quadraticCurveTo(0, 10, 8, 7);
+      c.stroke();
+      c.save();
+      c.translate(10 * d || 10, 6);
+      c.rotate((d >= 0 ? -0.5 : 0.5) + sw);
+      c.fillStyle = "#8a6a48";
+      c.strokeStyle = INK;
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.roundRect(-2, -14, 4, 14, 2);
+      c.fill();
+      c.stroke();
+      oval(c, 0, -15, 3.6, 4, "#a07a52", "#7a5a3a");
+      c.restore();
+      for (const s2 of [-1, 1]) poly(c, [s2 * 8, -6, s2 * 19, -11, s2 * 9, 0], "#8fcf5a");
+      oval(c, 0, -4, 10.5, 9.5, "#8fcf5a", "#68a843");
+      gloss(c, -5, -9, 3, 1.6);
+      toon(c, () => {
+        c.beginPath();
+        c.ellipse(0, -12, 9, 4, 0, Math.PI, 0);
+        c.closePath();
+      }, "#5fae45", "#3f8a32", -4, -16, 4, -11);
+      eyes(c, d * 1.5, -4, 4, 2.9, d, "#7a4a10");
+      mouth(c, d * 1.5, 2, 2.4, "grin");
+    },
+    // 5 Moss Bear: round brown cub with mossy back
+    ruins_4(c, t2, d) {
+      feet(c, 13, 6, t2, "#7a5a3a", "#5a3f26", 3.8);
+      oval(c, 0, 3, 13, 12, "#9a7450", "#77573a");
+      for (const s2 of [-1, 1]) {
+        oval(c, s2 * 9, -9, 4.4, 4.4, "#9a7450", "#77573a");
+        flat(c, s2 * 9, -9, 2.2, 2.2, "#d9b48a", false);
+      }
+      moss(c, 0, -9, 14);
+      oval(c, d * 1.5, 5, 6, 4.6, "#e8cfa8", "#d4b48a");
+      flat(c, d * 1.5, 3.4, 2.2, 1.6, INK, false);
+      gloss(c, -7, -3, 3, 1.8);
+      eyes(c, d * 1.5, -2, 4.6, 2.6, d);
+      mouth(c, d * 1.5, 7.5, 1.8);
+    },
+    // 6 Rubble Lizard: chubby lizard seen from the front, tail swishing behind, stone plates on its back
+    ruins_5(c, t2, d) {
+      const sw = Math.sin(t2 * 8) * 4;
+      c.beginPath();
+      c.moveTo(-4 * d, 8);
+      c.quadraticCurveTo(-16 * d, 6 + sw * 0.3, -19 * d, -2 + sw);
+      c.strokeStyle = INK;
+      c.lineWidth = 7.2;
+      c.lineCap = "round";
+      c.stroke();
+      c.strokeStyle = "#6cc45a";
+      c.lineWidth = 4.6;
+      c.stroke();
+      feet(c, 13, 6, t2, "#5aa84a", "#3f8a32", 3.6);
+      oval(c, 0, 4, 11, 10, "#7fd56a", "#59b04a");
+      flat(c, 0, 7, 6.5, 5, "#e8f5c8", false);
+      for (const [x, y] of [[-7, -2], [7, -2]]) poly(c, [x - 3, y + 2, x, y - 3, x + 3, y + 2], "#a9a28c");
+      for (const x of [-4, 0, 4]) poly(c, [x + d * 2 - 2, -14, x + d * 2, -19 + Math.abs(x) * 0.4, x + d * 2 + 2, -14], "#a9a28c");
+      oval(c, d * 2, -8, 10.5, 7.5, "#7fd56a", "#59b04a");
+      oval(c, d * 4.5, -4, 7.5, 4.2, "#8fe07a", "#6cc45a");
+      flat(c, d * 4.5 - 2, -5.5, 0.8, 0.6, INK, false);
+      flat(c, d * 4.5 + 2, -5.5, 0.8, 0.6, INK, false);
+      gloss(c, -4 + d * 2, -12, 3, 1.4);
+      eyes(c, d * 2, -11, 5.2, 2.7, d);
+      c.strokeStyle = INK;
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(d * 4.5 - 5, -2.6);
+      c.quadraticCurveTo(d * 4.5, -0.6, d * 4.5 + 5, -2.6);
+      c.stroke();
+    },
+    // 7 Rune Golem: rounded stone block with a glowing rune on its chest
+    ruins_6(c, t2, d) {
+      const sw = Math.sin(t2 * 10) * 1.5;
+      feet(c, 14, 6, t2, "#6e7480", "#555a66", 4);
+      for (const s2 of [-1, 1]) oval(c, s2 * 14, 4 + s2 * sw, 4.6, 6, "#8a909c", "#6e7480");
+      toon(c, () => {
+        c.beginPath();
+        c.roundRect(-11, -6, 22, 19, 7);
+      }, "#a7adb8", "#868c98", -5, -6, 5, 13);
+      rune(c, 0, 4, 1, "#5ff0e8", t2);
+      moss(c, -4, -6, 9);
+      toon(c, () => {
+        c.beginPath();
+        c.roundRect(-8, -17, 16, 12, 5);
+      }, "#b8bec8", "#959ba6", -4, -17, 4, -5);
+      gloss(c, -4, -14, 2.6, 1.4);
+      glowEyes(c, d * 1.5, -11, 3.6, 1.8, "#5ff0e8", d);
+    },
+    // 8 Ancient Watcher: floating stone ring with one big eye, pebbles orbiting
+    ruins_7(c, t2, d) {
+      const bob = Math.sin(t2 * 3) * 2;
+      c.translate(0, -3 + bob);
+      for (let i = 0; i < 3; i++) {
+        const a = t2 * 1.6 + i * 2.1, x = Math.cos(a) * 19, y = Math.sin(a) * 7;
+        if (Math.sin(a) < 0) oval(c, x, y, 2, 1.7, "#a7adb8", "#868c98");
+      }
+      oval(c, 0, 0, 13, 13, "#a7adb8", "#868c98");
+      for (let i = 0; i < 8; i++) {
+        const a = i * TAU2 / 8;
+        c.strokeStyle = "#6e7480";
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+        c.lineTo(Math.cos(a) * 12.4, Math.sin(a) * 12.4);
+        c.stroke();
+      }
+      flat(c, 0, 0, 8.6, 8.6, "#fff");
+      c.save();
+      c.shadowColor = "#5ff0e8";
+      c.shadowBlur = 8;
+      c.beginPath();
+      c.arc(d * 2.2, 0.5, 5, 0, TAU2);
+      c.fillStyle = "#3fd0d8";
+      c.fill();
+      c.restore();
+      c.beginPath();
+      c.arc(d * 2.2, 0.5, 2.4, 0, TAU2);
+      c.fillStyle = INK;
+      c.fill();
+      c.beginPath();
+      c.arc(d * 2.2 - 1.6, -1.4, 1.2, 0, TAU2);
+      c.fillStyle = "#fff";
+      c.fill();
+      gloss(c, -7, -7, 2.4, 1.4);
+      for (let i = 0; i < 3; i++) {
+        const a = t2 * 1.6 + i * 2.1, x = Math.cos(a) * 19, y = Math.sin(a) * 7;
+        if (Math.sin(a) >= 0) oval(c, x, y, 2, 1.7, "#a7adb8", "#868c98");
+      }
+    },
+    // 9 Old Bones: big round skull, tiny rib body, clacking jaw
+    ruins_8(c, t2, d) {
+      feet(c, 14, 4.5, t2, "#f4efe2", "#d8d0bc", 3);
+      for (const s2 of [-1, 1]) {
+        c.strokeStyle = INK;
+        c.lineWidth = 4.4;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(s2 * 6, 4);
+        c.lineTo(s2 * 10, 9 + Math.sin(t2 * 10 + s2) * 2);
+        c.stroke();
+        c.strokeStyle = "#f4efe2";
+        c.lineWidth = 2.4;
+        c.stroke();
+      }
+      toon(c, () => {
+        c.beginPath();
+        c.roundRect(-6, 1, 12, 11, 4);
+      }, "#f4efe2", "#d8d0bc", -3, 1, 3, 12);
+      c.strokeStyle = "#b8ae98";
+      c.lineWidth = 1.2;
+      for (const y of [4, 7, 10]) {
+        c.beginPath();
+        c.moveTo(-4, y);
+        c.lineTo(4, y);
+        c.stroke();
+      }
+      oval(c, 0, -8, 11, 10, "#fbf7ec", "#e0d8c4");
+      gloss(c, -5, -13, 3, 1.6);
+      for (const s2 of [-1, 1]) {
+        flat(c, s2 * 4.4 + d * 1.2, -8, 3.2, 3.6, "#2a2238", false);
+        c.save();
+        c.shadowColor = "#7fffc0";
+        c.shadowBlur = 6;
+        c.beginPath();
+        c.arc(s2 * 4.4 + d * 1.8, -8, 1.4, 0, TAU2);
+        c.fillStyle = "#7fffc0";
+        c.fill();
+        c.restore();
+      }
+      flat(c, d * 1, -2.5, 1.2, 1, "#2a2238", false);
+      for (const x of [-2.5, 0, 2.5]) {
+        c.strokeStyle = INK;
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(x + d, 0);
+        c.lineTo(x + d, 2);
+        c.stroke();
+      }
+    },
+    // 10 Moss Golem: the golem's overgrown cousin
+    ruins_9(c, t2, d) {
+      feet(c, 14, 6, t2, "#5a8a4a", "#3f6a32", 4);
+      for (const s2 of [-1, 1]) oval(c, s2 * 14, 4 + s2 * Math.sin(t2 * 10) * 1.5, 4.6, 6, "#6fa85a", "#4f8a3f");
+      toon(c, () => {
+        c.beginPath();
+        c.roundRect(-11, -8, 22, 21, 8);
+      }, "#8fc46a", "#6aa04a", -5, -8, 5, 13);
+      moss(c, 0, -8, 20);
+      flat(c, -8, 8, 2.2, 2.2, "#ffe07a");
+      flat(c, 7, 9, 1.8, 1.8, "#ff9ab8");
+      toon(c, () => {
+        c.beginPath();
+        c.roundRect(-7 + d, -4, 14, 9, 4);
+      }, "#b8bec8", "#959ba6", -3, -4, 3, 5);
+      c.save();
+      c.shadowColor = "#ffe07a";
+      c.shadowBlur = 6;
+      for (const sx of [-1, 1]) {
+        c.beginPath();
+        c.ellipse(sx * 3 + d * 1.5, 0, 1.6, 1.9, 0, 0, TAU2);
+        c.fillStyle = "#ffe07a";
+        c.fill();
+      }
+      c.restore();
+      gloss(c, -6, -5, 3, 1.6);
+    },
+    // Boss: Ruin Colossus, a towering mossy golem with a rune core and a stone crown
+    ruins_boss(c, t2, d) {
+      const sw = Math.sin(t2 * 6) * 2;
+      feet(c, 15, 7, t2 * 0.7, "#6e7480", "#555a66", 4.6);
+      for (const s2 of [-1, 1]) {
+        oval(c, s2 * 16, 2 + s2 * sw, 6, 8, "#8a909c", "#6e7480");
+        moss(c, s2 * 16, -5 + s2 * sw, 9);
+      }
+      toon(c, () => {
+        c.beginPath();
+        c.roundRect(-13, -9, 26, 23, 8);
+      }, "#a7adb8", "#868c98", -6, -9, 6, 14);
+      c.save();
+      c.shadowColor = "#5ff0e8";
+      c.shadowBlur = 12 + Math.sin(t2 * 3) * 5;
+      flat(c, 0, 3, 5, 5, "#5ff0e8");
+      c.restore();
+      rune(c, 0, 3, 0.9, "#ffffff", t2);
+      moss(c, -2, -9, 16);
+      toon(c, () => {
+        c.beginPath();
+        c.roundRect(-9, -21, 18, 13, 5);
+      }, "#b8bec8", "#959ba6", -4, -21, 4, -8);
+      poly(c, [-8, -21, -7, -27, -4, -23, 0, -29, 4, -23, 7, -27, 8, -21], "#c9ced6");
+      glowEyes(c, d * 1.5, -15, 4, 2, "#5ff0e8", d);
+      gloss(c, -6, -4, 3.4, 1.8);
+    },
+    // Boss: Rune Warden, a hooded stone sage carrying floating rune tablets
+    ruins_caster(c, t2, d) {
+      const bob = Math.sin(t2 * 3) * 1.6;
+      for (let i = 0; i < 3; i++) {
+        const a = t2 * 1.2 + i * 2.1;
+        c.save();
+        c.translate(Math.cos(a) * 18, -6 + Math.sin(a) * 5);
+        toon(c, () => {
+          c.beginPath();
+          c.roundRect(-3, -4, 6, 8, 1.5);
+        }, "#b8bec8", "#959ba6", -2, -4, 2, 4);
+        rune(c, 0, 0, 0.5, "#5ff0e8", t2);
+        c.restore();
+      }
+      c.translate(0, bob);
+      toon(c, () => {
+        c.beginPath();
+        c.moveTo(-13, 14);
+        c.quadraticCurveTo(-12, -4, 0, -6);
+        c.quadraticCurveTo(12, -4, 13, 14);
+        c.closePath();
+      }, "#5a7a6a", "#40584c", -6, -6, 6, 14);
+      rune(c, 0, 6, 1, "#5ff0e8", t2);
+      toon(c, () => {
+        c.beginPath();
+        c.moveTo(-12, -2);
+        c.quadraticCurveTo(-13, -22, 0, -23);
+        c.quadraticCurveTo(13, -22, 12, -2);
+        c.quadraticCurveTo(0, 2, -12, -2);
+        c.closePath();
+      }, "#6e9a82", "#4f7a64", -6, -23, 6, 0);
+      flat(c, 0, -10, 8, 7, "#2a3a34", false);
+      glowEyes(c, d * 1.2, -10, 3.4, 1.8, "#5ff0e8", d);
+      moss(c, 0, -20, 12);
+      c.strokeStyle = INK;
+      c.lineWidth = 3.6;
+      c.beginPath();
+      c.moveTo(14 * (d || 1), 14);
+      c.lineTo(15 * (d || 1), -14);
+      c.stroke();
+      c.strokeStyle = "#8a6a48";
+      c.lineWidth = 2;
+      c.stroke();
+      c.save();
+      c.shadowColor = "#5ff0e8";
+      c.shadowBlur = 10;
+      flat(c, 15 * (d || 1), -17, 3.6, 3.6, "#5ff0e8");
+      c.restore();
+    }
+  };
+  var hexN = (h) => parseInt(h.slice(1), 16);
+  function mix(h, k, to = 0) {
+    const n = hexN(h);
+    const f = (v2) => Math.round(v2 + (to - v2) * k);
+    const r = f(n >> 16 & 255), g = f(n >> 8 & 255), b = f(n & 255);
+    return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+  var dk = (h, k = 0.22) => mix(h, k, 0);
+  var lt = (h, k = 0.45) => mix(h, k, 255);
+  var v = (sp, f) => (sp[4] ?? "").split(",").includes(f);
+  function wingPair(c, base, t2, y = -2, span = 13) {
+    const w = Math.sin(t2 * 14) * 0.35;
+    for (const s2 of [-1, 1]) {
+      c.save();
+      c.translate(s2 * 9, y);
+      c.rotate(s2 * (0.35 + w));
+      poly(c, [0, 0, s2 * span, -8, s2 * (span - 2), 0, s2 * (span + 1), 4, s2 * 6, 6], base);
+      c.restore();
+    }
+  }
+  function featherWings(c, base, t2, y = -2) {
+    const w = Math.sin(t2 * 12) * 0.3;
+    for (const s2 of [-1, 1]) {
+      c.save();
+      c.translate(s2 * 9, y);
+      c.rotate(s2 * (0.3 + w));
+      oval(c, s2 * 7, -3, 8, 4.5, base, dk(base, 0.12));
+      oval(c, s2 * 5, 1, 6, 3.4, base, dk(base, 0.12));
+      c.restore();
+    }
+  }
+  function horns(c, col, y = -9, gap = 6, h = 7) {
+    poly(c, [-gap - 1, y + 2, -gap - 3, y - h, -gap + 3, y], col);
+    poly(c, [gap + 1, y + 2, gap + 3, y - h, gap - 3, y], col);
+  }
+  function halo(c, y, t2) {
+    c.save();
+    c.shadowColor = "#ffe08a";
+    c.shadowBlur = 8;
+    c.strokeStyle = "#ffd35a";
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.ellipse(0, y + Math.sin(t2 * 3) * 0.8, 7, 2.2, 0, 0, TAU2);
+    c.stroke();
+    c.restore();
+  }
+  function sparkle(c, x, y, r, col) {
+    c.fillStyle = col;
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4, rr3 = i % 2 ? r * 0.35 : r;
+      c.lineTo(x + Math.cos(a) * rr3, y + Math.sin(a) * rr3);
+    }
+    c.closePath();
+    c.fill();
+  }
+  function staff(c, d, orb, t2) {
+    const x = 14 * (d >= 0 ? 1 : -1);
+    c.strokeStyle = INK;
+    c.lineWidth = 3.6;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(x, 13);
+    c.lineTo(x + d, -14);
+    c.stroke();
+    c.strokeStyle = "#8a6a48";
+    c.lineWidth = 2;
+    c.stroke();
+    c.save();
+    c.shadowColor = orb;
+    c.shadowBlur = 10 + Math.sin(t2 * 4) * 3;
+    flat(c, x + d, -17, 3.8, 3.8, orb);
+    c.restore();
+  }
+  function drawLD(c, t2, d, sp) {
+    const [shape, B, A] = sp, S2 = dk(B), L = sp[3] ?? lt(B);
+    switch (shape) {
+      case "slime": {
+        const h = Math.abs(Math.sin(t2 * 6));
+        c.save();
+        c.translate(0, 12);
+        c.scale(1 + (1 - h) * 0.12, 1 - h * 0.12);
+        c.translate(0, -12);
+        toon(c, () => {
+          c.beginPath();
+          c.moveTo(-15, 12);
+          c.bezierCurveTo(-17, -12, 17, -12, 15, 12);
+          c.quadraticCurveTo(0, 15, -15, 12);
+          c.closePath();
+        }, B, S2, -6, -10, 6, 13, 0.58);
+        gloss(c, -7, -3, 4, 2.4);
+        if (v(sp, "lava")) {
+          for (const [x, y, r] of [[-8, 6, 2.2], [9, 4, 1.8], [-3, -5, 1.6]]) {
+            c.save();
+            c.shadowColor = A;
+            c.shadowBlur = 6;
+            flat(c, x, y, r, r, A, false);
+            c.restore();
+          }
+        }
+        if (v(sp, "gem")) {
+          poly(c, [-2, -10, 2, -16, 6, -10, 2, -7], A);
+        }
+        if (v(sp, "star")) {
+          sparkle(c, -8, 5, 2.6, A);
+          sparkle(c, 9, -2, 2, A);
+        }
+        if (v(sp, "oil")) {
+          flat(c, 10, 10, 2, 3, B);
+        }
+        if (v(sp, "horns")) horns(c, A, -6, 6, 6);
+        eyes(c, 1 + d * 1.5, 2, 5, 3.1, d, v(sp, "glow") ? A : INK);
+        mouth(c, 1 + d * 1.5, 8, 2.4);
+        blush(c, 1 + d * 1.5, 6.5, 9);
+        c.restore();
+        break;
+      }
+      case "wisp": {
+        const f = Math.sin(t2 * 12) * 1.5;
+        c.translate(0, -4 + Math.sin(t2 * 4) * 2);
+        c.save();
+        c.shadowColor = A;
+        c.shadowBlur = 14;
+        toon(c, () => {
+          c.beginPath();
+          c.moveTo(-1 + d, -19 - f);
+          c.quadraticCurveTo(8, -9, 12, 0);
+          c.bezierCurveTo(14, 13, -14, 13, -12, 0);
+          c.quadraticCurveTo(-9, -8, -1 + d, -19 - f);
+          c.closePath();
+        }, B, S2, -6, -16, 6, 12, 0.55);
+        c.restore();
+        flat(c, 0, 4, 7, 6.5, L, false);
+        gloss(c, -6, -4, 2.6, 1.6);
+        eyes(c, d * 1.5, 2, 4.2, 2.8, d);
+        mouth(c, d * 1.5, 7.5, 1.8, "o");
+        if (v(sp, "halo")) halo(c, -20, t2);
+        break;
+      }
+      case "hood": {
+        c.translate(0, -2 + Math.sin(t2 * 4) * 1.5);
+        toon(c, () => {
+          c.beginPath();
+          c.moveTo(-12, -2);
+          c.quadraticCurveTo(-13, -19, 0, -19);
+          c.quadraticCurveTo(13, -19, 12, -2);
+          for (let i = 0; i <= 4; i++) c.lineTo(12 - i * 6, 13 + (i % 2 ? -4 : 0) + Math.sin(t2 * 6 + i) * 1.5);
+          c.closePath();
+        }, B, S2, -6, -19, 6, 13, 0.6);
+        flat(c, d * 1.2, -7, 7.5, 6.5, dk(B, 0.6), false);
+        glowEyes(c, d * 1.2, -7, 3.2, 1.8, A, d);
+        gloss(c, -6, -14, 3, 1.6);
+        for (const s2 of [-1, 1]) oval(c, s2 * 12, 3 + Math.sin(t2 * 6 + s2) * 1.5, 3, 3.4, B, S2);
+        break;
+      }
+      case "bat": {
+        c.translate(0, -3 + Math.sin(t2 * 7) * 2);
+        wingPair(c, A, t2, -1, 15);
+        oval(c, 0, 1, 11, 10, B, S2);
+        for (const s2 of [-1, 1]) poly(c, [s2 * 4, -7, s2 * 8, -15, s2 * 9, -5], B);
+        flat(c, d * 1.5, 4, 6, 4.5, L, false);
+        gloss(c, -5, -4, 2.6, 1.4);
+        eyes(c, d * 1.5, -1, 4.2, 2.6, d, sp[4]?.includes("red") ? "#c43b4e" : INK);
+        mouth(c, d * 1.5, 5, 2, "fang");
+        if (v(sp, "gear")) {
+          c.save();
+          c.translate(0, -11);
+          c.rotate(t2 * 2);
+          c.beginPath();
+          for (let i = 0; i < 16; i++) {
+            const r = i % 2 ? 3.4 : 4.8, a = i * Math.PI / 8;
+            c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+          }
+          c.closePath();
+          c.fillStyle = "#c8964a";
+          c.fill();
+          c.strokeStyle = INK;
+          c.lineWidth = 1.2;
+          c.stroke();
+          c.restore();
+        }
+        if (v(sp, "star")) sparkle(c, 0, -12, 3.4, "#ffe08a");
+        break;
+      }
+      case "imp": {
+        c.beginPath();
+        c.moveTo(-8 * (d || 1), 8);
+        c.quadraticCurveTo(-18 * (d || 1), 6 + Math.sin(t2 * 6) * 3, -16 * (d || 1), -2);
+        c.strokeStyle = INK;
+        c.lineWidth = 3.6;
+        c.lineCap = "round";
+        c.stroke();
+        c.strokeStyle = S2;
+        c.lineWidth = 2;
+        c.stroke();
+        poly(c, [-16 * (d || 1), -2, -19 * (d || 1), -6, -13 * (d || 1), -5], S2);
+        if (v(sp, "wings")) wingPair(c, dk(B, 0.35), t2, 0, 11);
+        feet(c, 13, 5, t2, S2, dk(B, 0.4), 3.2);
+        oval(c, 0, 2, 11.5, 11, B, S2);
+        flat(c, d, 6, 6, 4.5, L, false);
+        horns(c, A, -7, 6, 8);
+        gloss(c, -6, -4, 3, 1.6);
+        eyes(c, d * 1.5, -1, 4.4, 2.9, d, "#7a2a10");
+        mouth(c, d * 1.5, 5, 2.4, "grin");
+        break;
+      }
+      case "cherub": {
+        featherWings(c, "#ffffff", t2, -2);
+        feet(c, 13, 4, t2, L, dk(L, 0.12), 3);
+        oval(c, 0, 6, 8, 7, "#ffffff", "#e0e8f4");
+        oval(c, 0, -5, 10, 9.5, L, dk(L, 0.1));
+        for (const [x, y] of [[-7, -11], [-3, -13], [2, -13.5], [6, -11]]) flat(c, x, y, 3.2, 3, A);
+        halo(c, -17, t2);
+        eyes(c, d * 1.5, -4, 4, 2.6, d);
+        mouth(c, d * 1.5, 1, 1.8);
+        blush(c, d * 1.5, -0.5, 7.5);
+        break;
+      }
+      case "goblin": {
+        feet(c, 13, 4.5, t2, dk(A, 0.35), dk(A, 0.55), 3);
+        oval(c, 0, 7, 8, 7, A, dk(A, 0.25));
+        if (v(sp, "wrench")) {
+          c.save();
+          c.translate(11 * (d || 1), 4);
+          c.rotate(-0.5 * (d || 1));
+          c.fillStyle = "#9aa0ac";
+          c.strokeStyle = INK;
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.roundRect(-1.6, -13, 3.2, 13, 1.5);
+          c.fill();
+          c.stroke();
+          flat(c, 0, -14, 3.6, 2.8, "#9aa0ac");
+          c.restore();
+        }
+        for (const s2 of [-1, 1]) poly(c, [s2 * 8, -6, s2 * 19, -11, s2 * 9, 0], B);
+        oval(c, 0, -4, 10.5, 9.5, B, S2);
+        gloss(c, -5, -9, 3, 1.6);
+        eyes(c, d * 1.5, -4, 4, 2.9, d, "#7a4a10");
+        mouth(c, d * 1.5, 2, 2.4, "grin");
+        if (v(sp, "goggles")) {
+          for (const s2 of [-1, 1]) {
+            flat(c, s2 * 4 + d * 1.5, -11, 3.3, 2.8, "#9fe8ff");
+          }
+          c.strokeStyle = INK;
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(-10, -11);
+          c.lineTo(10, -11);
+          c.stroke();
+        }
+        if (v(sp, "tophat")) {
+          toon(c, () => {
+            c.beginPath();
+            c.roundRect(-6, -24, 12, 10, 2);
+          }, "#5a3a24", "#3f2818", -3, -24, 3, -14);
+          flat(c, 0, -14, 10, 2.4, "#5a3a24");
+          flat(c, 0, -17, 6, 1.6, "#e8b23a", false);
+        }
+        break;
+      }
+      case "bear": {
+        feet(c, 13, 6, t2, S2, dk(B, 0.4), 3.8);
+        oval(c, 0, 3, 13, 12, B, S2);
+        for (const s2 of [-1, 1]) {
+          oval(c, s2 * 9, -9, 4.4, 4.4, B, S2);
+          flat(c, s2 * 9, -9, 2.2, 2.2, L, false);
+        }
+        if (v(sp, "armor")) {
+          toon(c, () => {
+            c.beginPath();
+            c.roundRect(-9, 4, 18, 8, 3);
+          }, "#9aa0ac", "#7a808c", -4, 4, 4, 12);
+          for (const x of [-5, 0, 5]) flat(c, x, 8, 1, 1, "#e8eaf0", false);
+        }
+        if (v(sp, "crystal")) {
+          c.save();
+          c.shadowColor = A;
+          c.shadowBlur = 8;
+          poly(c, [-6, -10, -4, -17, -1, -10], A);
+          poly(c, [2, -10, 5, -19, 7, -10], A);
+          c.restore();
+        }
+        oval(c, d * 1.5, 4, 6, 4.6, L, dk(L, 0.1));
+        flat(c, d * 1.5, 2.4, 2.2, 1.6, INK, false);
+        gloss(c, -7, -3, 3, 1.8);
+        eyes(c, d * 1.5, -3, 4.6, 2.6, d);
+        mouth(c, d * 1.5, 6.5, 1.8);
+        break;
+      }
+      case "lizard": {
+        const sw = Math.sin(t2 * 8) * 4, dd = d || 1;
+        c.beginPath();
+        c.moveTo(-4 * dd, 8);
+        c.quadraticCurveTo(-16 * dd, 6 + sw * 0.3, -19 * dd, -2 + sw);
+        c.strokeStyle = INK;
+        c.lineWidth = 7.2;
+        c.lineCap = "round";
+        c.stroke();
+        c.strokeStyle = B;
+        c.lineWidth = 4.6;
+        c.stroke();
+        if (v(sp, "flame")) {
+          c.save();
+          c.shadowColor = A;
+          c.shadowBlur = 8;
+          poly(c, [-19 * dd, -2 + sw, -23 * dd, -9 + sw, -18 * dd, -6 + sw, -17 * dd, -12 + sw, -15 * dd, -3 + sw], A, false);
+          c.restore();
+        }
+        if (v(sp, "key")) {
+          c.strokeStyle = INK;
+          c.lineWidth = 2.4;
+          c.beginPath();
+          c.moveTo(-8 * dd, 2);
+          c.lineTo(-13 * dd, -3);
+          c.stroke();
+          flat(c, -14 * dd, -5, 3.4, 2.4, "#c8964a");
+        }
+        if (v(sp, "wings")) wingPair(c, A, t2, 0, 11);
+        feet(c, 13, 6, t2, S2, dk(B, 0.4), 3.6);
+        oval(c, 0, 4, 11, 10, B, S2);
+        flat(c, 0, 7, 6.5, 5, L, false);
+        const cr = v(sp, "crest") ? A : "#a9a28c";
+        for (const x of [-4, 0, 4]) poly(c, [x + d * 2 - 2, -14, x + d * 2, -19 + Math.abs(x) * 0.4, x + d * 2 + 2, -14], cr);
+        oval(c, d * 2, -8, 10.5, 7.5, B, S2);
+        oval(c, d * 4.5, -4, 7.5, 4.2, lt(B, 0.15), B);
+        flat(c, d * 4.5 - 2, -5.5, 0.8, 0.6, INK, false);
+        flat(c, d * 4.5 + 2, -5.5, 0.8, 0.6, INK, false);
+        gloss(c, -4 + d * 2, -12, 3, 1.4);
+        eyes(c, d * 2, -11, 5.2, 2.7, d);
+        c.strokeStyle = INK;
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(d * 4.5 - 5, -2.6);
+        c.quadraticCurveTo(d * 4.5, -0.6, d * 4.5 + 5, -2.6);
+        c.stroke();
+        break;
+      }
+      case "golem": {
+        const sw = Math.sin(t2 * 10) * 1.5;
+        feet(c, 14, 6, t2, S2, dk(B, 0.4), 4);
+        for (const s2 of [-1, 1]) oval(c, s2 * 14, 4 + s2 * sw, 4.6, 6, S2, dk(B, 0.35));
+        toon(c, () => {
+          c.beginPath();
+          c.roundRect(-11, -6, 22, 19, 7);
+        }, B, S2, -5, -6, 5, 13);
+        if (v(sp, "furnace")) {
+          c.fillStyle = "#2a1414";
+          c.strokeStyle = INK;
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.roundRect(-6, 0, 12, 8, 2);
+          c.fill();
+          c.stroke();
+          c.save();
+          c.shadowColor = A;
+          c.shadowBlur = 10;
+          c.fillStyle = A;
+          c.fillRect(-5, 3 + Math.sin(t2 * 9), 10, 4 - Math.sin(t2 * 9));
+          c.restore();
+          for (const x of [-2.5, 0, 2.5]) {
+            c.strokeStyle = INK;
+            c.lineWidth = 1;
+            c.beginPath();
+            c.moveTo(x, 0);
+            c.lineTo(x, 8);
+            c.stroke();
+          }
+        } else if (v(sp, "boiler")) {
+          flat(c, 0, 4, 5, 5, "#f4ecd8");
+          c.strokeStyle = INK;
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.moveTo(0, 4);
+          c.lineTo(2.5 + Math.sin(t2 * 3), 1.5);
+          c.stroke();
+          c.save();
+          c.globalAlpha = 0.6;
+          flat(c, 10, -16 - t2 * 8 % 5, 3, 3, "#ffffff", false);
+          c.restore();
+          toon(c, () => {
+            c.beginPath();
+            c.roundRect(8, -14, 4, 8, 1);
+          }, "#9aa0ac", "#7a808c", 9, -14, 11, -6);
+        } else if (v(sp, "cosmic")) {
+          for (const [x, y] of [[-6, 0], [4, 6], [6, -2]]) sparkle(c, x, y, 2.4, "#fff");
+        } else {
+          c.save();
+          c.shadowColor = A;
+          c.shadowBlur = 8 + Math.sin(t2 * 4) * 3;
+          flat(c, 0, 4, 3.6, 3.6, A);
+          c.restore();
+        }
+        if (v(sp, "crystal")) {
+          c.save();
+          c.shadowColor = A;
+          c.shadowBlur = 8;
+          poly(c, [-11, -4, -14, -13, -7, -5], A);
+          poly(c, [11, -4, 15, -14, 7, -5], A);
+          c.restore();
+        }
+        toon(c, () => {
+          c.beginPath();
+          c.roundRect(-8, -17, 16, 12, 5);
+        }, lt(B, 0.12), B, -4, -17, 4, -5);
+        if (v(sp, "crystal")) {
+          c.save();
+          c.shadowColor = A;
+          c.shadowBlur = 8;
+          poly(c, [-3, -16, 0, -24, 3, -16], A);
+          c.restore();
+        }
+        if (v(sp, "crown")) poly(c, [-7, -17, -6, -23, -3, -19, 0, -25, 3, -19, 6, -23, 7, -17], "#ffd35a");
+        gloss(c, -4, -14, 2.6, 1.4);
+        glowEyes(c, d * 1.5, -11, 3.6, 1.8, A, d);
+        break;
+      }
+      case "bones": {
+        feet(c, 14, 4.5, t2, B, dk(B, 0.12), 3);
+        for (const s2 of [-1, 1]) {
+          c.strokeStyle = INK;
+          c.lineWidth = 4.4;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(s2 * 6, 4);
+          c.lineTo(s2 * 10, 9 + Math.sin(t2 * 10 + s2) * 2);
+          c.stroke();
+          c.strokeStyle = B;
+          c.lineWidth = 2.4;
+          c.stroke();
+        }
+        toon(c, () => {
+          c.beginPath();
+          c.roundRect(-6, 1, 12, 11, 4);
+        }, B, dk(B, 0.12), -3, 1, 3, 12);
+        oval(c, 0, -8, 11, 10, lt(B, 0.3), dk(B, 0.08));
+        gloss(c, -5, -13, 3, 1.6);
+        for (const s2 of [-1, 1]) {
+          flat(c, s2 * 4.4 + d * 1.2, -8, 3.2, 3.6, "#2a2238", false);
+          c.save();
+          c.shadowColor = A;
+          c.shadowBlur = 6;
+          c.beginPath();
+          c.arc(s2 * 4.4 + d * 1.8, -8, 1.4, 0, TAU2);
+          c.fillStyle = A;
+          c.fill();
+          c.restore();
+        }
+        flat(c, d, -2.5, 1.2, 1, "#2a2238", false);
+        for (const x of [-2.5, 0, 2.5]) {
+          c.strokeStyle = INK;
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(x + d, 0);
+          c.lineTo(x + d, 2);
+          c.stroke();
+        }
+        break;
+      }
+      case "pixie": {
+        c.translate(0, -3 + Math.sin(t2 * 5) * 2);
+        c.save();
+        c.globalAlpha = 0.75;
+        for (const s2 of [-1, 1]) {
+          const w = Math.sin(t2 * 16) * 0.3;
+          c.save();
+          c.translate(s2 * 5, -4);
+          c.rotate(s2 * (0.4 + w));
+          flat(c, s2 * 7, -3, 7.5, 4.5, A);
+          flat(c, s2 * 5, 3, 5, 3, A);
+          c.restore();
+        }
+        c.restore();
+        poly(c, [-6, 13, -4, 3, 4, 3, 6, 13], B);
+        oval(c, 0, -5, 8.5, 8.5, L, dk(L, 0.1));
+        c.save();
+        c.rotate(-0.5);
+        oval(c, -2, -15, 5, 2.4, B, S2);
+        c.restore();
+        c.save();
+        c.rotate(0.5);
+        oval(c, 3, -15, 5, 2.4, S2, dk(B, 0.4));
+        c.restore();
+        if (v(sp, "queen")) poly(c, [-6, -12, -6, -19, -3, -15, 0, -20, 3, -15, 6, -19, 6, -12], "#ffd35a");
+        eyes(c, d * 1.2, -4.5, 3.4, 2.4, d);
+        mouth(c, d * 1.2, 0, 1.6);
+        blush(c, d * 1.2, -1.5, 6.5);
+        break;
+      }
+      case "mushroom": {
+        if (v(sp, "shaman")) staff(c, d, A, t2);
+        feet(c, 14, 4.5, t2, L, dk(L, 0.15), 3);
+        oval(c, 0, 6, 8, 8, L, dk(L, 0.12));
+        toon(c, () => {
+          c.beginPath();
+          c.moveTo(-15, -1);
+          c.quadraticCurveTo(-14, -18, 0, -18);
+          c.quadraticCurveTo(14, -18, 15, -1);
+          c.quadraticCurveTo(0, 3, -15, -1);
+          c.closePath();
+        }, B, S2, -6, -18, 6, 1, 0.6);
+        for (const [x, y, r] of [[-8, -8, 2.4], [-1, -13, 2], [6, -7, 2.6], [10, -12, 1.5], [-11, -3, 1.4]]) flat(c, x, y, r, r, "#fff8e8", false);
+        gloss(c, -6, -13, 3, 1.4);
+        eyes(c, d * 1.2, 5, 3.2, 2.2, d);
+        mouth(c, d * 1.2, 9.5, 1.6);
+        break;
+      }
+      case "hedgehog": {
+        for (let i = 0; i < 12; i++) {
+          const a = -Math.PI + 0.1 + i * 0.27;
+          poly(c, [Math.cos(a) * 9, Math.sin(a) * 9, Math.cos(a + 0.12) * 17, Math.sin(a + 0.12) * 16, Math.cos(a + 0.26) * 9, Math.sin(a + 0.26) * 9], i % 3 ? S2 : A, false);
+        }
+        c.beginPath();
+        for (let i = 0; i < 12; i++) {
+          const a = -Math.PI + 0.1 + i * 0.27;
+          c.lineTo(Math.cos(a + 0.12) * 17, Math.sin(a + 0.12) * 16);
+        }
+        c.strokeStyle = INK;
+        c.lineWidth = 1.4;
+        c.stroke();
+        feet(c, 13, 5, t2, dk(B, 0.4), dk(B, 0.55), 3);
+        oval(c, 0, 3, 12, 11, B, S2);
+        oval(c, d * 1.5, 5, 7.5, 6.5, L, dk(L, 0.1));
+        flat(c, d * 2.5, 6, 2, 1.5, INK, false);
+        eyes(c, d * 1.5, 0, 4, 2.4, d);
+        mouth(c, d * 2.5, 9.5, 1.5);
+        break;
+      }
+      case "deer": {
+        for (const s2 of [-1, 1]) {
+          c.strokeStyle = INK;
+          c.lineWidth = 3.2;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(s2 * 4, -14);
+          c.lineTo(s2 * 8, -24);
+          c.moveTo(s2 * 6.5, -20);
+          c.lineTo(s2 * 11, -21);
+          c.stroke();
+          c.strokeStyle = A;
+          c.lineWidth = 1.6;
+          c.stroke();
+        }
+        feet(c, 14, 5, t2, dk(B, 0.4), dk(B, 0.55), 3);
+        oval(c, 0, 6, 10, 8, B, S2);
+        for (const [x, y] of [[-5, 5], [4, 8], [0, 3]]) flat(c, x, y, 1.2, 1.2, "#fff4e0", false);
+        for (const s2 of [-1, 1]) poly(c, [s2 * 6, -9, s2 * 15, -12, s2 * 9, -5], B);
+        oval(c, 0, -6, 9, 8.5, B, S2);
+        oval(c, d * 1.5, -2, 5, 3.6, L, dk(L, 0.1));
+        flat(c, d * 1.5, -3.4, 1.8, 1.3, INK, false);
+        gloss(c, -4, -11, 2.4, 1.3);
+        eyes(c, d * 1.5, -7, 4, 2.6, d);
+        break;
+      }
+      case "boar": {
+        feet(c, 14, 7, t2, dk(B, 0.4), dk(B, 0.55), 3.6);
+        oval(c, 0, 3, 14, 11, B, S2);
+        c.save();
+        c.beginPath();
+        c.ellipse(0, -4, 12, 6, 0, Math.PI, 0);
+        c.fillStyle = A;
+        c.fill();
+        c.restore();
+        for (const s2 of [-1, 1]) poly(c, [s2 * 6, -6, s2 * 12, -12, s2 * 10, -3], B);
+        oval(c, d * 1.5, 5, 6.5, 4.6, L, dk(L, 0.15));
+        flat(c, d * 1.5 - 2, 5, 1.1, 1.5, INK, false);
+        flat(c, d * 1.5 + 2, 5, 1.1, 1.5, INK, false);
+        for (const s2 of [-1, 1]) poly(c, [d * 1.5 + s2 * 5, 8, d * 1.5 + s2 * 8, 2, d * 1.5 + s2 * 7, 9], "#fff8e8");
+        eyes(c, d * 1.5, -2, 5, 2.3, d);
+        gloss(c, -8, -3, 3, 1.6);
+        break;
+      }
+      case "ent": {
+        const sw = Math.sin(t2 * 5) * 2;
+        for (const s2 of [-1, 1]) {
+          c.strokeStyle = INK;
+          c.lineWidth = 4.6;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(s2 * 9, -2);
+          c.lineTo(s2 * 16, -9 + s2 * sw);
+          c.stroke();
+          c.strokeStyle = S2;
+          c.lineWidth = 2.8;
+          c.stroke();
+        }
+        feet(c, 14, 5, t2, dk(B, 0.3), dk(B, 0.5), 3.6);
+        toon(c, () => {
+          c.beginPath();
+          c.roundRect(-10, -8, 20, 22, 7);
+        }, B, S2, -5, -8, 5, 14);
+        for (const x of [-5, 1, 6]) {
+          c.strokeStyle = S2;
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.moveTo(x, -4);
+          c.lineTo(x + 1, 11);
+          c.stroke();
+        }
+        for (const [x, y, r] of [[-8, -12, 7], [0, -17, 8], [8, -12, 7]]) oval(c, x, y, r, r * 0.85, A, dk(A, 0.2));
+        flat(c, d * 1.5, 0, 7, 5.6, dk(B, 0.45), false);
+        glowEyes(c, d * 1.5, -0.5, 3, 1.7, L, d);
+        flat(c, d * 1.5, 6, 2.4, 1.6, dk(B, 0.6), false);
+        break;
+      }
+      case "jelly": {
+        c.translate(0, -4 + Math.sin(t2 * 3) * 2);
+        for (let i = 0; i < 5; i++) {
+          const x = -8 + i * 4;
+          c.beginPath();
+          c.moveTo(x, 4);
+          c.quadraticCurveTo(x + Math.sin(t2 * 6 + i) * 4, 10, x, 17);
+          c.strokeStyle = INK;
+          c.lineWidth = 3.6;
+          c.lineCap = "round";
+          c.stroke();
+          c.strokeStyle = A;
+          c.lineWidth = 2;
+          c.stroke();
+        }
+        toon(c, () => {
+          c.beginPath();
+          c.moveTo(-14, 5);
+          c.quadraticCurveTo(-14, -15, 0, -15);
+          c.quadraticCurveTo(14, -15, 14, 5);
+          c.quadraticCurveTo(0, 8, -14, 5);
+          c.closePath();
+        }, B, S2, -6, -15, 6, 7, 0.62);
+        gloss(c, -6, -9, 4, 2);
+        eyes(c, d * 1.5, -3, 4.4, 2.8, d);
+        mouth(c, d * 1.5, 2.5, 1.8);
+        blush(c, d * 1.5, 1, 8.5);
+        break;
+      }
+      case "crab": {
+        const cl = Math.sin(t2 * 6) * 2;
+        for (const s2 of [-1, 1]) for (let i = 0; i < 3; i++) {
+          c.strokeStyle = INK;
+          c.lineWidth = 3.4;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(s2 * (6 + i * 3), 8);
+          c.lineTo(s2 * (11 + i * 3), 14);
+          c.stroke();
+          c.strokeStyle = S2;
+          c.lineWidth = 1.6;
+          c.stroke();
+        }
+        for (const s2 of [-1, 1]) {
+          c.strokeStyle = INK;
+          c.lineWidth = 4.4;
+          c.beginPath();
+          c.moveTo(s2 * 9, 0);
+          c.lineTo(s2 * 14, -6);
+          c.stroke();
+          c.strokeStyle = B;
+          c.lineWidth = 2.6;
+          c.stroke();
+          oval(c, s2 * 15, -10 + s2 * cl * 0.5, 5.5, 5, B, S2);
+          poly(c, [s2 * 15, -10 + s2 * cl * 0.5, s2 * 21, -14, s2 * 19, -7], L);
+        }
+        oval(c, 0, 4, 13, 9, B, S2);
+        gloss(c, -6, 0, 3.6, 1.8);
+        flat(c, 0, 8, 7, 3, L, false);
+        for (const s2 of [-1, 1]) {
+          c.strokeStyle = INK;
+          c.lineWidth = 1.8;
+          c.beginPath();
+          c.moveTo(s2 * 4, -2);
+          c.lineTo(s2 * 5, -8);
+          c.stroke();
+        }
+        eyes(c, d * 1.2, -9, 5, 2.6, d);
+        mouth(c, d * 1.2, 5, 2.2);
+        break;
+      }
+      case "seahorse": {
+        c.translate(0, -2 + Math.sin(t2 * 4) * 2);
+        c.beginPath();
+        c.moveTo(0, 8);
+        c.quadraticCurveTo(-2, 17, 5, 16);
+        c.quadraticCurveTo(8, 13, 4, 11);
+        c.strokeStyle = INK;
+        c.lineWidth = 6.6;
+        c.lineCap = "round";
+        c.stroke();
+        c.strokeStyle = B;
+        c.lineWidth = 4.2;
+        c.stroke();
+        oval(c, 0, 2, 8, 9, B, S2);
+        for (const y of [-1, 2, 5, 8]) {
+          c.strokeStyle = L;
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.moveTo(-4, y);
+          c.lineTo(4, y);
+          c.stroke();
+        }
+        for (const s2 of [-1, 1]) {
+          c.save();
+          c.translate(s2 * 8, 0);
+          c.rotate(s2 * (0.4 + Math.sin(t2 * 12) * 0.3));
+          oval(c, s2 * 3, 0, 3.6, 2.2, A, dk(A, 0.2));
+          c.restore();
+        }
+        oval(c, 0, -9, 8.5, 7.5, B, S2);
+        oval(c, d * 7, -7, 4.5, 2.6, B, S2);
+        poly(c, [-4, -15, -1, -21, 2, -15, 5, -20, 6, -14], A);
+        eyes(c, d * 1.2, -9, 3.8, 2.6, d);
+        gloss(c, -4, -13, 2.2, 1.2);
+        break;
+      }
+      case "knight": {
+        const wp = v(sp, "spear") ? "spear" : v(sp, "trident") ? "trident" : v(sp, "axe") ? "axe" : "sword", dd = d >= 0 ? 1 : -1;
+        c.save();
+        c.translate(12 * dd, 6);
+        c.rotate(-0.25 * dd);
+        if (wp === "sword") {
+          toon(c, () => {
+            c.beginPath();
+            c.moveTo(-1.6, 0);
+            c.lineTo(-1.6, -17);
+            c.lineTo(0, -20);
+            c.lineTo(1.6, -17);
+            c.lineTo(1.6, 0);
+            c.closePath();
+          }, "#e8ecf4", "#c4c9d4", -1, -20, 1, 0);
+          c.fillStyle = A;
+          c.strokeStyle = INK;
+          c.lineWidth = 1.4;
+          c.beginPath();
+          c.roundRect(-4, -1, 8, 2.6, 1);
+          c.fill();
+          c.stroke();
+        } else {
+          c.strokeStyle = INK;
+          c.lineWidth = 3.6;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(0, 8);
+          c.lineTo(0, -20);
+          c.stroke();
+          c.strokeStyle = "#8a6a48";
+          c.lineWidth = 2;
+          c.stroke();
+          if (wp === "spear") poly(c, [-2.4, -19, 0, -26, 2.4, -19], "#e8ecf4");
+          if (wp === "trident") {
+            poly(c, [-5, -20, 5, -20, 5, -18, -5, -18], A);
+            for (const x of [-4, 0, 4]) poly(c, [x - 1.4, -20, x, -25, x + 1.4, -20], A);
+          }
+          if (wp === "axe") poly(c, [0, -19, 8, -22, 9, -12, 0, -14], "#e8ecf4");
+        }
+        c.restore();
+        feet(c, 14, 5, t2, dk(B, 0.35), dk(B, 0.5), 3.4);
+        oval(c, 0, 6, 9.5, 8, B, S2);
+        flat(c, 0, 6, 3, 3, A);
+        if (v(sp, "jackal")) {
+          for (const s2 of [-1, 1]) poly(c, [s2 * 3, -10, s2 * 7, -24, s2 * 9, -9], L);
+          oval(c, 0, -7, 9.5, 9, L, dk(L, 0.2));
+          oval(c, d * 3, -3, 5.5, 3.6, L, dk(L, 0.2));
+          flat(c, d * 4.5, -4.5, 1.4, 1, "#000", false);
+          glowEyes(c, d * 1.5, -9, 4, 1.6, A, d);
+          toon(c, () => {
+            c.beginPath();
+            c.ellipse(0, 0, 10, 3.4, 0, 0, Math.PI);
+            c.closePath();
+          }, B, S2, -4, 0, 4, 3);
+        } else if (v(sp, "triton")) {
+          oval(c, 0, -6, 9.5, 9, L, dk(L, 0.1));
+          eyes(c, d * 1.5, -5, 3.8, 2.4, d);
+          mouth(c, d * 1.5, -0.5, 1.6);
+          toon(c, () => {
+            c.beginPath();
+            c.ellipse(0, -9, 10.2, 8, 0, Math.PI, 0);
+            c.closePath();
+          }, B, S2, -4, -17, 4, -9);
+          poly(c, [-3, -16, 0, -24, 3, -16], A);
+          for (const s2 of [-1, 1]) poly(c, [s2 * 9, -10, s2 * 15, -15, s2 * 10, -6], A);
+        } else {
+          toon(c, () => {
+            c.beginPath();
+            c.arc(0, -7, 10, Math.PI, 0);
+            c.lineTo(10, 1);
+            c.lineTo(-10, 1);
+            c.closePath();
+          }, B, S2, -4, -17, 4, 1);
+          c.fillStyle = "#1a1424";
+          c.strokeStyle = INK;
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.roundRect(-7 + d, -8, 14, 4.2, 2);
+          c.fill();
+          c.stroke();
+          glowEyes(c, d * 1.5 + d, -6, 3.2, 1.4, v(sp, "horns") ? "#ff4a5a" : "#8fe8ff", d);
+          gloss(c, -5, -13, 3, 1.5);
+          if (v(sp, "plume")) {
+            c.beginPath();
+            c.moveTo(0, -16);
+            c.quadraticCurveTo(-11 * dd, -25, -15 * dd, -13);
+            c.quadraticCurveTo(-8 * dd, -19, 0, -14);
+            c.fillStyle = A;
+            c.fill();
+            c.strokeStyle = INK;
+            c.lineWidth = 1.6;
+            c.stroke();
+          }
+          if (v(sp, "horns")) horns(c, L, -12, 8, 8);
+        }
+        c.save();
+        c.translate(-11 * dd, 6);
+        toon(c, () => {
+          c.beginPath();
+          c.moveTo(-5, -6);
+          c.lineTo(5, -6);
+          c.lineTo(5, 1);
+          c.quadraticCurveTo(0, 8, -5, 1);
+          c.closePath();
+        }, A, dk(A, 0.25), -2, -6, 2, 6);
+        flat(c, 0, -1, 1.6, 1.6, "#fff", false);
+        c.restore();
+        break;
+      }
+      case "walrus": {
+        feet(c, 14, 8, t2, S2, dk(B, 0.4), 4);
+        oval(c, 0, 3, 14, 12, B, S2);
+        gloss(c, -7, -5, 3.4, 1.8);
+        eyes(c, d * 1.5, -4, 4.8, 2.4, d);
+        for (const s2 of [-1, 1]) oval(c, d * 1.5 + s2 * 3.4, 3, 4, 3.4, L, dk(L, 0.12));
+        flat(c, d * 1.5, 0.5, 2, 1.4, INK, false);
+        for (const s2 of [-1, 1]) poly(c, [d * 1.5 + s2 * 2.4, 5, d * 1.5 + s2 * 3, 13, d * 1.5 + s2 * 4.6, 5], "#fff8e8");
+        break;
+      }
+      case "turtle": {
+        feet(c, 14, 8, t2, L, dk(L, 0.2), 3.6);
+        oval(c, d * 2, -5, 7, 6.5, L, dk(L, 0.15));
+        eyes(c, d * 2, -6, 3.2, 2.2, d);
+        mouth(c, d * 2, -1.5, 1.6);
+        toon(c, () => {
+          c.beginPath();
+          c.moveTo(-15, 11);
+          c.quadraticCurveTo(-15, -6, 0, -6);
+          c.quadraticCurveTo(15, -6, 15, 11);
+          c.closePath();
+        }, B, S2, -6, -6, 6, 11, 0.62);
+        for (const [x, y] of [[-6, 4], [6, 4], [0, 0]]) {
+          c.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = i * Math.PI / 3;
+            c.lineTo(x + Math.cos(a) * 3.6, y + Math.sin(a) * 3.2);
+          }
+          c.closePath();
+          c.fillStyle = A;
+          c.fill();
+          c.strokeStyle = dk(B, 0.35);
+          c.lineWidth = 1;
+          c.stroke();
+        }
+        gloss(c, -7, 0, 3, 1.5);
+        break;
+      }
+      case "octopus": {
+        const big = v(sp, "overlord");
+        c.translate(0, -3 + Math.sin(t2 * 3) * 1.5);
+        for (let i = 0; i < 6; i++) {
+          const x = -11 + i * 4.4;
+          c.beginPath();
+          c.moveTo(x, 4);
+          c.quadraticCurveTo(x + Math.sin(t2 * 5 + i) * 5, 11, x + (i - 2.5) * 1.6, 17);
+          c.strokeStyle = INK;
+          c.lineWidth = 5.4;
+          c.lineCap = "round";
+          c.stroke();
+          c.strokeStyle = B;
+          c.lineWidth = 3.4;
+          c.stroke();
+        }
+        oval(c, 0, -4, 13, 12, B, S2);
+        gloss(c, -6, -10, 3.6, 2);
+        for (const [x, y] of [[-8, -6], [7, -11], [9, -2]]) flat(c, x, y, 1.4, 1.4, L, false);
+        if (big) {
+          toon(c, () => {
+            c.beginPath();
+            c.moveTo(-14, -2);
+            c.quadraticCurveTo(-15, -21, 0, -21);
+            c.quadraticCurveTo(15, -21, 14, -2);
+            c.quadraticCurveTo(0, -11, -14, -2);
+            c.closePath();
+          }, dk(B, 0.4), dk(B, 0.6), -6, -21, 6, -2);
+          for (const [x, y] of [[-6, -4], [0, -2], [6, -4]]) glowEyes(c, x + d, y, 0, 1.8, A, d);
+        } else {
+          eyes(c, d * 1.5, -3, 4.6, 3, d);
+          mouth(c, d * 1.5, 3, 1.8, "o");
+        }
+        break;
+      }
+      case "fish": {
+        c.translate(0, -2 + Math.sin(t2 * 4) * 2);
+        poly(c, [-13, 2, -20, -6 + Math.sin(t2 * 8) * 2, -19, 9 + Math.sin(t2 * 8) * 2], dk(B, 0.1));
+        poly(c, [-2, -11, 3, -19, 6, -10], dk(B, 0.1));
+        oval(c, 0, 0, 14, 11, B, S2);
+        flat(c, d * 2, 5, 9, 5, L, false);
+        gloss(c, -6, -6, 3.6, 1.8);
+        eyes(c, d * 2, -3, 5, 2.8, d, A);
+        c.strokeStyle = INK;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(d * 2 - 7, 4);
+        c.quadraticCurveTo(d * 2, 8, d * 2 + 7, 4);
+        c.stroke();
+        for (let i = -2; i <= 2; i++) poly(c, [d * 2 + i * 2.6 - 1.2, 4.6 + Math.abs(i) * -0.4, d * 2 + i * 2.6, 7, d * 2 + i * 2.6 + 1.2, 4.6 + Math.abs(i) * -0.4], "#fff", false);
+        break;
+      }
+      case "beetle": {
+        for (const s2 of [-1, 1]) for (let i = 0; i < 3; i++) {
+          c.strokeStyle = INK;
+          c.lineWidth = 2.4;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(s2 * 8, 2 + i * 4);
+          c.lineTo(s2 * 14, 5 + i * 4 + Math.sin(t2 * 12 + i + s2) * 1.5);
+          c.stroke();
+        }
+        oval(c, 0, -8, 6.5, 5, dk(B, 0.4), dk(B, 0.6));
+        c.strokeStyle = INK;
+        c.lineWidth = 3.4;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(d, -12);
+        c.quadraticCurveTo(d * 2, -20, d * 4 + 3, -21);
+        c.stroke();
+        c.strokeStyle = A;
+        c.lineWidth = 1.8;
+        c.stroke();
+        eyes(c, d * 1.2, -8, 3, 1.8, d, "#ffe07a");
+        oval(c, 0, 5, 12, 10.5, B, S2);
+        c.strokeStyle = INK;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(0, -5);
+        c.lineTo(0, 15);
+        c.stroke();
+        gloss(c, -6, 1, 3, 1.8);
+        gloss(c, 5, 1, 2.4, 1.4);
+        for (const [x, y] of [[-6, 8], [5, 9]]) flat(c, x, y, 1.6, 1.6, A, false);
+        break;
+      }
+      case "serpent": {
+        for (let i = 2; i >= 0; i--) oval(c, Math.sin(t2 * 6 + i) * 2, 10 - i * 6, 12 - i * 2, 5.6, B, S2);
+        flat(c, 0, 6, 6, 2.4, L, false);
+        if (v(sp, "dragon")) {
+          for (const s2 of [-1, 1]) {
+            c.strokeStyle = INK;
+            c.lineWidth = 3;
+            c.lineCap = "round";
+            c.beginPath();
+            c.moveTo(s2 * 4, -14);
+            c.lineTo(s2 * 7, -22);
+            c.stroke();
+            c.strokeStyle = A;
+            c.lineWidth = 1.6;
+            c.stroke();
+          }
+        } else for (const x of [-4, 0, 4]) poly(c, [x - 2, -13, x, -18, x + 2, -13], A);
+        oval(c, d * 1.5, -7, 10, 8, B, S2);
+        oval(c, d * 3, -3, 6, 3.4, lt(B, 0.15), B);
+        gloss(c, -4, -11, 2.6, 1.4);
+        eyes(c, d * 1.5, -8, 4.2, 2.6, d);
+        c.strokeStyle = "#e8463c";
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.moveTo(d * 3, 0);
+        c.lineTo(d * 3 + Math.sin(t2 * 10) * 1.5, 4);
+        c.stroke();
+        if (v(sp, "dragon")) for (const s2 of [-1, 1]) {
+          c.strokeStyle = INK;
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.moveTo(d * 3 + s2 * 4, -3);
+          c.quadraticCurveTo(d * 3 + s2 * 10, -1, d * 3 + s2 * 11, 4);
+          c.stroke();
+        }
+        break;
+      }
+      case "fox": {
+        c.beginPath();
+        c.ellipse(-11 * (d || 1), 5 + Math.sin(t2 * 6) * 1.5, 7, 4.5, -0.6 * (d || 1), 0, TAU2);
+        c.fillStyle = B;
+        c.fill();
+        c.strokeStyle = INK;
+        c.lineWidth = LW;
+        c.stroke();
+        flat(c, -16 * (d || 1), 8, 2.6, 2, "#fff", false);
+        feet(c, 14, 4.5, t2, B, S2, 3);
+        oval(c, 0, 7, 8, 7, B, S2);
+        flat(c, 0, 8, 4.5, 4, L, false);
+        for (const s2 of [-1, 1]) {
+          poly(c, [s2 * 3, -10, s2 * 11, -25, s2 * 12, -7], B);
+          poly(c, [s2 * 5, -11, s2 * 10, -21, s2 * 10.5, -9], A, false);
+        }
+        oval(c, 0, -5, 10, 8.5, B, S2);
+        oval(c, d * 1.5, -1, 6, 4, L, dk(L, 0.08));
+        flat(c, d * 2, -2.5, 1.6, 1.2, INK, false);
+        eyes(c, d * 1.5, -6, 4, 2.6, d);
+        gloss(c, -5, -10, 2.6, 1.3);
+        break;
+      }
+      case "lion": {
+        c.beginPath();
+        c.moveTo(-8 * (d || 1), 8);
+        c.quadraticCurveTo(-17 * (d || 1), 7, -16 * (d || 1), -2 + Math.sin(t2 * 6) * 2);
+        c.strokeStyle = INK;
+        c.lineWidth = 3.4;
+        c.lineCap = "round";
+        c.stroke();
+        c.strokeStyle = B;
+        c.lineWidth = 1.8;
+        c.stroke();
+        flat(c, -16 * (d || 1), -3, 2.6, 2.6, A);
+        feet(c, 14, 6, t2, B, S2, 3.6);
+        oval(c, 0, 7, 10, 8, B, S2);
+        if (v(sp, "nemes")) {
+          toon(c, () => {
+            c.beginPath();
+            c.moveTo(-12, 4);
+            c.lineTo(-10, -16);
+            c.lineTo(10, -16);
+            c.lineTo(12, 4);
+            c.lineTo(7, 4);
+            c.lineTo(6, -5);
+            c.lineTo(-6, -5);
+            c.lineTo(-7, 4);
+            c.closePath();
+          }, A, dk(A, 0.25), -5, -16, 5, 4);
+          for (const y of [-12, -8]) {
+            c.strokeStyle = "#ffd35a";
+            c.lineWidth = 1.6;
+            c.beginPath();
+            c.moveTo(-9, y);
+            c.lineTo(9, y);
+            c.stroke();
+          }
+        } else for (let i = 0; i < 11; i++) {
+          const a = i * TAU2 / 11;
+          oval(c, Math.cos(a) * 9.5, -5 + Math.sin(a) * 9, 4.6, 4.6, A, dk(A, 0.2));
+        }
+        if (v(sp, "qilin")) for (const s2 of [-1, 1]) {
+          c.strokeStyle = INK;
+          c.lineWidth = 3;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(s2 * 4, -13);
+          c.lineTo(s2 * 7, -22);
+          c.stroke();
+          c.strokeStyle = "#ffe08a";
+          c.lineWidth = 1.6;
+          c.stroke();
+        }
+        oval(c, 0, -5, 8.5, 8, B, S2);
+        oval(c, d * 1.5, -1, 5, 3.4, L, dk(L, 0.1));
+        flat(c, d * 1.5, -2.6, 1.8, 1.3, INK, false);
+        eyes(c, d * 1.5, -6, 3.6, 2.4, d, v(sp, "jade") ? "#c43b4e" : INK);
+        gloss(c, -4, -10, 2.4, 1.3);
+        break;
+      }
+      case "mummy": {
+        feet(c, 14, 4.5, t2, B, S2, 3);
+        for (const s2 of [-1, 1]) {
+          c.strokeStyle = INK;
+          c.lineWidth = 5;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(s2 * 7, 2);
+          c.lineTo(s2 * 13, 5 + Math.sin(t2 * 6 + s2) * 2);
+          c.stroke();
+          c.strokeStyle = B;
+          c.lineWidth = 3;
+          c.stroke();
+        }
+        toon(c, () => {
+          c.beginPath();
+          c.roundRect(-8, -1, 16, 14, 5);
+        }, B, S2, -4, -1, 4, 13);
+        for (const y of [3, 6.5, 10]) {
+          c.strokeStyle = S2;
+          c.lineWidth = 1.2;
+          c.beginPath();
+          c.moveTo(-7, y);
+          c.lineTo(7, y + 1.5);
+          c.stroke();
+        }
+        oval(c, 0, -8, 10.5, 9.5, B, S2);
+        for (const y of [-13, -4]) {
+          c.strokeStyle = S2;
+          c.lineWidth = 1.3;
+          c.beginPath();
+          c.moveTo(-9, y);
+          c.lineTo(9, y + 1.5);
+          c.stroke();
+        }
+        c.fillStyle = "#2a1f33";
+        c.beginPath();
+        c.roundRect(-7 + d, -10.5, 14, 4.6, 2);
+        c.fill();
+        glowEyes(c, d * 1.5, -8.2, 3, 1.4, A, d);
+        gloss(c, -5, -13, 2.6, 1.3);
+        break;
+      }
+      case "hound": {
+        feet(c, 14, 6, t2, S2, dk(B, 0.4), 3.4);
+        oval(c, 0, 6, 11, 8, B, S2);
+        if (v(sp, "cosmic")) for (const [x, y] of [[-5, 5], [4, 8], [6, 2]]) sparkle(c, x, y, 2, "#ffffff");
+        for (const s2 of [-1, 1]) poly(c, [s2 * 3, -10, s2 * 9, -21, s2 * 11, -6], B);
+        oval(c, 0, -5, 10, 8.5, B, S2);
+        oval(c, d * 2, 0, 6, 4, L, B);
+        flat(c, d * 2.5, -1.5, 1.8, 1.4, INK, false);
+        glowEyes(c, d * 1.5, -6, 4, 1.8, A, d);
+        c.strokeStyle = INK;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(d * 2 - 3, 2.5);
+        c.lineTo(d * 2 + 3, 2.5);
+        c.stroke();
+        poly(c, [d * 2 - 2, 2.5, d * 2 - 1, 5, d * 2, 2.5], "#fff", false);
+        poly(c, [d * 2 + 1, 2.5, d * 2 + 2, 5, d * 2 + 3, 2.5], "#fff", false);
+        break;
+      }
+      case "fiend": {
+        const big = v(sp, "tyrant");
+        wingPair(c, dk(B, 0.35), t2, -2, big ? 17 : 14);
+        feet(c, 14, 6, t2, dk(B, 0.3), dk(B, 0.5), 3.6);
+        oval(c, 0, 3, 12.5, 12, B, S2);
+        flat(c, d, 7, 6.5, 4.6, L, false);
+        c.save();
+        c.shadowColor = A;
+        c.shadowBlur = 8;
+        c.strokeStyle = A;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(-8, 2);
+        c.lineTo(-5, 7);
+        c.moveTo(7, 0);
+        c.lineTo(9, 5);
+        c.stroke();
+        c.restore();
+        horns(c, "#3a2a2a", -7, 7, big ? 11 : 8);
+        if (big) poly(c, [-6, -11, -5, -17, -2, -13, 0, -19, 2, -13, 5, -17, 6, -11], "#ffd35a");
+        glowEyes(c, d * 1.5, -2, 4.4, 2.2, "#ffe07a", d);
+        mouth(c, d * 1.5, 4, 2.6, "grin");
+        break;
+      }
+      case "cloud": {
+        c.translate(0, -3 + Math.sin(t2 * 3) * 2);
+        for (const [x, y, r] of [[-9, 3, 7], [9, 3, 7], [-4, -4, 8], [5, -5, 8], [0, 5, 8]]) oval(c, x, y, r, r * 0.9, B, S2, 0.7);
+        for (const [x, y, r] of [[-9, 3, 5.8], [9, 3, 5.8], [-4, -4, 6.8], [5, -5, 6.8], [0, 5, 6.8]]) flat(c, x, y - 0.6, r, r * 0.85, B, false);
+        gloss(c, -4, -8, 4, 2);
+        eyes(c, d * 1.5, 0, 4, 2.4, d);
+        mouth(c, d * 1.5, 4, 1.8);
+        blush(c, d * 1.5, 2.6, 7.5);
+        sparkle(c, 12, -10, 2.4, A);
+        break;
+      }
+      case "bird": {
+        c.translate(0, -3 + Math.sin(t2 * 6) * 2);
+        featherWings(c, L, t2, 0);
+        oval(c, 0, 2, 11, 10, B, S2);
+        for (const a of [-0.4, 0, 0.4]) {
+          c.save();
+          c.rotate(a);
+          oval(c, 0, -12, 1.8, 4.6, A, dk(A, 0.2));
+          c.restore();
+        }
+        poly(c, [d * 2 - 3, 1, d * 2 + 3, 1, d * 2, 6], A);
+        eyes(c, d * 2, -3, 4, 2.4, d);
+        gloss(c, -5, -4, 2.6, 1.4);
+        for (const s2 of [-1, 1]) {
+          c.strokeStyle = A;
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(s2 * 3, 11);
+          c.lineTo(s2 * 4, 15);
+          c.stroke();
+        }
+        break;
+      }
+      case "monk": {
+        feet(c, 14, 4.5, t2, "#8a5a3a", "#6a3f26", 3);
+        oval(c, 0, 6, 11, 8.5, B, S2);
+        c.strokeStyle = dk(B, 0.35);
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(-9, 1);
+        c.lineTo(9, 12);
+        c.stroke();
+        oval(c, 0, -6, 8.5, 8, L, dk(L, 0.12));
+        for (const x of [-2, 0, 2]) flat(c, x, -11.5, 0.8, 0.8, dk(L, 0.4), false);
+        c.strokeStyle = INK;
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.arc(-3 + d, -6, 1.6, 0.2, Math.PI - 0.2);
+        c.moveTo(4.6 + d, -6);
+        c.arc(3 + d, -6, 1.6, 0.2, Math.PI - 0.2);
+        c.stroke();
+        oval(c, 0, 2, 4, 3, L, dk(L, 0.12));
+        c.save();
+        c.shadowColor = A;
+        c.shadowBlur = 10;
+        c.globalAlpha = 0.6;
+        c.strokeStyle = A;
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.arc(0, -6, 11, 0, TAU2);
+        c.stroke();
+        c.restore();
+        break;
+      }
+      case "comet": {
+        c.translate(0, -4 + Math.sin(t2 * 5) * 2);
+        for (let i = 0; i < 3; i++) {
+          c.save();
+          c.globalAlpha = 0.7 - i * 0.18;
+          c.strokeStyle = i % 2 ? L : A;
+          c.lineWidth = 5 - i;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(-6 * (d || 1), -4 + i * 4);
+          c.quadraticCurveTo(-14 * (d || 1), -6 + i * 4, -22 * (d || 1), -10 + i * 6);
+          c.stroke();
+          c.restore();
+        }
+        c.save();
+        c.shadowColor = A;
+        c.shadowBlur = 14;
+        oval(c, 0, 0, 10, 10, B, S2);
+        c.restore();
+        flat(c, 0, 1, 6, 6, L, false);
+        eyes(c, d * 1.5, -1, 3.6, 2.4, d);
+        mouth(c, d * 1.5, 3.5, 1.6);
+        break;
+      }
+      case "vortex": {
+        c.translate(0, -3 + Math.sin(t2 * 3) * 2);
+        c.save();
+        c.rotate(t2 * 1.5);
+        for (let i = 0; i < 3; i++) {
+          c.rotate(TAU2 / 3);
+          c.beginPath();
+          for (let a = 0; a < 4; a += 0.2) c.lineTo(Math.cos(a) * (5 + a * 3.4), Math.sin(a) * (5 + a * 3.4));
+          c.strokeStyle = INK;
+          c.lineWidth = 5.4;
+          c.lineCap = "round";
+          c.stroke();
+          c.strokeStyle = i % 2 ? B : A;
+          c.lineWidth = 3.4;
+          c.stroke();
+        }
+        c.restore();
+        flat(c, 0, 0, 8, 8, dk(B, 0.4));
+        flat(c, d * 1.2, 0, 5.6, 5.6, "#ffffff");
+        c.save();
+        c.shadowColor = A;
+        c.shadowBlur = 8;
+        flat(c, d * 2.2, 0.4, 3, 3, A, false);
+        c.restore();
+        flat(c, d * 2.2, 0.4, 1.4, 1.4, INK, false);
+        break;
+      }
+      case "gargoyle": {
+        wingPair(c, dk(B, 0.2), t2, -2, 13);
+        feet(c, 12, 5, t2, S2, dk(B, 0.4));
+        oval(c, 0, 2, 12, 11, B, S2);
+        horns(c, L, -8, 6, 8);
+        gloss(c, -6, -4, 3, 1.8);
+        eyes(c, d * 1.5, 0, 4.4, 3, d, A);
+        mouth(c, d * 1.5, 6.5, 2.2, "fang");
+        break;
+      }
+      case "toad": {
+        feet(c, 14, 9, t2, S2, dk(B, 0.4), 4);
+        oval(c, 0, 4, 15, 10, B, S2);
+        flat(c, 0, 8, 9, 5, L, false);
+        for (const s2 of [-1, 1]) {
+          oval(c, s2 * 7, -6, 5.4, 5.4, B, S2);
+          flat(c, s2 * 7 + d, -6.4, 3.4, 3.6, "#fff");
+          flat(c, s2 * 7 + d * 1.8, -6, 1.8, 2.2, INK, false);
+        }
+        if (v(sp, "star")) sparkle(c, 0, -10, 3.4, A);
+        else if (v(sp, "sun")) {
+          c.save();
+          c.shadowColor = A;
+          c.shadowBlur = 8;
+          flat(c, 0, -9, 3, 3, A);
+          c.restore();
+        }
+        c.strokeStyle = INK;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.moveTo(d - 8, 2);
+        c.quadraticCurveTo(d, 6, d + 8, 2);
+        c.stroke();
+        blush(c, d, 3, 10);
+        gloss(c, -8, -1, 3, 1.6);
+        break;
+      }
+      case "caster": {
+        for (let i = 0; i < 4; i++) {
+          const a = t2 * 1.3 + i * 1.57;
+          flat(c, Math.cos(a) * 18, -6 + Math.sin(a) * 5, 1.8, 1.8, A, false);
+        }
+        staff(c, d, A, t2);
+        c.translate(0, Math.sin(t2 * 3) * 1.4);
+        toon(c, () => {
+          c.beginPath();
+          c.moveTo(-13, 14);
+          c.quadraticCurveTo(-12, -4, 0, -6);
+          c.quadraticCurveTo(12, -4, 13, 14);
+          c.closePath();
+        }, B, S2, -6, -6, 6, 14);
+        flat(c, 0, 4, 3, 3, A);
+        if (v(sp, "skull")) {
+          oval(c, 0, -10, 9, 8.5, L, dk(L, 0.1));
+          for (const s2 of [-1, 1]) {
+            flat(c, s2 * 3.4 + d, -10, 2.6, 3, "#2a2238", false);
+            c.save();
+            c.shadowColor = A;
+            c.shadowBlur = 6;
+            flat(c, s2 * 3.4 + d * 1.5, -10, 1.2, 1.2, A, false);
+            c.restore();
+          }
+          toon(c, () => {
+            c.beginPath();
+            c.moveTo(-11, -4);
+            c.quadraticCurveTo(-12, -23, 0, -23);
+            c.quadraticCurveTo(12, -23, 11, -4);
+            c.quadraticCurveTo(0, -17, -11, -4);
+            c.closePath();
+          }, dk(B, 0.3), dk(B, 0.5), -5, -23, 5, -4);
+        } else {
+          oval(c, 0, -10, 8.5, 8, L, dk(L, 0.1));
+          eyes(c, d * 1.5, -10, 3.4, 2.2, d, v(sp, "crystal") ? A : INK);
+          mouth(c, d * 1.5, -5.5, 1.5);
+          if (v(sp, "nemes")) {
+            toon(c, () => {
+              c.beginPath();
+              c.moveTo(-11, -9);
+              c.lineTo(-9, -21);
+              c.lineTo(9, -21);
+              c.lineTo(11, -9);
+              c.lineTo(10, 2);
+              c.lineTo(7, -9);
+              c.lineTo(-7, -9);
+              c.lineTo(-10, 2);
+              c.closePath();
+            }, A, dk(A, 0.25), -5, -21, 5, 2);
+            for (const y of [-18, -14]) {
+              c.strokeStyle = "#3f5ad8";
+              c.lineWidth = 1.6;
+              c.beginPath();
+              c.moveTo(-9, y);
+              c.lineTo(9, y);
+              c.stroke();
+            }
+          }
+          if (v(sp, "crown")) {
+            poly(c, [-8, -16, -8, -24, -4, -19, 0, -27, 4, -19, 8, -24, 8, -16], "#ffd35a");
+            oval(c, d * 1.5, -3, 4.5, 3.6, "#f4f4f4", "#d8d8d8");
+          }
+          if (v(sp, "crystal")) {
+            c.save();
+            c.shadowColor = A;
+            c.shadowBlur = 10;
+            poly(c, [-7, -15, -5, -24, -2, -16], A);
+            poly(c, [-2, -17, 1, -28, 4, -17], A);
+            poly(c, [4, -16, 7, -24, 8, -14], A);
+            c.restore();
+          }
+          if (v(sp, "fins")) for (const s2 of [-1, 1]) poly(c, [s2 * 8, -12, s2 * 16, -18, s2 * 10, -6], A);
+        }
+        break;
+      }
+    }
+  }
+  var R = (shape, base, acc, light, flags) => [shape, base, acc, light, flags];
+  var LD_SPECS = {
+    // Whispering Grove
+    flora_0: R("pixie", "#7fdc5a", "#c8ffb0", "#ffe0c8"),
+    flora_1: R("mushroom", "#7fd05a", "#d8ffb0", "#f4ead2"),
+    flora_2: R("hedgehog", "#a07a52", "#6fae4a", "#f0dcc0"),
+    flora_3: R("imp", "#d9463c", "#5fae45", "#ffb0a0"),
+    flora_4: R("deer", "#b07a4a", "#e8d0a0", "#f0dcc0"),
+    flora_5: R("boar", "#8a5a4a", "#6fae4a", "#d9b0a0"),
+    flora_6: R("lizard", "#6fcf5a", "#9fe86a", "#e0f8c0", "wings"),
+    flora_7: R("mushroom", "#e8463c", "#7dffb0", "#f4ead2", "shaman"),
+    flora_8: R("ent", "#8a6a48", "#6fcf5a", "#ffe07a"),
+    flora_9: R("boar", "#6a4a3a", "#8fcf5a", "#c9a08a"),
+    flora_boss: R("pixie", "#b07ae8", "#e8c0ff", "#ffe0c8", "queen"),
+    flora_giant: R("ent", "#7a5a3a", "#5fbf4a", "#ffe07a"),
+    // Sunken Bathhouse
+    aqua_0: R("jelly", "#8fd8ff", "#c8a0ff", "#e0f6ff"),
+    aqua_1: R("hood", "#3a9ac8", "#8fe8ff"),
+    aqua_2: R("crab", "#ff6a4a", "#ffd0a0", "#ffc0a0"),
+    aqua_3: R("seahorse", "#3fa8e0", "#ffd36a", "#c8ecff"),
+    aqua_4: R("knight", "#3a8ab0", "#ffd36a", "#ffe0c8", "triton,trident"),
+    aqua_5: R("walrus", "#a8785a", "#fff8e8", "#e0c0a0"),
+    aqua_6: R("lizard", "#3fc0d0", "#ffb347", "#d0f8f8"),
+    aqua_7: R("turtle", "#5a9a4a", "#8fbf6a", "#c8e8a0"),
+    aqua_8: R("octopus", "#5a7ae0", "#ffe07a", "#b0c8ff"),
+    aqua_9: R("turtle", "#d86a5a", "#ffb0a0", "#c8e8a0"),
+    aqua_boss: R("fish", "#3a8ab0", "#1d1530", "#d8f4ff"),
+    aqua_caster: R("caster", "#2a7a9a", "#7fe8ff", "#c8f0ff", "fins"),
+    // Sunlit Bazaar
+    sand_0: R("beetle", "#9a6a32", "#e8b23a"),
+    sand_1: R("hood", "#e8c07a", "#ffd36a"),
+    sand_2: R("bat", "#a8784a", "#7a5432", "#e8c8a0", "red"),
+    sand_3: R("imp", "#2f9a8a", "#e8b23a", "#a8e8d8"),
+    sand_4: R("knight", "#e8b23a", "#3f7ad8", "#2a2430", "jackal,spear"),
+    sand_5: R("serpent", "#d8a24a", "#c86a2a", "#fff0c8"),
+    sand_6: R("fox", "#f0c890", "#ffb0a0", "#fff4e0"),
+    sand_7: R("lion", "#e8b45a", "#3f6ad8", "#fff0c8", "nemes"),
+    sand_8: R("mummy", "#e8dcc0", "#ffd36a"),
+    sand_9: R("beetle", "#e8b23a", "#3fb0d0"),
+    sand_boss: R("caster", "#e8b23a", "#ffd36a", "#c9845a", "nemes"),
+    sand_giant: R("lion", "#d8a24a", "#3f6ad8", "#fff0c8", "nemes"),
+    // Smelting Pit
+    forge_0: R("slime", "#5a3a34", "#ff8a2a", void 0, "lava,glow"),
+    forge_1: R("hood", "#6a6a74", "#ff8a2a"),
+    forge_2: R("bat", "#c84a2e", "#5a2418", "#ffb347"),
+    forge_3: R("lizard", "#ff7a2a", "#ffe07a", "#ffd36a", "flame"),
+    forge_4: R("knight", "#8a94aa", "#e8463c", void 0, "plume"),
+    forge_5: R("hound", "#4a4a52", "#ff8a2a", "#7a7a84"),
+    forge_6: R("lizard", "#c43b2e", "#ffd36a", "#ffb347", "crest,flame"),
+    forge_7: R("golem", "#9a6a4a", "#ff8a2a", void 0, "furnace"),
+    forge_8: R("fiend", "#6a2a2a", "#ff8a2a", "#9a4a3a"),
+    forge_9: R("golem", "#6a6a74", "#ff8a2a"),
+    forge_boss: R("fiend", "#4a1a1a", "#ff5a2a", "#8a3a2a", "tyrant"),
+    forge_giant: R("golem", "#7a5a4a", "#ff8a2a", void 0, "furnace,crown"),
+    // Prism Grotto
+    crystal_0: R("slime", "#b07aff", "#e8d0ff", void 0, "gem"),
+    crystal_1: R("wisp", "#6fc8ff", "#9fe8ff", "#e0f8ff"),
+    crystal_2: R("bat", "#6a5ac0", "#3a2a7a", "#c8b8ff"),
+    crystal_3: R("imp", "#8a5ad8", "#7fe8ff", "#d8c0ff"),
+    crystal_4: R("knight", "#7a8ad8", "#5fe8ff", void 0, "plume"),
+    crystal_5: R("bear", "#eef2ff", "#9fe8ff", "#ffffff", "crystal"),
+    crystal_6: R("lizard", "#9a7ae0", "#c47aff", "#e0d0ff", "crest"),
+    crystal_7: R("golem", "#9a6ae0", "#e8d0ff", void 0, "crystal"),
+    crystal_8: R("golem", "#a8c0e8", "#5fe8ff", void 0, "crystal"),
+    crystal_9: R("golem", "#5a7ae0", "#9fe8ff", void 0, "crystal"),
+    crystal_boss: R("caster", "#5a7ad8", "#5fe8ff", "#e0e8ff", "crystal"),
+    crystal_giant: R("golem", "#7a9ae0", "#c47aff", void 0, "crystal,crown"),
+    // Brass Foundry
+    clock_0: R("slime", "#4a4458", "#ffc84a", void 0, "oil,glow"),
+    clock_1: R("hood", "#e8e8ee", "#7fe8ff"),
+    clock_2: R("bat", "#7a7a84", "#4a4a54", "#c8964a", "gear"),
+    clock_3: R("goblin", "#7fb85a", "#8a5a2a", void 0, "goggles,wrench"),
+    clock_4: R("knight", "#c8964a", "#e8463c", void 0, "plume,axe"),
+    clock_5: R("bear", "#8a6a4a", "#c8964a", "#d9b48a", "armor"),
+    clock_6: R("lizard", "#5fb85a", "#c8964a", "#d8f0c0", "key"),
+    clock_7: R("golem", "#b8864a", "#ff8a2a", void 0, "boiler"),
+    clock_8: R("knight", "#7a7f8a", "#ffc84a", void 0, "spear"),
+    clock_9: R("golem", "#c87a4a", "#7fe8ff"),
+    clock_boss: R("goblin", "#7fb85a", "#5a3a24", void 0, "goggles,tophat,wrench"),
+    clock_giant: R("golem", "#b8864a", "#ffc84a", void 0, "boiler,crown"),
+    // Cloud Sanctum
+    celestial_0: R("cloud", "#ffffff", "#ffd35a"),
+    celestial_1: R("wisp", "#ffd36a", "#ffe08a", "#fff8d0", "halo"),
+    celestial_2: R("bird", "#ffffff", "#ffb02e", "#e8eef8"),
+    celestial_3: R("cherub", "#ffffff", "#ffd35a", "#ffd8c0"),
+    celestial_4: R("knight", "#e8b23a", "#e8463c", void 0, "plume"),
+    celestial_5: R("lion", "#8fdcb0", "#4fbf88", "#e0f8ec", "jade"),
+    celestial_6: R("lion", "#f0a83a", "#4fbf98", "#ffe8b8", "qilin"),
+    celestial_7: R("serpent", "#5fcf7a", "#e8b23a", "#e0f8d0", "dragon"),
+    celestial_8: R("monk", "#e8783a", "#ffe08a", "#ffd8b8"),
+    celestial_9: R("lion", "#f2c96a", "#e8963a", "#fff3d0"),
+    celestial_boss: R("caster", "#f4f0e6", "#e8b23a", "#ffe0c8", "crown"),
+    celestial_giant: R("lion", "#f0a83a", "#4fbf98", "#ffe8b8", "qilin"),
+    // Lantern Crypt
+    shadow_0: R("slime", "#4a4068", "#f07aff", void 0, "horns,glow"),
+    shadow_1: R("hood", "#4a3e70", "#f07aff"),
+    shadow_2: R("bat", "#5a4a7a", "#33284a", "#b8a0f0", "red"),
+    shadow_3: R("imp", "#8a5ac0", "#f07aff", "#d8b8f8"),
+    shadow_4: R("knight", "#3e3850", "#e8463c", "#9a94b0", "horns"),
+    shadow_5: R("hound", "#33293f", "#ff4a5a", "#5a5070"),
+    shadow_6: R("lizard", "#7a6ab8", "#b06cff", "#d0c8f0", "crest"),
+    shadow_7: R("gargoyle", "#6a6078", "#f07aff", "#9a90aa"),
+    shadow_8: R("bones", "#e8e4f0", "#c47aff"),
+    shadow_9: R("gargoyle", "#8a8f99", "#7fe8ff", "#b8bcc4"),
+    shadow_boss: R("caster", "#4a3a7a", "#c47aff", "#e8e4f0", "skull"),
+    shadow_giant: R("golem", "#4a4458", "#f07aff", void 0, "crown"),
+    // Starlight Altar
+    astral_0: R("slime", "#8a5ae8", "#ffe08a", void 0, "star"),
+    astral_1: R("comet", "#5fa8ff", "#9fe8ff", "#e0f0ff"),
+    astral_2: R("bat", "#3a3a8a", "#1e1e5a", "#ffd36a", "star"),
+    astral_3: R("imp", "#c84a3a", "#ffb347", "#ffb08a"),
+    astral_4: R("knight", "#5a5ab0", "#c47aff", void 0, "plume"),
+    astral_5: R("hound", "#2e2e78", "#ff7ad8", "#6a6ac8", "cosmic"),
+    astral_6: R("lizard", "#3fa8d8", "#ffd36a", "#c8f0ff", "flame"),
+    astral_7: R("toad", "#5a8ad8", "#ffe08a", "#c8dcff", "star"),
+    astral_8: R("vortex", "#8a5ae8", "#ff7ad8"),
+    astral_9: R("toad", "#e8a23a", "#ffe08a", "#fff0c8", "sun"),
+    astral_boss: R("octopus", "#5a3a9a", "#f07aff", "#b08aff", "overlord"),
+    astral_giant: R("golem", "#3a3a8a", "#ff7ad8", void 0, "cosmic,crown")
+  };
+
+  // src/sprites.ts
+  var TAU3 = Math.PI * 2;
+  function ell(c, x, y, rx, ry, fill) {
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, TAU3);
+    c.fillStyle = fill;
+    c.fill();
+  }
+  function circ(c, x, y, r, fill) {
+    ell(c, x, y, r, r, fill);
+  }
+  function poly2(c, pts, fill, stroke) {
+    c.beginPath();
+    c.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+    if (stroke) {
+      c.strokeStyle = stroke;
+      c.lineWidth = 1.5;
+      c.stroke();
+    }
+  }
+  function line(c, x1, y1, x2, y2, col, w) {
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.lineTo(x2, y2);
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.lineCap = "round";
+    c.stroke();
+  }
+  function star(c, x, y, r, fill) {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rr3 = i % 2 ? r * 0.45 : r;
+      pts.push(x + Math.cos(a) * rr3, y + Math.sin(a) * rr3);
+    }
+    poly2(c, pts, fill);
+  }
+  var OUT = "#2a1f33";
+  var LOOKS2 = {
+    squire: { skin: "#ffd9b8", hair: "#8a5a32", outfit: "#d9643a", trim: "#f2c14e", eye: "#3a2a20", hair_style: "spiky" },
+    spark: { skin: "#ffe0c4", hair: "#f6c443", outfit: "#3b8ad9", trim: "#ffe27a", eye: "#2a3a60", hair_style: "bob" },
+    acolyte: { skin: "#f2e2d2", hair: "#3c4a3a", outfit: "#3f6b4c", trim: "#a8e08a", eye: "#7cff7a", hair_style: "none", hood: "#2f5a3e", glowEyes: true },
+    archer: { skin: "#ffdcbf", hair: "#9ed65a", outfit: "#3e8a4f", trim: "#e9f59a", eye: "#2f4a20", hair_style: "tail" },
+    warden: { skin: "#f7cfae", hair: "#6a6f80", outfit: "#4d6a9e", trim: "#9fe2ff", eye: "#20304a", hair_style: "none" },
+    binder: { skin: "#eedbe8", hair: "#3a2650", outfit: "#5b3b86", trim: "#d4a6ff", eye: "#d48cff", hair_style: "none", hood: "#4a2d72", glowEyes: true },
+    duelist: { skin: "#ffe3cf", hair: "#9aa0c8", outfit: "#2a2433", trim: "#ff4d6a", eye: "#ff3355", hair_style: "long" },
+    frost: { skin: "#ffe9df", hair: "#8fe3ff", outfit: "#e8f6ff", trim: "#4fb8ff", eye: "#2f8fe0", hair_style: "long" },
+    summoner: { skin: "#ffdcc4", hair: "#ff8a3d", outfit: "#7a3fb0", trim: "#ffcf6a", eye: "#6a2a20", hair_style: "bob" },
+    sovereign: { skin: "#e8dcef", hair: "#1c1430", outfit: "#1f1630", trim: "#a35cff", eye: "#c88bff", hair_style: "spiky", glowEyes: true },
+    sage: { skin: "#ffe0c8", hair: "#f4f4ff", outfit: "#2b3a8a", trim: "#ffe07a", eye: "#2a3a80", hair_style: "none" },
+    seraph: { skin: "#ffeede", hair: "#ffd86a", outfit: "#f6f2ff", trim: "#ffcf4a", eye: "#3a6ad9", hair_style: "long" },
+    gravekid: { skin: "#f3e9da", hair: "#3f5a34", outfit: "#6a7a4a", trim: "#c9e08a", eye: "#3a2a20", hair_style: "spiky" },
+    reaper: { skin: "#f1e7f7", hair: "#cfc6ff", outfit: "#262040", trim: "#e2d4ff", eye: "#b9a8ff", hair_style: "long", hood: "#332a55", glowEyes: true }
+  };
+  function body(c, L, t2) {
+    ell(c, -5, 17, 4, 3.2, OUT);
+    ell(c, 5, 17, 4, 3.2, OUT);
+    c.beginPath();
+    c.moveTo(-9, 2);
+    c.quadraticCurveTo(-12, 15, -11, 17);
+    c.lineTo(11, 17);
+    c.quadraticCurveTo(12, 15, 9, 2);
+    c.closePath();
+    c.fillStyle = L.outfit;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.6;
+    c.stroke();
+    line(c, -10, 11, 10, 11, L.trim, 2);
+    circ(c, -10, 8, 3.4, L.skin);
+    circ(c, 10, 8 + Math.sin(t2 * 6) * 0.6, 3.4, L.skin);
+  }
+  function head(c, L, t2) {
+    const hy = -9;
+    if (L.hair_style === "long") {
+      c.beginPath();
+      c.ellipse(0, hy + 4, 14, 15, 0, 0, TAU3);
+      c.fillStyle = L.hair;
+      c.fill();
+    }
+    if (L.hair_style === "tail") {
+      c.beginPath();
+      c.moveTo(9, hy - 6);
+      c.quadraticCurveTo(22, hy + 2 + Math.sin(t2 * 4) * 2, 14, hy + 14);
+      c.quadraticCurveTo(14, hy + 2, 6, hy - 2);
+      c.fillStyle = L.hair;
+      c.fill();
+    }
+    if (L.hood) {
+      c.beginPath();
+      c.ellipse(0, hy + 1, 15, 15, 0, 0, TAU3);
+      c.fillStyle = L.hood;
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      poly2(c, [-6, hy - 13, 0, hy - 22, 6, hy - 13], L.hood);
+    }
+    c.beginPath();
+    c.arc(0, hy, 12, 0, TAU3);
+    c.fillStyle = L.skin;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.6;
+    c.stroke();
+    c.fillStyle = L.hair;
+    if (L.hair_style === "spiky") {
+      poly2(c, [-13, hy - 1, -12, hy - 12, -7, hy - 9, -5, hy - 16, 0, hy - 11, 5, hy - 17, 7, hy - 10, 13, hy - 13, 12, hy - 1, 6, hy - 6, 0, hy - 4, -6, hy - 6], L.hair);
+    } else if (L.hair_style === "bob" || L.hair_style === "tail") {
+      c.beginPath();
+      c.arc(0, hy - 1, 12.5, Math.PI, 0);
+      c.lineTo(12, hy + 2);
+      c.quadraticCurveTo(4, hy - 7, -3, hy - 3);
+      c.quadraticCurveTo(-8, hy - 6, -12, hy + 3);
+      c.closePath();
+      c.fill();
+    } else if (L.hair_style === "long") {
+      c.beginPath();
+      c.arc(0, hy - 1, 12.5, Math.PI, 0);
+      c.quadraticCurveTo(6, hy - 4, 0, hy - 6);
+      c.quadraticCurveTo(-6, hy - 4, -12.5, hy - 1);
+      c.fill();
+    }
+    if (L.hood) {
+      c.beginPath();
+      c.arc(0, hy - 2, 12.5, Math.PI * 1.05, Math.PI * 1.95);
+      c.lineTo(0, hy - 5);
+      c.closePath();
+      c.fillStyle = L.hood;
+      c.fill();
+    }
+    const blink = t2 % 3.7 < 0.12;
+    for (const ex of [-4.6, 4.6]) {
+      if (blink) {
+        line(c, ex - 2, hy + 1, ex + 2, hy + 1, OUT, 1.5);
+        continue;
+      }
+      if (L.glowEyes) {
+        c.shadowColor = L.eye;
+        c.shadowBlur = 6;
+      }
+      ell(c, ex, hy + 1, 2.4, 3.2, L.glowEyes ? L.eye : OUT);
+      c.shadowBlur = 0;
+      if (!L.glowEyes) {
+        ell(c, ex, hy + 2, 1.6, 1.8, L.eye);
+      }
+      circ(c, ex + 0.8, hy - 0.4, 0.9, "#fff");
+    }
+    ell(c, -7.5, hy + 5, 2.2, 1.3, "rgba(255,120,140,.45)");
+    ell(c, 7.5, hy + 5, 2.2, 1.3, "rgba(255,120,140,.45)");
+    c.beginPath();
+    c.arc(0, hy + 5.5, 1.6, 0.2, Math.PI - 0.2);
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.2;
+    c.stroke();
+  }
+  function zombie(c, t2, s2 = 1) {
+    c.save();
+    c.scale(s2, s2);
+    const sw = Math.sin(t2 * 5) * 1.2;
+    line(c, -3, 9, -4, 15, "#4a5a3a", 3);
+    line(c, 3, 9, 4 + sw, 15, "#4a5a3a", 3);
+    poly2(c, [-6, -1, 6, -1, 6, 10, -6, 10], "#7a6a9a", OUT);
+    line(c, -6, 4, 6, 4, "#5a4a7a", 1.2);
+    line(c, 5, 1, 13, 1 + sw, "#9ac47a", 3);
+    line(c, 5, 5, 13, 5 - sw, "#9ac47a", 3);
+    c.beginPath();
+    c.arc(0, -7, 7.5, 0, TAU3);
+    c.fillStyle = "#9ac47a";
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.4;
+    c.stroke();
+    line(c, -4, -12, 0, -10, OUT, 1);
+    line(c, -3, -13, -3, -9, OUT, 0.8);
+    circ(c, -2.5, -6, 1.8, "#fff");
+    circ(c, 3, -6.5, 2.2, "#fff");
+    circ(c, -2.3, -6, 0.8, OUT);
+    circ(c, 3.3, -6.3, 1, OUT);
+    c.beginPath();
+    c.arc(1, -2.5, 2, 0.2, Math.PI - 0.2);
+    c.strokeStyle = OUT;
+    c.lineWidth = 1;
+    c.stroke();
+    c.restore();
+  }
+  function skelSoldier(c, t2, shield) {
+    const sw = Math.sin(t2 * 8) * 1.5;
+    line(c, -3, 7, -4 - sw, 14, "#efe8d6", 2.4);
+    line(c, 3, 7, 4 + sw, 14, "#efe8d6", 2.4);
+    poly2(c, [-5, -3, 5, -3, 4, 8, -4, 8], "#2f4a4a", OUT);
+    for (const y of [0, 3]) line(c, -3, y, 3, y, "#efe8d6", 1.2);
+    c.save();
+    c.translate(6, 2);
+    c.rotate(-0.6 + Math.sin(t2 * 6) * 0.4);
+    poly2(c, [-1, 0, 1, 0, 0.8, -12, 0, -14, -0.8, -12], "#c9d4e8", OUT);
+    line(c, -3, 0, 3, 0, "#6a5a3a", 2);
+    c.restore();
+    if (shield) {
+      circ(c, -6, 3, 4.5, "#3a5a6a");
+      c.strokeStyle = "#6ff0e0";
+      c.lineWidth = 1.2;
+      c.stroke();
+    }
+    circ(c, 0, -9, 6, "#f4efe2");
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.2;
+    c.stroke();
+    c.shadowColor = "#6ff0e0";
+    c.shadowBlur = 6;
+    circ(c, -2, -9, 1.4, "#6ff0e0");
+    circ(c, 2.4, -9, 1.4, "#6ff0e0");
+    c.shadowBlur = 0;
+  }
+  var GEAR = {
+    seraph: {
+      back(c, t2) {
+        const f = Math.sin(t2 * 3) * 0.12;
+        for (const [sd, y, sc] of [[-1, -4, 1], [1, -4, 1], [-1, 6, 0.7], [1, 6, 0.7]]) {
+          c.save();
+          c.translate(sd * 6, y);
+          c.scale(sd * sc, sc);
+          c.rotate(-0.3 + f);
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(18, -22, 30, -12);
+          c.quadraticCurveTo(24, -6, 26, 0);
+          c.quadraticCurveTo(18, 0, 20, 6);
+          c.quadraticCurveTo(10, 4, 0, 6);
+          c.closePath();
+          c.fillStyle = "#ffffff";
+          c.fill();
+          c.strokeStyle = "#e0c878";
+          c.lineWidth = 1.4;
+          c.stroke();
+          c.restore();
+        }
+      },
+      front(c, t2, a) {
+        c.shadowColor = "#ffe07a";
+        c.shadowBlur = 10;
+        c.beginPath();
+        c.ellipse(0, -25, 10, 3, 0, 0, TAU3);
+        c.strokeStyle = "#ffe07a";
+        c.lineWidth = 2.4;
+        c.stroke();
+        c.shadowBlur = 0;
+        c.save();
+        c.translate(13, 10);
+        c.rotate(-0.15 + a * 1.4);
+        line(c, 0, 8, 0, -30, "#ffcf4a", 2.4);
+        c.shadowColor = "#fff3a0";
+        c.shadowBlur = 10 + a * 20;
+        poly2(c, [0, -40, 4, -30, 0, -26, -4, -30], "#fff8d0", "#e0b84a");
+        c.shadowBlur = 0;
+        c.restore();
+        poly2(c, [-5, 4, 5, 4, 0, 12], "#ffcf4a");
+      }
+    },
+    gravekid: {
+      back(c) {
+        line(c, -12, 14, -4, -14, "#7a5a3a", 2.4);
+        poly2(c, [-6, -14, -1, -14, -2, -22, -5, -22], "#9aa3b6", OUT);
+      },
+      front(c, t2, a) {
+        poly2(c, [-10, -18, -7, -24, -4, -19], "#6a7a4a", OUT);
+        poly2(c, [4, -19, 7, -24, 10, -18], "#6a7a4a", OUT);
+        c.save();
+        c.translate(17 + a * 8, 6);
+        zombie(c, t2, 0.75);
+        c.restore();
+        circ(c, 0, 6, 2.6, "#f4efe2");
+        circ(c, -0.9, 5.6, 0.6, OUT);
+        circ(c, 0.9, 5.6, 0.6, OUT);
+      }
+    },
+    squire: {
+      front(c, t2, a) {
+        c.save();
+        c.translate(12, 8);
+        c.rotate(-0.6 + a * 2.2);
+        poly2(c, [-1.8, 0, 1.8, 0, 1.8, -20, 0, -24, -1.8, -20], "#dfe8f5", OUT);
+        line(c, -5, 0, 5, 0, "#8a5a32", 3);
+        line(c, 0, 0, 0, 5, "#6a3a1a", 3);
+        c.restore();
+        ell(c, -10, 3, 4, 3, "#b8c2d0");
+      }
+    },
+    spark: {
+      front(c, t2, a) {
+        c.save();
+        c.translate(-26, 0);
+        poly2(c, [12, -18, 26, -38, 40, -18], "#2f6fc0", OUT);
+        line(c, 14, -19, 38, -19, "#ffe27a", 2.5);
+        c.restore();
+        line(c, 11, 9, 18, -6, "#8a5a32", 2.5);
+        star(c, 18, -8, 4.5 + a * 10, "#ffd84a");
+      }
+    },
+    acolyte: {
+      front(c, t2, a) {
+        line(c, 11, 9, 16, 0, "#4a3a2a", 2);
+        c.shadowColor = "#7cff7a";
+        c.shadowBlur = 8 + a * 30;
+        circ(c, 17, 6 + Math.sin(t2 * 3) * 1.5, 5, "#f4f1e6");
+        c.shadowBlur = 0;
+        circ(c, 15.3, 5 + Math.sin(t2 * 3) * 1.5, 1.2, "#2a5a2a");
+        circ(c, 18.7, 5 + Math.sin(t2 * 3) * 1.5, 1.2, "#2a5a2a");
+      }
+    },
+    archer: {
+      back(c) {
+        poly2(c, [-12, -2, -6, -4, -9, 12, -14, 10], "#7a4a24", OUT);
+        line(c, -11, -3, -8, -9, "#e9f59a", 2);
+      },
+      front(c, t2, a) {
+        c.beginPath();
+        c.arc(9, 6, 13, -1.2, 1.2);
+        c.strokeStyle = "#7a4a24";
+        c.lineWidth = 2.6;
+        c.stroke();
+        const pull = a * 25;
+        line(c, 9 + Math.cos(-1.2) * 13, 6 + Math.sin(-1.2) * 13, 9 - pull * 0.2, 6, "#fff", 0.8);
+        line(c, 9 - pull * 0.2, 6, 9 + Math.cos(1.2) * 13, 6 + Math.sin(1.2) * 13, "#fff", 0.8);
+      }
+    },
+    warden: {
+      front(c, t2, a) {
+        c.beginPath();
+        c.arc(0, -11, 13, Math.PI, 0);
+        c.fillStyle = "#8a94aa";
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.stroke();
+        line(c, 0, -24, 0, -28, "#9fe2ff", 3);
+        c.shadowColor = "#6fd2ff";
+        c.shadowBlur = 4 + a * 30;
+        circ(c, -12, 9, 8.5, "#4d6a9e");
+        c.shadowBlur = 0;
+        c.beginPath();
+        c.arc(-12, 9, 8.5, 0, TAU3);
+        c.strokeStyle = "#c9d4e8";
+        c.lineWidth = 2;
+        c.stroke();
+        poly2(c, [-12, 3.5, -8.5, 9, -12, 14.5, -15.5, 9], "#9fe2ff");
+      }
+    },
+    binder: {
+      front(c, t2, a) {
+        const y = 2 + Math.sin(t2 * 2.5) * 2;
+        c.save();
+        c.translate(17, y);
+        c.rotate(0.15);
+        poly2(c, [-6, -7, 6, -7, 6, 7, -6, 7], "#3a2650", OUT);
+        line(c, 0, -7, 0, 7, "#d4a6ff", 1.5);
+        c.restore();
+        c.setLineDash([2, 2]);
+        line(c, 10, 8, 14, y + 4, "#c9c3d6", 1.6);
+        c.setLineDash([]);
+        if (a > 0) {
+          c.shadowColor = "#c08bff";
+          c.shadowBlur = 10;
+          circ(c, 17, y - 10, 3, "#e2c4ff");
+          c.shadowBlur = 0;
+        }
+      }
+    },
+    duelist: {
+      back(c, t2, a) {
+        c.save();
+        c.translate(-12, 8);
+        c.rotate(0.9 - a * 2);
+        poly2(c, [-1.5, 0, 1.5, 0, 1.2, -18, 0, -21, -1.2, -18], "#2a2433", OUT);
+        line(c, -1, -2, -1, -17, "#ff4d6a", 1);
+        c.restore();
+      },
+      front(c, t2, a) {
+        c.save();
+        c.translate(12, 8);
+        c.rotate(-0.9 + a * 2);
+        poly2(c, [-1.5, 0, 1.5, 0, 1.2, -18, 0, -21, -1.2, -18], "#e8ecf5", OUT);
+        c.restore();
+        line(c, -9, 2, 9, 2, "#ff4d6a", 2.2);
+        poly2(c, [-9, 2, -15, 8 + Math.sin(t2 * 5) * 2, -8, 5], "#ff4d6a");
+      }
+    },
+    frost: {
+      front(c, t2, a) {
+        line(c, 13, 16, 15, -16, "#cfefff", 2.6);
+        c.shadowColor = "#9ff0ff";
+        c.shadowBlur = 8 + a * 30;
+        poly2(c, [15, -28, 19.5, -18, 15, -12, 10.5, -18], "#bff6ff", "#4fb8ff");
+        c.shadowBlur = 0;
+        poly2(c, [-6, -21, -3, -27, 0, -21, 3, -27, 6, -21], "#bff6ff");
+      }
+    },
+    summoner: {
+      back(c, t2) {
+        c.save();
+        c.translate(0, 18);
+        c.scale(1, 0.35);
+        c.rotate(t2 * 0.8);
+        c.beginPath();
+        c.arc(0, 0, 20, 0, TAU3);
+        c.strokeStyle = "rgba(255,207,106,.75)";
+        c.lineWidth = 2;
+        c.stroke();
+        for (let i = 0; i < 6; i++) {
+          const ang = i * TAU3 / 6;
+          circ(c, Math.cos(ang) * 20, Math.sin(ang) * 20, 2, "#ffcf6a");
+        }
+        c.restore();
+      },
+      front(c, t2, a) {
+        const fx = 19 + Math.sin(t2 * 2) * 2 + a * 10, fy = -6 + Math.cos(t2 * 2.4) * 3;
+        c.shadowColor = "#ff9a3c";
+        c.shadowBlur = 10;
+        poly2(c, [fx - 9, fy + 2, fx - 15, fy - 4 + Math.sin(t2 * 6) * 2, fx - 13, fy + 6], "#ffcf6a");
+        ell(c, fx, fy + 2, 7, 5.5, "#ff9a3c");
+        c.shadowBlur = 0;
+        poly2(c, [fx - 4, fy - 2, fx - 2, fy - 9, fx, fy - 3], "#ff9a3c");
+        poly2(c, [fx + 1, fy - 3, fx + 4, fy - 9, fx + 5, fy - 2], "#ff9a3c");
+        circ(c, fx - 2, fy + 1, 1, OUT);
+        circ(c, fx + 3, fy + 1, 1, OUT);
+      }
+    },
+    sovereign: {
+      back(c, t2) {
+        poly2(c, [-10, 0, -17, 19, 17, 19, 10, 0], "#140e22", OUT);
+        for (let i = 0; i < 5; i++) {
+          const ang = t2 * 1.2 + i * TAU3 / 5, x = Math.cos(ang) * 22, y = 4 + Math.sin(ang) * 8;
+          c.globalAlpha = 0.7;
+          c.shadowColor = "#a35cff";
+          c.shadowBlur = 10;
+          ell(c, x, y, 3.5, 5, "#8a4ae0");
+          c.shadowBlur = 0;
+          c.globalAlpha = 1;
+        }
+      },
+      front(c, t2, a) {
+        poly2(c, [-8, -19, -8, -26, -4, -22, 0, -28, 4, -22, 8, -26, 8, -19], "#ffcf4a", OUT);
+        circ(c, 0, -22, 1.5, "#a35cff");
+        if (a > 0) {
+          c.shadowColor = "#a35cff";
+          c.shadowBlur = 16;
+          circ(c, 13, 6, 5, "#d1a6ff");
+          c.shadowBlur = 0;
+        }
+      }
+    },
+    sage: {
+      back(c) {
+        ell(c, 0, 4, 9, 7, "#f4f4ff");
+      },
+      // beard behind arms
+      front(c, t2, a) {
+        c.beginPath();
+        c.moveTo(-8, -6);
+        c.quadraticCurveTo(0, 14, 8, -6);
+        c.quadraticCurveTo(0, 0, -8, -6);
+        c.fillStyle = "#f4f4ff";
+        c.fill();
+        poly2(c, [-17, -15, 17, -15, 4, -30, 10, -42, -2, -32, -10, -18], "#2b3a8a", OUT);
+        star(c, -3, -23, 3, "#ffe07a");
+        star(c, 6, -34, 2.2, "#ffe07a");
+        line(c, 14, 17, 16, -12, "#8a5a32", 2.6);
+        c.shadowColor = "#fff3a0";
+        c.shadowBlur = 8 + a * 30;
+        star(c, 16, -15, 6, "#ffe07a");
+        c.shadowBlur = 0;
+      }
+    },
+    reaper: {
+      back(c, t2) {
+        c.globalAlpha = 0.55;
+        c.beginPath();
+        c.arc(-6, -14, 12, 0, TAU3);
+        c.fillStyle = "#e2d4ff";
+        c.fill();
+        c.beginPath();
+        c.arc(-1, -17, 11, 0, TAU3);
+        c.fillStyle = "#262040";
+        c.fill();
+        c.globalAlpha = 1;
+      },
+      front(c, t2, a) {
+        c.save();
+        c.translate(14, 10);
+        c.rotate(0.12 + a * 3);
+        line(c, 0, 8, 0, -26, "#5a4a7a", 2.6);
+        c.shadowColor = "#e6d4ff";
+        c.shadowBlur = 6 + a * 20;
+        c.beginPath();
+        c.moveTo(0, -26);
+        c.quadraticCurveTo(20, -30, 24, -14);
+        c.quadraticCurveTo(16, -23, 0, -21);
+        c.closePath();
+        c.fillStyle = "#e6d4ff";
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+        c.shadowBlur = 0;
+        c.restore();
+      }
+    }
+  };
+  var CREATURES = {
+    ironwolf(c, t2, a) {
+      c.save();
+      c.translate(-14, 4);
+      c.rotate(-0.6 + Math.sin(t2 * 8) * 0.3);
+      poly2(c, [0, 0, -13, -7, -4, 4], "#8a93a6", OUT);
+      c.restore();
+      for (const [xx, ph] of [[-9, 0], [-3, 1.5], [5, 3], [11, 4.5]]) line(c, xx, 10, xx + Math.sin(t2 * 6 + ph) * 1.2, 18, "#5f6678", 4.2);
+      c.beginPath();
+      c.ellipse(0, 6, 15, 9, 0, 0, TAU3);
+      c.fillStyle = "#9aa3b6";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.beginPath();
+      c.ellipse(-1, 3, 11, 7, 0, Math.PI, 0);
+      c.closePath();
+      c.fillStyle = "#4d6a9e";
+      c.fill();
+      c.stroke();
+      for (const xx of [-7, -1, 5]) circ(c, xx, 0, 1.1, "#c9d4e8");
+      circ(c, 12, -6, 10, "#9aa3b6");
+      c.stroke();
+      poly2(c, [5, -13, 7, -23, 12, -14], "#9aa3b6", OUT);
+      poly2(c, [13, -14, 17, -23, 19, -12], "#9aa3b6", OUT);
+      ell(c, 20, -2, 6.5, 4.5, "#c3cad8");
+      c.stroke();
+      circ(c, 25.5, -3.5, 1.8, OUT);
+      poly2(c, [4, -12, 19, -14, 17, -7, 5, -6], "#c9d4e8", OUT);
+      c.shadowColor = "#6fd2ff";
+      c.shadowBlur = 8;
+      circ(c, 15, -8, 2, "#6fd2ff");
+      c.shadowBlur = 0;
+      if (a > 0) {
+        poly2(c, [18, 1, 26, 1, 22, 5 + a * 3], "#fff");
+      }
+    },
+    golem(c, t2, a) {
+      const sw = Math.sin(t2 * 2.5) * 1.5;
+      line(c, -8, 14, -8, 19, "#6f7464", 6);
+      line(c, 8, 14, 8, 19, "#6f7464", 6);
+      c.beginPath();
+      c.roundRect(-14, -7, 28, 23, 7);
+      c.fillStyle = "#9a9f8c";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      ell(c, -7, -4, 7, 3.2, "#5aa84a");
+      ell(c, 9, 13, 5, 2.5, "#5aa84a");
+      c.shadowColor = "#6ff0ff";
+      c.shadowBlur = 8 + Math.sin(t2 * 3) * 4 + a * 20;
+      poly2(c, [0, 0, 5, 5, 0, 10, -5, 5], "#7ff4ff");
+      c.shadowBlur = 0;
+      c.beginPath();
+      c.roundRect(-8, -21, 16, 14, 5);
+      c.fillStyle = "#a9ae9a";
+      c.fill();
+      c.stroke();
+      c.shadowColor = "#6ff0ff";
+      c.shadowBlur = 6;
+      c.fillStyle = "#7ff4ff";
+      c.fillRect(-5, -16, 3.5, 2.5);
+      c.fillRect(1.5, -16, 3.5, 2.5);
+      c.shadowBlur = 0;
+      line(c, 2, -21, 4, -26, "#4a8a3a", 1.6);
+      ell(c, 6, -27, 3.5, 2, "#6fcf5a");
+      circ(c, -18, 6 + sw - a * 6, 6.5, "#8a8f80");
+      c.stroke();
+      circ(c, 18, 6 - sw - a * 6, 6.5, "#8a8f80");
+      c.stroke();
+    },
+    wyvern(c, t2, a) {
+      const f = Math.sin(t2 * 10) * 7, hov = Math.sin(t2 * 3) * 2;
+      c.translate(0, -4 + hov);
+      poly2(c, [-2, -4, -22, -20 + f, -24, -6 + f * 0.4, -12, 2], "#a8302a", OUT);
+      c.beginPath();
+      c.moveTo(-6, 8);
+      c.quadraticCurveTo(-18, 18, -24, 10);
+      c.strokeStyle = OUT;
+      c.lineWidth = 6;
+      c.stroke();
+      c.strokeStyle = "#e05a3a";
+      c.lineWidth = 4;
+      c.stroke();
+      poly2(c, [-24, 10, -30, 6, -27, 14], "#ffcf4a", OUT);
+      c.beginPath();
+      c.ellipse(0, 4, 11, 9, 0, 0, TAU3);
+      c.fillStyle = "#e05a3a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      ell(c, 2, 7, 6, 5, "#ffcf6a");
+      poly2(c, [-3, -3, 7, -3, 8, 5, 2, 9, -4, 5], "#ffcf4a", OUT);
+      line(c, -4, 12, -4, 17, "#a8302a", 3);
+      line(c, 4, 12, 4, 17, "#a8302a", 3);
+      c.beginPath();
+      c.ellipse(11, -9, 9, 7.5, 0, 0, TAU3);
+      c.fillStyle = "#e05a3a";
+      c.fill();
+      c.stroke();
+      poly2(c, [6, -15, 2, -24, 10, -16], "#ffe1a0", OUT);
+      poly2(c, [12, -16, 12, -26, 16, -15], "#ffe1a0", OUT);
+      circ(c, 14, -10, 2.4, "#fff");
+      circ(c, 14.8, -10, 1.3, OUT);
+      circ(c, 19, -7, 0.9, OUT);
+      if (a > 0) {
+        c.shadowColor = "#ff8a2a";
+        c.shadowBlur = 12;
+        ell(c, 24 + a * 4, -6, 5 + a * 4, 3.5, "#ffb02e");
+        c.shadowBlur = 0;
+      }
+      poly2(c, [2, -4, 16, -22 - f, 20, -8 - f * 0.4, 8, 1], "#e05a3a", OUT);
+    },
+    paladin(c, t2, a) {
+      const hov = Math.sin(t2 * 2.2) * 2;
+      c.globalAlpha = 0.5;
+      ell(c, 0, 17, 10, 3, "#ffe07a");
+      c.globalAlpha = 1;
+      c.translate(0, hov - 3);
+      poly2(c, [-10, -4, -15, 18 + Math.sin(t2 * 3) * 1.5, 15, 18 - Math.sin(t2 * 3) * 1.5, 10, -4], "#3b6ad9", OUT);
+      c.beginPath();
+      c.ellipse(0, -30, 9, 2.6, 0, 0, TAU3);
+      c.strokeStyle = "#ffe07a";
+      c.lineWidth = 2;
+      c.stroke();
+      poly2(c, [-10, -4, 10, -4, 8, 12, 0, 16, -8, 12], "#e8ecf5", OUT);
+      line(c, 0, -3, 0, 14, "#ffcf4a", 1.6);
+      c.shadowColor = "#ffe07a";
+      c.shadowBlur = 8 + a * 20;
+      circ(c, 0, 3, 3, "#ffe07a");
+      c.shadowBlur = 0;
+      ell(c, -11, -3, 5, 4, "#d9dfeb");
+      c.stroke();
+      ell(c, 11, -3, 5, 4, "#d9dfeb");
+      c.stroke();
+      c.beginPath();
+      c.arc(0, -13, 9, Math.PI, 0);
+      c.lineTo(8, -6);
+      c.lineTo(-8, -6);
+      c.closePath();
+      c.fillStyle = "#e8ecf5";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.fillStyle = "#1a1424";
+      c.fillRect(-6, -14, 12, 2.6);
+      c.fillRect(-1.3, -14, 2.6, 7);
+      c.shadowColor = "#ffe07a";
+      c.shadowBlur = 6;
+      c.fillStyle = "#ffe07a";
+      c.fillRect(-5, -13.5, 3, 1.4);
+      c.fillRect(2, -13.5, 3, 1.4);
+      c.shadowBlur = 0;
+      c.beginPath();
+      c.roundRect(-20, 2 + Math.sin(t2 * 3) * 1.5, 6, 6, 2);
+      c.fillStyle = "#d9dfeb";
+      c.fill();
+      c.stroke();
+      c.save();
+      c.translate(17, 6);
+      c.rotate(-0.15 + a * 1.6);
+      poly2(c, [-2.5, 0, 2.5, 0, 2, -28, 0, -32, -2, -28], "#f4f6fb", OUT);
+      line(c, -6, 0, 6, 0, "#ffcf4a", 3);
+      line(c, 0, 0, 0, 6, "#8a5a32", 3);
+      c.restore();
+      c.beginPath();
+      c.roundRect(14, 4, 6, 6, 2);
+      c.fillStyle = "#d9dfeb";
+      c.fill();
+      c.stroke();
+    },
+    phoenix(c, t2, a) {
+      const f = Math.sin(t2 * 7) * 6, hov = Math.sin(t2 * 3) * 2;
+      c.translate(0, -6 + hov);
+      c.shadowColor = "#ff8a2a";
+      c.shadowBlur = 14;
+      for (let i = 0; i < 3; i++) {
+        const w = Math.sin(t2 * 6 + i) * 3;
+        c.beginPath();
+        c.moveTo(-2, 8);
+        c.quadraticCurveTo(-10 - i * 5 + w, 18 + i * 2, -6 - i * 7, 26 + i * 2);
+        c.quadraticCurveTo(-2 - i * 3, 18, 3, 9);
+        c.fillStyle = ["#ffe07a", "#ffb02e", "#ff6a2a"][i];
+        c.fill();
+      }
+      poly2(c, [-3, -2, -26, -14 + f, -20, 0, -26, 4 + f * 0.5, -6, 8], "#ff7a2a");
+      poly2(c, [-4, 0, -18, -8 + f, -15, 2, -6, 6], "#ffcf4a");
+      c.shadowBlur = 0;
+      c.beginPath();
+      c.ellipse(0, 2, 9, 11, 0, 0, TAU3);
+      c.fillStyle = "#ff8a3a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      ell(c, 2, 5, 5, 6, "#ffd36a");
+      circ(c, 6, -11, 7, "#ffa03a");
+      c.stroke();
+      for (let i = 0; i < 3; i++) {
+        const w = Math.sin(t2 * 9 + i) * 1.5;
+        poly2(c, [2 + i * 3, -16, 0 + i * 3 + w, -25 + i * 2, 5 + i * 3, -17], ["#ffe07a", "#ffb02e", "#ff6a2a"][i]);
+      }
+      poly2(c, [12, -12, 18, -10, 12, -8], "#ffe07a", OUT);
+      circ(c, 8, -12, 1.8, OUT);
+      circ(c, 8.6, -12.6, 0.6, "#fff");
+      c.shadowColor = "#ffb02e";
+      c.shadowBlur = 10 + a * 20;
+      poly2(c, [3, -2, 24, -16 - f, 20, -1, 26, 4 - f * 0.5, 6, 8], "#ff9a3a", OUT);
+      c.shadowBlur = 0;
+    },
+    dragon(c, t2, a) {
+      const hov = Math.sin(t2 * 2) * 2;
+      c.globalAlpha = 0.55;
+      ell(c, -4, 17, 16, 4, "#ffffff");
+      ell(c, 8, 18, 10, 3.5, "#ffffff");
+      c.globalAlpha = 1;
+      c.translate(0, hov - 2);
+      const curve = () => {
+        c.beginPath();
+        c.moveTo(-20, 12);
+        c.bezierCurveTo(-6, 22, 20, 12, 6, 2);
+        c.bezierCurveTo(-8, -6, -6, -14, 6, -15);
+      };
+      curve();
+      c.strokeStyle = OUT;
+      c.lineWidth = 12;
+      c.lineCap = "round";
+      c.stroke();
+      curve();
+      c.strokeStyle = "#3fb8a8";
+      c.lineWidth = 9;
+      c.stroke();
+      curve();
+      c.setLineDash([2, 3]);
+      c.strokeStyle = "#ffe07a";
+      c.lineWidth = 2.5;
+      c.stroke();
+      c.setLineDash([]);
+      for (const [x, y] of [[-12, 13], [2, 15], [12, 8], [-1, -5]]) poly2(c, [x - 3, y - 4, x, y - 9, x + 3, y - 4], "#ffcf4a", OUT);
+      poly2(c, [-22, 12, -28, 6, -27, 15], "#ffe07a", OUT);
+      c.beginPath();
+      c.ellipse(10, -17, 9, 7, 0.1, 0, TAU3);
+      c.fillStyle = "#3fb8a8";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      ell(c, 17, -15, 4.5, 3.5, "#7fdccf");
+      c.stroke();
+      line(c, 6, -22, 2, -30, "#ffe07a", 2);
+      line(c, 4, -26, 0, -27, "#ffe07a", 1.6);
+      line(c, 11, -23, 12, -31, "#ffe07a", 2);
+      line(c, 12, -27, 15, -29, "#ffe07a", 1.6);
+      c.beginPath();
+      c.moveTo(19, -13);
+      c.quadraticCurveTo(26, -10 + Math.sin(t2 * 4) * 3, 30, -14);
+      c.strokeStyle = "#ffe07a";
+      c.lineWidth = 1;
+      c.stroke();
+      c.shadowColor = "#ffe07a";
+      c.shadowBlur = 6;
+      circ(c, 12, -18, 1.9, "#ffe07a");
+      c.shadowBlur = 0;
+      if (a > 0 || t2 % 1.7 < 0.12) {
+        c.beginPath();
+        c.moveTo(-14, -6);
+        c.lineTo(-10, -2);
+        c.lineTo(-14, 1);
+        c.lineTo(-9, 6);
+        c.strokeStyle = "#bfe8ff";
+        c.lineWidth = 1.6;
+        c.shadowColor = "#bfe8ff";
+        c.shadowBlur = 8;
+        c.stroke();
+        c.shadowBlur = 0;
+      }
+    }
+  };
+  Object.assign(CREATURES, {
+    captain(c, t2, a) {
+      c.beginPath();
+      c.moveTo(-10, -6);
+      c.lineTo(-15, 18);
+      for (let i = 0; i <= 5; i++) c.lineTo(-15 + i * 6, 18 + (i % 2 ? -4 : 0) + Math.sin(t2 * 3 + i) * 1.2);
+      c.lineTo(10, -6);
+      c.closePath();
+      c.fillStyle = "#1f3a3a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      line(c, -4, 10, -5, 18, "#efe8d6", 3);
+      line(c, 4, 10, 5, 18, "#efe8d6", 3);
+      poly2(c, [-9, -6, 9, -6, 7, 11, -7, 11], "#3a4048", OUT);
+      for (const y of [-2, 2, 6]) line(c, -6, y, 6, y, "#efe8d6", 1.4);
+      poly2(c, [-9, -6, 9, -6, 6, 2, -6, 2], "#4a5260", OUT);
+      c.shadowColor = "#6ff0e0";
+      c.shadowBlur = 8;
+      poly2(c, [0, -5, 2.5, -2, 0, 1, -2.5, -2], "#6ff0e0");
+      c.shadowBlur = 0;
+      ell(c, -11, -5, 5, 3.5, "#4a5260");
+      c.stroke();
+      ell(c, 11, -5, 5, 3.5, "#4a5260");
+      c.stroke();
+      circ(c, 0, -14, 8, "#f4efe2");
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      c.beginPath();
+      c.arc(0, -16, 8.6, Math.PI * 1.05, Math.PI * 1.95);
+      c.lineTo(5, -14);
+      c.lineTo(-5, -14);
+      c.closePath();
+      c.fillStyle = "#3a4048";
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.moveTo(-7, -19);
+      c.quadraticCurveTo(-15, -22, -13, -30);
+      c.quadraticCurveTo(-11, -23, -4, -21);
+      c.fillStyle = "#d9d2c0";
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.moveTo(7, -19);
+      c.quadraticCurveTo(15, -22, 13, -30);
+      c.quadraticCurveTo(11, -23, 4, -21);
+      c.fill();
+      c.stroke();
+      c.shadowColor = "#6ff0e0";
+      c.shadowBlur = 8;
+      ell(c, -3, -13, 2, 2.4, "#6ff0e0");
+      ell(c, 3, -13, 2, 2.4, "#6ff0e0");
+      c.shadowBlur = 0;
+      for (const x of [-2, 0, 2]) line(c, x, -9, x, -7.5, OUT, 0.9);
+      c.save();
+      c.translate(13, 6);
+      c.rotate(-0.35 + a * 2.4);
+      poly2(c, [-2.8, 0, 2.8, 0, 2.4, -26, 0, -31, -2.4, -26, -2.8, -20, -1.4, -18, -2.8, -15], "#b9c2d0", OUT);
+      line(c, 0, -2, 0, -24, "#6ff0e0", 0.9);
+      line(c, -6, 0, 6, 0, "#3a4048", 3.2);
+      line(c, 0, 0, 0, 7, "#5a3a2a", 3);
+      circ(c, 0, 8, 1.8, "#6ff0e0");
+      c.restore();
+      line(c, 9, 0, 12, 6, "#efe8d6", 2.2);
+    },
+    weaver(c, t2, a) {
+      for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) {
+        const ph = Math.sin(t2 * 10 + i * 1.3 + (sd > 0 ? 1.5 : 0)) * 2;
+        const bx = sd * (3 + i * 2), by = 2 + i * 1.5;
+        const kx = sd * (12 + i * 2), ky = -6 + i * 3 + ph, fx = sd * (16 + i * 2.5), fy = 14 + i * 1.2;
+        c.beginPath();
+        c.moveTo(bx, by);
+        c.lineTo(kx, ky);
+        c.lineTo(fx, fy);
+        c.strokeStyle = OUT;
+        c.lineWidth = 3.6;
+        c.stroke();
+        c.strokeStyle = "#efe8d6";
+        c.lineWidth = 2;
+        c.stroke();
+      }
+      c.beginPath();
+      c.ellipse(-2, 8, 11, 8, 0, 0, TAU3);
+      c.fillStyle = "#2a3a2a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      c.shadowColor = "#7dff9a";
+      c.shadowBlur = 10 + Math.sin(t2 * 4) * 4 + a * 16;
+      circ(c, -2, 8, 4.5, "#7dff9a");
+      c.shadowBlur = 0;
+      for (const x of [-9, -5, 1, 5]) {
+        c.beginPath();
+        c.arc(-2, 8, 10, 0, 0);
+        c.moveTo(x, 1);
+        c.quadraticCurveTo(x + 1, 8, x, 15);
+        c.strokeStyle = "#efe8d6";
+        c.lineWidth = 1.5;
+        c.stroke();
+      }
+      c.beginPath();
+      c.ellipse(2, -4, 8, 7, 0, 0, TAU3);
+      c.fillStyle = "#f4efe2";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      c.shadowColor = "#7dff9a";
+      c.shadowBlur = 6;
+      for (const [x, y, r] of [[-1, -6, 1.8], [5, -6, 1.8], [-3, -2.5, 1.1], [7, -2.5, 1.1]]) circ(c, x, y, r, "#7dff9a");
+      c.shadowBlur = 0;
+      poly2(c, [0, 2, 1.5, 6 + a * 2, 2.5, 2], "#f4efe2", OUT);
+      poly2(c, [3, 2, 4, 6 + a * 2, 5.5, 2], "#f4efe2", OUT);
+    }
+  });
+  Object.assign(CREATURES, {
+    archon(c, t2, a) {
+      const hov = Math.sin(t2 * 2) * 2;
+      c.translate(0, hov - 4);
+      for (let i = 0; i < 4; i++) {
+        const ang = t2 * 1.6 + i * TAU3 / 4, x = Math.cos(ang) * 22, y = -2 + Math.sin(ang) * 7;
+        c.shadowColor = "#b46bff";
+        c.shadowBlur = 10;
+        circ(c, x, y, 3, "#d9b8ff");
+        c.shadowBlur = 0;
+      }
+      c.beginPath();
+      c.moveTo(-10, -4);
+      c.lineTo(-16, 20);
+      for (let i = 0; i <= 4; i++) c.lineTo(-16 + i * 8, 20 + (i % 2 ? -5 : 0) + Math.sin(t2 * 3 + i) * 1.5);
+      c.lineTo(10, -4);
+      c.closePath();
+      c.fillStyle = "#2a1a4a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      line(c, -12, 12, 12, 12, "#b46bff", 1.6);
+      poly2(c, [-10, -4, 10, -4, 4, 6, -4, 6], "#3a2a60", OUT);
+      c.shadowColor = "#b46bff";
+      c.shadowBlur = 10 + a * 20;
+      circ(c, 0, 1, 3, "#d9b8ff");
+      c.shadowBlur = 0;
+      circ(c, 0, -13, 8.5, "#f4efe2");
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      for (let i = -2; i <= 2; i++) poly2(c, [i * 3.4 - 1.6, -19, i * 3.4, -27 - (i === 0 ? 4 : Math.abs(i) === 1 ? 1 : -2), i * 3.4 + 1.6, -19], "#e8dfc8", OUT);
+      c.shadowColor = "#c88bff";
+      c.shadowBlur = 8;
+      ell(c, -3, -13, 2.2, 2.6, "#c88bff");
+      ell(c, 3, -13, 2.2, 2.6, "#c88bff");
+      c.shadowBlur = 0;
+      for (const x of [-2, 0, 2]) line(c, x, -8, x, -6.5, OUT, 0.9);
+      line(c, 16, 18, 15, -18, "#e8dfc8", 2.6);
+      c.shadowColor = "#b46bff";
+      c.shadowBlur = 14;
+      c.beginPath();
+      c.moveTo(15, -30 - Math.sin(t2 * 8) * 2);
+      c.quadraticCurveTo(21, -22, 15, -17);
+      c.quadraticCurveTo(9, -22, 15, -30 - Math.sin(t2 * 8) * 2);
+      c.fillStyle = "#c88bff";
+      c.fill();
+      c.shadowBlur = 0;
+      circ(c, 15, -18, 3, "#f4efe2");
+      c.stroke();
+    },
+    leviathan(c, t2, a) {
+      const sw = Math.sin(t2 * 2) * 2;
+      c.translate(0, -4 + Math.sin(t2 * 1.6) * 2);
+      c.globalAlpha = 0.85;
+      for (const [x, r] of [[-12, 7], [-2, 9], [10, 7], [18, 5]]) circ(c, x, 16, r, "#cfd8ea");
+      c.globalAlpha = 1;
+      c.save();
+      c.translate(-20, 2);
+      c.rotate(Math.sin(t2 * 3) * 0.3);
+      poly2(c, [0, 0, -10, -9, -7, 0, -10, 9], "#3a6a9e", OUT);
+      c.restore();
+      c.beginPath();
+      c.moveTo(-20, 2);
+      c.quadraticCurveTo(-8, -14 + sw, 12, -10);
+      c.quadraticCurveTo(26, -6, 24, 4);
+      c.quadraticCurveTo(14, 14, -4, 10);
+      c.quadraticCurveTo(-14, 8, -20, 2);
+      c.closePath();
+      c.fillStyle = "#4a86c0";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.beginPath();
+      c.moveTo(-14, 6);
+      c.quadraticCurveTo(4, 14, 22, 4);
+      c.lineTo(20, 7);
+      c.quadraticCurveTo(2, 14, -12, 8);
+      c.closePath();
+      c.fillStyle = "#cfe6ff";
+      c.fill();
+      for (const [x, y] of [[-8, -8], [0, -11], [8, -11]]) poly2(c, [x - 4, y + 2, x, y - 4, x + 4, y + 2], "#ffcf4a", OUT);
+      c.shadowColor = "#bfe8ff";
+      c.shadowBlur = 8 + a * 20;
+      c.beginPath();
+      c.moveTo(-6, -1);
+      c.lineTo(-2, 2);
+      c.lineTo(-4, 4);
+      c.lineTo(1, 6);
+      c.strokeStyle = "#e8f6ff";
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.shadowBlur = 0;
+      poly2(c, [2, 4, -4, 14, 6, 8], "#3a6a9e", OUT);
+      circ(c, 17, -2, 2.6, "#fff");
+      circ(c, 17.8, -2, 1.4, OUT);
+      poly2(c, [12, -6, 22, -6, 20, -3, 13, -3], "#ffcf4a", OUT);
+      if (a > 0 || t2 % 1.4 < 0.1) {
+        c.beginPath();
+        c.moveTo(8, -14);
+        c.lineTo(11, -20);
+        c.lineTo(8, -21);
+        c.lineTo(12, -28);
+        c.strokeStyle = "#ffffff";
+        c.shadowColor = "#bfe8ff";
+        c.shadowBlur = 10;
+        c.lineWidth = 1.8;
+        c.stroke();
+        c.shadowBlur = 0;
+      }
+    }
+  });
+  function rarityMark(c, x, y, r, shape, letter, col) {
+    c.save();
+    c.translate(x, y);
+    c.beginPath();
+    if (shape === "circle") c.arc(0, 0, r, 0, TAU3);
+    else if (shape === "diamond") {
+      c.moveTo(0, -r * 1.15);
+      c.lineTo(r * 1.05, 0);
+      c.lineTo(0, r * 1.15);
+      c.lineTo(-r * 1.05, 0);
+    } else if (shape === "triangle") {
+      c.moveTo(0, -r * 1.2);
+      c.lineTo(r * 1.15, r * 0.85);
+      c.lineTo(-r * 1.15, r * 0.85);
+    } else if (shape === "star") {
+      for (let i = 0; i < 10; i++) {
+        const a = -Math.PI / 2 + i * Math.PI / 5, rr3 = i % 2 ? r * 0.62 : r * 1.25;
+        c.lineTo(Math.cos(a) * rr3, Math.sin(a) * rr3);
+      }
+    } else {
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 + Math.PI / 6;
+        c.lineTo(Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15);
+      }
+    }
+    c.closePath();
+    c.fillStyle = col;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.4;
+    c.stroke();
+    c.fillStyle = OUT;
+    c.font = `800 ${Math.round(r * 1.15)}px Fredoka, system-ui, sans-serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(letter, 0, shape === "triangle" ? r * 0.2 : 0.5);
+    c.restore();
+  }
+  function drawAlly(c, kind, x, y, dir, t2, life) {
+    c.save();
+    c.translate(x, y);
+    c.globalAlpha = Math.min(1, life * 2);
+    c.beginPath();
+    c.ellipse(0, 12, 11, 3.5, 0, 0, TAU3);
+    c.strokeStyle = kind === "zombie" ? "#9dff7a" : "#6ff0e0";
+    c.lineWidth = 2;
+    c.stroke();
+    c.translate(0, -Math.abs(Math.sin(t2 * 8)) * 2);
+    c.scale(dir, 1);
+    if (kind === "zombie") zombie(c, t2, 1.05);
+    else skelSoldier(c, t2, kind === "soldier");
+    c.restore();
+  }
+  function drawHero(c, id, x, y, s2, t2, anim = 0, aura = true, cast = 0, haste = 0) {
+    const def = HERO_BY_ID[id];
+    const L = LOOKS2[id];
+    const g = GEAR[id] || {};
+    const a = Math.max(0, anim) / 0.18;
+    const ck = Math.max(0, cast) / 0.5;
+    const rc = RARITIES[def.rarity];
+    c.save();
+    c.translate(x, y);
+    c.scale(s2 * (1 + ck * 0.18), s2 * (1 + ck * 0.18));
+    if (ck > 0) {
+      c.globalAlpha = ck * 0.8;
+      c.shadowColor = rc.glow;
+      c.shadowBlur = 20;
+      ell(c, 0, 2, 20, 24, rc.glow);
+      c.shadowBlur = 0;
+      c.globalAlpha = 1;
+    }
+    if (aura) {
+      ell(c, 0, 19, 15, 5, "rgba(0,0,0,.22)");
+      c.beginPath();
+      c.ellipse(0, 19, 16, 5.5, 0, 0, TAU3);
+      c.strokeStyle = rc.color;
+      c.lineWidth = 2.2;
+      c.stroke();
+      if (def.rarity === 4) {
+        c.save();
+        c.translate(0, 19);
+        c.scale(1, 0.34);
+        c.rotate(t2 * 1.5);
+        for (let i = 0; i < 6; i++) {
+          c.beginPath();
+          c.arc(0, 0, 21, i * TAU3 / 6, i * TAU3 / 6 + 0.7);
+          c.strokeStyle = `hsl(${(t2 * 80 + i * 60) % 360} 90% 70%)`;
+          c.lineWidth = 4;
+          c.stroke();
+        }
+        c.restore();
+      }
+      if (def.rarity >= 2) {
+        const nst = def.rarity === 4 ? 6 : def.rarity === 3 ? 4 : 2;
+        for (let i = 0; i < nst; i++) {
+          const ang = t2 * 2 + i * TAU3 / nst;
+          star(c, Math.cos(ang) * 17, 19 + Math.sin(ang) * 5.5 - 2, def.rarity === 4 ? 2.8 : 2.2, rc.glow);
+        }
+      }
+    }
+    const bob = Math.sin(t2 * 3 + x * 0.1) * 1.2;
+    c.translate(0, bob - a * 2);
+    const br = Math.sin(t2 * 3 + x * 0.1) * 0.025;
+    c.translate(0, 18);
+    c.scale(1 + br + a * 0.08, 1 - br - a * 0.06);
+    c.translate(0, -18);
+    if (CREATURES[id]) CREATURES[id](c, t2, a);
+    else {
+      g.back?.(c, t2, a);
+      body(c, L, t2);
+      head(c, L, t2);
+      g.front?.(c, t2, a);
+    }
+    c.restore();
+    if (haste > 0) {
+      for (let i = 0; i < 3; i++) {
+        const k = (t2 * 2 + i / 3) % 1;
+        c.globalAlpha = 1 - k;
+        line(c, x - 14 + i * 14, y + 16 - k * 30, x - 14 + i * 14, y + 10 - k * 30, "#ffe07a", 2);
+        c.globalAlpha = 1;
+      }
+    }
+  }
+  function drawMonster(c, type, x, y, dir, t2, flash, slowed, stunned) {
+    const def = MONSTERS[type];
+    const sz = def.size;
+    c.save();
+    c.translate(x, y);
+    {
+      const sp = SPRITES[type], sw = sp ? Math.min(1.3, Math.sqrt(sp.width / sp.height)) : 1;
+      ell(c, 0, sz * 0.92, sz * 0.85 * sw, sz * 0.28, "rgba(0,0,0,.3)");
+    }
+    const ph = Math.abs(Math.sin(t2 * 8 + x * 0.05)), hop = ph * (def.boss ? 1.5 : 3);
+    c.translate(0, -hop);
+    const land = (1 - ph) * 0.12, hitPop = flash ? 0.12 : 0;
+    c.translate(0, sz * 0.8);
+    c.scale(dir * (1 + land + hitPop), 1 - land + hitPop * 0.5);
+    c.translate(0, -sz * 0.8);
+    const k = sz / 14;
+    c.scale(k, k);
+    const ld = type in RUINS_LD ? RUINS_LD[type] : type in LD_SPECS ? (cc, tt, dd) => drawLD(cc, tt, dd, LD_SPECS[type]) : void 0, spr = ld ? void 0 : SPRITES[type];
+    if (ld) {
+      c.scale(dir, 1);
+      const q = def.boss ? 0.72 : 1;
+      c.scale(q, q);
+      c.translate(0, def.boss ? 6 : 0);
+      ld(c, t2, dir);
+    } else if (spr) {
+      const area2 = def.boss ? 40 : 33, r = spr.width / spr.height;
+      let w = area2 * Math.sqrt(r), hh = area2 / Math.sqrt(r);
+      if (hh > area2 * 1.25) {
+        hh = area2 * 1.25;
+        w = hh * r;
+      }
+      if (w > area2 * 1.45) {
+        w = area2 * 1.45;
+        hh = w / r;
+      }
+      if (SPRITE_FRONT[type]) c.scale(dir, 1);
+      else c.rotate(Math.sin(t2 * 9) * 0.05);
+      c.drawImage(spr, -w / 2, 15 - hh, w, hh);
+      if (flash) {
+        c.globalCompositeOperation = "lighter";
+        c.globalAlpha = 0.55;
+        c.drawImage(spr, -w / 2, 15 - hh, w, hh);
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = "source-over";
+      }
+    } else if (MON[type]) MON[type](c, t2);
+    else {
+      const L = LOOKS[type];
+      if (L?.shape) drawSpec(c, t2, L);
+      else if (L) drawArch(c, t2, L);
+    }
+    if (flash && !spr) ell(c, 0, 0, 14, 13, "rgba(255,255,255,.45)");
+    c.restore();
+    if (slowed) {
+      c.globalAlpha = 0.7;
+      ell(c, x, y + sz * 0.8, sz * 0.8, sz * 0.25, "#9ff0ff");
+      c.globalAlpha = 1;
+    }
+    if (stunned) for (let i = 0; i < 3; i++) {
+      const ang = t2 * 5 + i * TAU3 / 3;
+      star(c, x + Math.cos(ang) * 10, y - sz - 6 + Math.sin(ang) * 3, 2.5, "#ffe07a");
+    }
+  }
+  function face(c, ex, ey, gap, col, r = 2.2) {
+    ell(c, ex - gap, ey, r, r * 1.2, col);
+    ell(c, ex + gap, ey, r, r * 1.2, col);
+  }
+  function slime(c, t2, body2, light, eye, extra) {
+    const sq = Math.sin(t2 * 8) * 1.5;
+    c.beginPath();
+    c.moveTo(-14, 10);
+    c.quadraticCurveTo(-15, -12 - sq, 0, -12 - sq);
+    c.quadraticCurveTo(15, -12 - sq, 14, 10);
+    c.quadraticCurveTo(0, 14, -14, 10);
+    c.closePath();
+    c.fillStyle = body2;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.6;
+    c.stroke();
+    ell(c, -5, -5 - sq, 4, 2.5, light);
+    face(c, 3, 0, 4, eye, 2);
+    c.beginPath();
+    c.arc(3, 4, 3, 0.2, Math.PI - 0.2);
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.3;
+    c.stroke();
+    extra?.(c);
+  }
+  var MON = {
+    snowslime(c, t2) {
+      slime(c, t2, "#dff2ff", "#ffffff", "#2a3a60", (c2) => {
+        poly2(c2, [-6, -11, -3, -17, 0, -11], "#bfe6ff");
+      });
+    },
+    magmaslime(c, t2) {
+      slime(c, t2, "#ff7a2a", "#ffd36a", "#3a1010", (c2) => {
+        c2.shadowColor = "#ff8a2a";
+        c2.shadowBlur = 8;
+        circ(c2, -6, 6, 2, "#ffe07a");
+        circ(c2, 8, 7, 1.5, "#ffe07a");
+        c2.shadowBlur = 0;
+      });
+    },
+    bogslime(c, t2) {
+      slime(c, t2, "#6a9a4a", "#a8d08a", "#1a2a10", (c2) => {
+        circ(c2, -8, 7, 2, "#4a7a3a");
+        circ(c2, 9, -6, 1.6, "#4a7a3a");
+      });
+    },
+    voidslime(c, t2) {
+      slime(c, t2, "#5a3ab0", "#b49cff", "#ffe07a", (c2) => {
+        star(c2, -6, 5, 2.2, "#e2d4ff");
+        star(c2, 8, 6, 1.6, "#e2d4ff");
+      });
+    },
+    yeti(c, t2) {
+      c.beginPath();
+      c.ellipse(0, 3, 14, 14, 0, 0, TAU3);
+      c.fillStyle = "#f4f8ff";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      for (const [x, y] of [[-10, -8], [10, -8], [-13, 4], [13, 4]]) circ(c, x, y, 3.5, "#f4f8ff");
+      ell(c, 3, 0, 8, 7, "#a8c4e8");
+      c.stroke();
+      face(c, 3, -2, 3.5, OUT, 1.8);
+      poly2(c, [0, 3, 2, 6, 4, 3], "#fff");
+      poly2(c, [4, 3, 6, 6, 8, 3], "#fff");
+      poly2(c, [-9, -12, -6, -20, -4, -12], "#c9d4e8", OUT);
+      poly2(c, [9, -12, 6, -20, 4, -12], "#c9d4e8", OUT);
+    },
+    salamander(c, t2) {
+      const w = Math.sin(t2 * 14) * 4;
+      c.beginPath();
+      c.moveTo(-8, 4);
+      c.quadraticCurveTo(-18, 2 + w, -24, 8 - w);
+      c.strokeStyle = "#ff6a2a";
+      c.lineWidth = 4;
+      c.stroke();
+      c.shadowColor = "#ffb02e";
+      c.shadowBlur = 10;
+      circ(c, -24, 8 - w, 3, "#ffcf4a");
+      c.shadowBlur = 0;
+      c.beginPath();
+      c.ellipse(0, 4, 12, 7, 0, 0, TAU3);
+      c.fillStyle = "#ff8a3a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      for (const x of [-6, 0, 6]) circ(c, x, 0, 1.6, "#ffd36a");
+      c.beginPath();
+      c.ellipse(11, 0, 7, 6, 0, 0, TAU3);
+      c.fillStyle = "#ff8a3a";
+      c.fill();
+      c.stroke();
+      circ(c, 13, -2, 2.2, "#fff");
+      circ(c, 13.8, -2, 1.2, OUT);
+      line(c, -6, 10, -8 + w * 0.3, 13, "#c43b2e", 2.5);
+      line(c, 6, 10, 8 - w * 0.3, 13, "#c43b2e", 2.5);
+    },
+    skeleton(c, t2) {
+      line(c, -4, 10, -5, 17, "#efe8d6", 2.5);
+      line(c, 4, 10, 5, 17, "#efe8d6", 2.5);
+      poly2(c, [-6, -2, 6, -2, 5, 11, -5, 11], "#3a3040", OUT);
+      for (const y of [1, 4, 7]) line(c, -4, y, 4, y, "#efe8d6", 1.5);
+      line(c, -6, 0, -11, 7 + Math.sin(t2 * 6) * 2, "#efe8d6", 2.2);
+      line(c, 6, 0, 11, 7 - Math.sin(t2 * 6) * 2, "#efe8d6", 2.2);
+      circ(c, 1, -9, 8, "#f4efe2");
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      c.shadowColor = "#7fffc0";
+      c.shadowBlur = 6;
+      ell(c, -2, -9, 2.2, 2.6, "#7fffc0");
+      ell(c, 4.5, -9, 2.2, 2.6, "#7fffc0");
+      c.shadowBlur = 0;
+      for (const x of [-1, 2, 5]) line(c, x, -4, x, -2, OUT, 1);
+    },
+    toad(c, t2) {
+      const b = Math.sin(t2 * 4) * 1;
+      c.beginPath();
+      c.ellipse(0, 4, 15, 11 + b, 0, 0, TAU3);
+      c.fillStyle = "#4a7a5a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      ell(c, 2, 8, 9, 5, "#a8c890");
+      c.beginPath();
+      c.arc(-6, -6, 5, 0, TAU3);
+      c.fillStyle = "#4a7a5a";
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.arc(6, -6, 5, 0, TAU3);
+      c.fill();
+      c.stroke();
+      circ(c, -5, -6, 2.5, "#ffe14a");
+      circ(c, 7, -6, 2.5, "#ffe14a");
+      circ(c, -5, -6, 1, OUT);
+      circ(c, 7, -6, 1, OUT);
+      c.beginPath();
+      c.moveTo(-6, 2);
+      c.quadraticCurveTo(1, 6, 9, 2);
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      poly2(c, [-10, -4, 10, -4, 8, 0, -8, 0], "#8a94aa", OUT);
+    },
+    voideye(c, t2) {
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.57 + t2 * 2;
+        c.beginPath();
+        c.moveTo(Math.cos(a) * 8, Math.sin(a) * 8);
+        c.quadraticCurveTo(Math.cos(a + 0.5) * 16, Math.sin(a + 0.5) * 16, Math.cos(a + 0.2) * 20, Math.sin(a + 0.2) * 20);
+        c.strokeStyle = "#7a52b0";
+        c.lineWidth = 2.5;
+        c.stroke();
+      }
+      circ(c, 0, 0, 11, "#2a1a4a");
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      circ(c, 0, 0, 8, "#f4f1ff");
+      c.shadowColor = "#ff4d6a";
+      c.shadowBlur = 8;
+      circ(c, 2 + Math.sin(t2 * 2) * 1.5, 0, 4, "#ff4d6a");
+      c.shadowBlur = 0;
+      circ(c, 2 + Math.sin(t2 * 2) * 1.5, 0, 1.8, OUT);
+    },
+    frostgiant(c, t2) {
+      c.beginPath();
+      c.ellipse(0, 3, 15, 14, 0, 0, TAU3);
+      c.fillStyle = "#8fc4ea";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.2;
+      c.stroke();
+      ell(c, 0, 8, 10, 6, "#c9e6ff");
+      circ(c, 1, -10, 8, "#a8d4f4");
+      c.stroke();
+      ell(c, 1, -4, 7, 4, "#f4fbff");
+      c.shadowColor = "#9ff0ff";
+      c.shadowBlur = 6;
+      ell(c, -2, -11, 1.8, 2.2, "#2a5a8a");
+      ell(c, 4, -11, 1.8, 2.2, "#2a5a8a");
+      c.shadowBlur = 0;
+      poly2(c, [-7, -16, -4, -24, -1, -17, 2, -25, 5, -17, 8, -23, 9, -15], "#e6fbff", OUT);
+      circ(c, -15, 5 + Math.sin(t2 * 3), 4.5, "#8fc4ea");
+      circ(c, 15, 5 - Math.sin(t2 * 3), 4.5, "#8fc4ea");
+      line(c, 17, 4, 21, -14, "#cfefff", 2.2);
+      poly2(c, [21, -20, 24, -14, 18, -14], "#e6fbff", OUT);
+    },
+    magmatitan(c, t2) {
+      c.beginPath();
+      c.ellipse(0, 3, 15, 14, 0, 0, TAU3);
+      c.fillStyle = "#3a2228";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.2;
+      c.stroke();
+      c.shadowColor = "#ff8a2a";
+      c.shadowBlur = 8 + Math.sin(t2 * 4) * 4;
+      c.beginPath();
+      c.moveTo(-10, -2);
+      c.lineTo(-4, 4);
+      c.lineTo(-7, 10);
+      c.moveTo(6, -6);
+      c.lineTo(2, 2);
+      c.lineTo(9, 9);
+      c.strokeStyle = "#ffb02e";
+      c.lineWidth = 2;
+      c.stroke();
+      circ(c, 1, -10, 8, "#4a2a2a");
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.2;
+      c.stroke();
+      ell(c, -2, -10, 2, 2.4, "#ffe07a");
+      ell(c, 4.5, -10, 2, 2.4, "#ffe07a");
+      c.shadowBlur = 0;
+      for (let i = 0; i < 3; i++) {
+        const k = (t2 * 0.8 + i / 3) % 1;
+        c.globalAlpha = 1 - k;
+        circ(c, -4 + i * 4, -18 - k * 12, 2, "#ffb02e");
+        c.globalAlpha = 1;
+      }
+      circ(c, -15, 5, 5, "#4a2a2a");
+      circ(c, 15, 5, 5, "#4a2a2a");
+    },
+    herald(c, t2) {
+      for (let i = 0; i < 6; i++) {
+        const a = i * 1.047 + t2;
+        star(c, Math.cos(a) * 20, -2 + Math.sin(a) * 8, 2, "#e2d4ff");
+      }
+      poly2(c, [-13, 15, -8, -6, 8, -6, 13, 15], "#2a1a4a", OUT);
+      line(c, -12, 10, 12, 10, "#a35cff", 1.6);
+      c.beginPath();
+      c.arc(0, -10, 9, 0, TAU3);
+      c.fillStyle = "#140e28";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.2;
+      c.stroke();
+      c.shadowColor = "#d1a6ff";
+      c.shadowBlur = 10;
+      circ(c, 0, -10, 4, "#d1a6ff");
+      circ(c, 0, -10, 1.8, "#fff");
+      c.beginPath();
+      c.ellipse(0, -22, 10, 3, 0, 0, TAU3);
+      c.strokeStyle = "#d1a6ff";
+      c.lineWidth = 2;
+      c.stroke();
+      c.shadowBlur = 0;
+    },
+    ghoul(c) {
+      c.beginPath();
+      c.ellipse(0, 2, 14, 12, 0, 0, TAU3);
+      c.fillStyle = "#8fae7e";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      ell(c, -3, 7, 8, 4, "#a9c79a");
+      face(c, 4, -1, 4, "#ffe14a");
+      line(c, 1, 6, 9, 6, OUT, 1.4);
+      for (const xx of [3, 5.5, 8]) line(c, xx, 4.5, xx, 7.5, OUT, 1);
+    },
+    bat(c, t2) {
+      const f = Math.sin(t2 * 18) * 6;
+      poly2(c, [-4, -2, -20, -8 + f, -16, 2, -10, -1, -8, 6], "#5b3b86", OUT);
+      poly2(c, [4, -2, 20, -8 + f, 16, 2, 10, -1, 8, 6], "#5b3b86", OUT);
+      circ(c, 0, 0, 10, "#7a52b0");
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      poly2(c, [-6, -8, -4, -15, -1, -9], "#7a52b0");
+      poly2(c, [6, -8, 4, -15, 1, -9], "#7a52b0");
+      face(c, 2, -1, 3.5, "#ff5577", 1.8);
+      poly2(c, [0, 4, 1.5, 7, 3, 4], "#fff");
+      poly2(c, [4, 4, 5.5, 7, 7, 4], "#fff");
+    },
+    imp(c, t2) {
+      c.beginPath();
+      c.moveTo(-10, 6);
+      c.quadraticCurveTo(-22, 4 + Math.sin(t2 * 5) * 3, -20, -4);
+      c.strokeStyle = "#c43b2e";
+      c.lineWidth = 2;
+      c.stroke();
+      circ(c, 0, 1, 12, "#e05a3a");
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      poly2(c, [-7, -7, -10, -17, -2, -10], "#ffe1a0", OUT);
+      poly2(c, [7, -7, 10, -17, 2, -10], "#ffe1a0", OUT);
+      face(c, 3, -1, 4, "#fff7a0");
+      c.beginPath();
+      c.arc(4, 4, 5, 0.2, Math.PI - 0.2);
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.5;
+      c.stroke();
+    },
+    knight(c) {
+      line(c, 12, 12, 16, -18, "#7a5a3a", 2.2);
+      poly2(c, [16, -18, 13, -12, 19, -12], "#c9d4e8", OUT);
+      c.beginPath();
+      c.ellipse(0, 4, 13, 11, 0, 0, TAU3);
+      c.fillStyle = "#6a7388";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.beginPath();
+      c.arc(0, -4, 11, Math.PI, 0);
+      c.lineTo(11, 2);
+      c.lineTo(-11, 2);
+      c.closePath();
+      c.fillStyle = "#8a94aa";
+      c.fill();
+      c.stroke();
+      poly2(c, [-8, -3, 10, -3, 10, 0, -8, 0], "#1a1424");
+      face(c, 3, -1.5, 3.5, "#ff4444", 1.3);
+      line(c, 0, -15, 0, -20, "#d9643a", 3);
+    },
+    wraith(c, t2) {
+      c.globalAlpha = 0.85;
+      c.beginPath();
+      c.moveTo(-12, 0);
+      c.quadraticCurveTo(-12, -16, 0, -16);
+      c.quadraticCurveTo(12, -16, 12, 0);
+      for (let i = 0; i <= 4; i++) c.lineTo(12 - i * 6, 12 + (i % 2 ? -4 : 0) + Math.sin(t2 * 6 + i) * 2);
+      c.closePath();
+      c.fillStyle = "#7fd6c8";
+      c.fill();
+      c.strokeStyle = "#2f6a66";
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.globalAlpha = 1;
+      face(c, 3, -5, 4, "#1a2a34", 2.6);
+      ell(c, 3, 3, 2.5, 3.5, "#1a2a34");
+    },
+    colossus(c, t2) {
+      c.beginPath();
+      c.ellipse(0, 3, 15, 13, 0, 0, TAU3);
+      c.fillStyle = "#e9e2d0";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.2;
+      c.stroke();
+      for (const yy of [-2, 3, 8]) line(c, -10, yy, 10, yy, "#c4b9a0", 1);
+      circ(c, 1, -9, 9, "#f4efe2");
+      c.stroke();
+      c.shadowColor = "#ff8a2a";
+      c.shadowBlur = 6;
+      ell(c, -2, -10, 2.6, 3, "#ff8a2a");
+      ell(c, 5, -10, 2.6, 3, "#ff8a2a");
+      c.shadowBlur = 0;
+      poly2(c, [-3, -4, 6, -4, 5, -1, -2, -1], OUT);
+      circ(c, -14, 4 + Math.sin(t2 * 3), 4, "#e9e2d0");
+      circ(c, 14, 4 - Math.sin(t2 * 3), 4, "#e9e2d0");
+    },
+    lich(c, t2) {
+      poly2(c, [-13, 14, -9, -4, 9, -4, 13, 14], "#253064", OUT);
+      line(c, -12, 10, 12, 10, "#6fb8ff", 1.4);
+      circ(c, 0, -9, 8, "#e6e9f2");
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.2;
+      c.stroke();
+      poly2(c, [-7, -15, -7, -21, -3.5, -18, 0, -23, 3.5, -18, 7, -21, 7, -15], "#ffcf4a", OUT);
+      c.shadowColor = "#5fd0ff";
+      c.shadowBlur = 8;
+      ell(c, -2.5, -9, 2, 2.5, "#5fd0ff");
+      ell(c, 3.5, -9, 2, 2.5, "#5fd0ff");
+      circ(c, 15, -6 + Math.sin(t2 * 4) * 2, 4, "#7fdcff");
+      c.shadowBlur = 0;
+      line(c, 15, -2, 14, 14, "#4a3a5a", 1.8);
+    },
+    abyss(c, t2) {
+      poly2(c, [-8, -10, -16, -22, -14, -8], "#2a1a20", OUT);
+      poly2(c, [8, -10, 16, -22, 14, -8], "#2a1a20", OUT);
+      c.beginPath();
+      c.ellipse(0, 2, 14, 13, 0, 0, TAU3);
+      c.fillStyle = "#8a1f32";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.2;
+      c.stroke();
+      ell(c, 0, 8, 9, 5, "#a8304a");
+      c.shadowColor = "#ffcc33";
+      c.shadowBlur = 6;
+      face(c, 3, -3, 5, "#ffcc33", 2);
+      circ(c, 3, -8, 1.8, "#ffcc33");
+      c.shadowBlur = 0;
+      c.beginPath();
+      c.arc(3, 3, 5, 0.1, Math.PI - 0.1);
+      c.fillStyle = OUT;
+      c.fill();
+      poly2(c, [0, 3, 1.5, 6, 3, 3], "#fff");
+      poly2(c, [5, 3, 6.5, 6, 8, 3], "#fff");
+    }
+  };
+  function drawProj(c, kind, x, y, ang, t2, col) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(ang);
+    c.shadowColor = col;
+    c.shadowBlur = 8;
+    switch (kind) {
+      case "arrow":
+        line(c, -9, 0, 5, 0, "#d9c49a", 2);
+        poly2(c, [5, -3, 10, 0, 5, 3], col);
+        break;
+      case "rot":
+        circ(c, 0, 0, 5, col);
+        circ(c, -2, -1.5, 1.5, "#e6ffd0");
+        circ(c, -7, 1, 2, "rgba(157,255,122,.5)");
+        break;
+      case "venom":
+        poly2(c, [8, 0, -2, -4, -6, 0, -2, 4], col);
+        circ(c, -8, 0, 2, "rgba(125,255,154,.5)");
+        break;
+      case "slash":
+      case "moon":
+      case "scythe":
+      case "cleave": {
+        const r = kind === "scythe" || kind === "cleave" ? 13 : kind === "moon" ? 10 : 8;
+        c.beginPath();
+        c.arc(0, 0, r, -1.3, 1.3);
+        c.arc(-r * 0.45, 0, r * 0.8, 1.1, -1.1, true);
+        c.closePath();
+        c.fillStyle = col;
+        c.fill();
+        break;
+      }
+      case "star":
+        star(c, 0, 0, 9, col);
+        circ(c, -10, 0, 4, "rgba(255,240,160,.5)");
+        break;
+      case "skull":
+        circ(c, 0, 0, 5, "#f4f1e6");
+        circ(c, -1.5, -0.5, 1, "#2a5a2a");
+        circ(c, 1.5, -0.5, 1, "#2a5a2a");
+        break;
+      case "rune":
+        c.rotate(t2 * 8);
+        poly2(c, [0, -6, 5, 0, 0, 6, -5, 0], col);
+        break;
+      case "chain":
+        for (let i = 0; i < 3; i++) {
+          c.beginPath();
+          c.ellipse(-i * 6, 0, 3.5, 2, 0, 0, TAU3);
+          c.strokeStyle = col;
+          c.lineWidth = 1.6;
+          c.stroke();
+        }
+        break;
+      case "spirit":
+        ell(c, 0, 0, 7, 4.5, col);
+        poly2(c, [-5, 0, -13, -4, -11, 4], "#ffcf6a");
+        break;
+      case "shade":
+        c.globalAlpha = 0.85;
+        ell(c, 0, 0, 7, 5, col);
+        circ(c, 2, -1, 1.2, "#fff");
+        c.globalAlpha = 1;
+        break;
+      case "ice":
+        poly2(c, [8, 0, 0, -4, -8, 0, 0, 4], col);
+        break;
+      case "fang":
+        c.beginPath();
+        c.arc(0, 0, 7, -1.2, 1.2);
+        c.strokeStyle = col;
+        c.lineWidth = 3;
+        c.stroke();
+        poly2(c, [5, -3, 9, 0, 5, 3], "#fff");
+        break;
+      case "rock":
+        c.rotate(t2 * 10);
+        poly2(c, [-5, -4, 3, -6, 6, 1, 1, 6, -6, 3], col, OUT);
+        break;
+      case "fire":
+        circ(c, -6, 0, 4, "rgba(255,120,40,.5)");
+        circ(c, 0, 0, 6, "#ff8a2a");
+        circ(c, 1, 0, 3.2, "#ffe07a");
+        break;
+      case "holy":
+        poly2(c, [0, -7, 4, 0, 0, 7, -4, 0], col);
+        circ(c, 0, 0, 2, "#fff");
+        break;
+      case "bolt":
+        c.beginPath();
+        c.moveTo(-10, 0);
+        c.lineTo(-4, -3);
+        c.lineTo(0, 2);
+        c.lineTo(6, -2);
+        c.lineTo(10, 0);
+        c.strokeStyle = col;
+        c.lineWidth = 2.5;
+        c.stroke();
+        break;
+      default:
+        circ(c, 0, 0, 4.5, col);
+        star(c, 0, 0, 6, "#fff7c0");
+    }
+    c.restore();
+  }
+  function accessory(c, a, x, y, t2, P2, s2 = 1) {
+    c.save();
+    c.translate(x, y);
+    c.scale(s2, s2);
+    switch (a) {
+      case "moss":
+        ell(c, -3, 1, 6, 2.4, "#6fae4a");
+        ell(c, 3, 0, 4, 2, "#8fcf5a");
+        circ(c, 5, -1, 1.2, "#ffe07a");
+        break;
+      case "leaf":
+        line(c, 0, 2, 0, -3, "#3f7a32", 1.4);
+        c.save();
+        c.rotate(-0.5);
+        ell(c, -3, -4, 4, 2, "#7fdc5a");
+        c.restore();
+        c.save();
+        c.rotate(0.5);
+        ell(c, 3, -4, 4, 2, "#5fbf4a");
+        c.restore();
+        break;
+      case "fin":
+        poly2(c, [-4, 2, 0, -7, 5, 2], P2.alt, OUT);
+        line(c, 0, -5, 0, 1, P2.light, 1);
+        break;
+      case "scarab":
+        ell(c, 0, 0, 5, 3.4, P2.metal);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1;
+        c.stroke();
+        line(c, 0, -3, 0, 3, OUT, 0.8);
+        circ(c, 0, -0.5, 1.4, "#3fb0d0");
+        break;
+      case "flame": {
+        const f = Math.sin(t2 * 12) * 1.2;
+        c.shadowColor = "#ff8a2a";
+        c.shadowBlur = 8;
+        poly2(c, [-4, 2, -3, -4, 0, -9 - f, 3, -4, 4, 2], "#ff8a2a");
+        poly2(c, [-2, 2, 0, -5 - f, 2, 2], "#ffe07a");
+        c.shadowBlur = 0;
+        break;
+      }
+      case "shard":
+        c.shadowColor = P2.glow;
+        c.shadowBlur = 8;
+        poly2(c, [-2, 2, 0, -9, 3, 2], P2.alt, OUT);
+        poly2(c, [-6, 2, -5, -5, -2, 2], P2.main, OUT);
+        c.shadowBlur = 0;
+        break;
+      case "gear": {
+        c.save();
+        c.rotate(t2 * 2);
+        c.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const r = i % 2 ? 4 : 5.5, an = i * Math.PI / 8;
+          c.lineTo(Math.cos(an) * r, Math.sin(an) * r);
+        }
+        c.closePath();
+        c.fillStyle = P2.metal;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 0.9;
+        c.stroke();
+        circ(c, 0, 0, 1.6, OUT);
+        c.restore();
+        break;
+      }
+      case "halo":
+        c.shadowColor = "#ffe08a";
+        c.shadowBlur = 8;
+        c.beginPath();
+        c.ellipse(0, -2 + Math.sin(t2 * 3) * 0.8, 6, 2, 0, 0, TAU3);
+        c.strokeStyle = "#ffd35a";
+        c.lineWidth = 1.8;
+        c.stroke();
+        c.shadowBlur = 0;
+        break;
+      case "horns":
+        poly2(c, [-6, 2, -8, -6, -3, 0], "#3a2a5a", P2.glow);
+        poly2(c, [6, 2, 8, -6, 3, 0], "#3a2a5a", P2.glow);
+        circ(c, -7.6, -5.5, 0.9, P2.eye);
+        circ(c, 7.6, -5.5, 0.9, P2.eye);
+        break;
+      case "star":
+        c.shadowColor = "#ffe08a";
+        c.shadowBlur = 8;
+        star(c, 0, -2, 3.6 + Math.sin(t2 * 4) * 0.5, "#ffe08a");
+        c.shadowBlur = 0;
+        break;
+    }
+    c.restore();
+  }
+  function drawArch(c, t2, L) {
+    const P2 = L.pal;
+    switch (L.arch) {
+      case "slime": {
+        const sq = Math.sin(t2 * 8) * 1.5;
+        c.beginPath();
+        c.moveTo(-14, 10);
+        c.quadraticCurveTo(-15, -12 - sq, 0, -12 - sq);
+        c.quadraticCurveTo(15, -12 - sq, 14, 10);
+        c.quadraticCurveTo(0, 14, -14, 10);
+        c.closePath();
+        c.fillStyle = P2.main;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.stroke();
+        ell(c, -5, -5 - sq, 4, 2.5, P2.light);
+        circ(c, -8, 6, 1.8, P2.dark);
+        circ(c, 9, -5, 1.4, P2.dark);
+        face(c, 3, 0, 4, P2.eye === "#ffe07a" || P2.eye === "#fff07a" || P2.eye === "#ffffff" ? OUT : P2.eye, 2);
+        c.beginPath();
+        c.arc(3, 4, 3, 0.2, Math.PI - 0.2);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.3;
+        c.stroke();
+        accessory(c, L.acc, 0, -11 - sq, t2, P2);
+        break;
+      }
+      case "ghost": {
+        c.globalAlpha = 0.88;
+        c.beginPath();
+        c.moveTo(-12, 0);
+        c.quadraticCurveTo(-12, -16, 0, -16);
+        c.quadraticCurveTo(12, -16, 12, 0);
+        for (let i = 0; i <= 4; i++) c.lineTo(12 - i * 6, 12 + (i % 2 ? -4 : 0) + Math.sin(t2 * 6 + i) * 2);
+        c.closePath();
+        c.fillStyle = P2.light;
+        c.fill();
+        c.strokeStyle = P2.dark;
+        c.lineWidth = 1.6;
+        c.stroke();
+        ell(c, -4, -9, 4, 2.4, "rgba(255,255,255,.55)");
+        c.globalAlpha = 1;
+        face(c, 3, -5, 4, P2.dark, 2.6);
+        ell(c, 3, 3, 2.5, 3.5, P2.dark);
+        accessory(c, L.acc, 0, -15, t2, P2, 0.9);
+        break;
+      }
+      case "bat": {
+        const f = Math.sin(t2 * 18) * 6;
+        poly2(c, [-4, -2, -20, -8 + f, -16, 2, -10, -1, -8, 6], P2.dark, OUT);
+        poly2(c, [4, -2, 20, -8 + f, 16, 2, 10, -1, 8, 6], P2.dark, OUT);
+        circ(c, 0, 0, 10, P2.main);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.stroke();
+        poly2(c, [-6, -8, -4, -15, -1, -9], P2.main);
+        poly2(c, [6, -8, 4, -15, 1, -9], P2.main);
+        ell(c, 2, 4, 5, 3, P2.light);
+        face(c, 2, -1, 3.5, P2.eye === "#2a1f33" ? "#c43b4e" : P2.eye, 1.8);
+        poly2(c, [0, 4, 1.5, 7, 3, 4], "#fff");
+        poly2(c, [4, 4, 5.5, 7, 7, 4], "#fff");
+        accessory(c, L.acc, 0, -10, t2, P2, 0.8);
+        break;
+      }
+      case "imp": {
+        c.beginPath();
+        c.moveTo(-10, 6);
+        c.quadraticCurveTo(-22, 4 + Math.sin(t2 * 5) * 3, -20, -4);
+        c.strokeStyle = P2.dark;
+        c.lineWidth = 2;
+        c.stroke();
+        poly2(c, [-20, -4, -23, -8, -17, -6], P2.dark);
+        circ(c, 0, 1, 12, P2.main);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.stroke();
+        ell(c, -4, -4, 4, 2.4, P2.light);
+        poly2(c, [-7, -7, -10, -17, -2, -10], P2.light, OUT);
+        poly2(c, [7, -7, 10, -17, 2, -10], P2.light, OUT);
+        face(c, 3, -1, 4, P2.eye === "#2a1f33" ? "#fff7a0" : P2.eye);
+        c.beginPath();
+        c.arc(4, 4, 5, 0.2, Math.PI - 0.2);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+        accessory(c, L.acc, 0, -11, t2, P2, 0.9);
+        break;
+      }
+      case "knight": {
+        line(c, 12, 12, 16, -18, P2.dark, 2.2);
+        poly2(c, [16, -18, 13, -12, 19, -12], P2.light, OUT);
+        c.beginPath();
+        c.ellipse(0, 4, 13, 11, 0, 0, TAU3);
+        c.fillStyle = P2.alt;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.stroke();
+        c.beginPath();
+        c.arc(0, -4, 11, Math.PI, 0);
+        c.lineTo(11, 2);
+        c.lineTo(-11, 2);
+        c.closePath();
+        c.fillStyle = P2.metal;
+        c.fill();
+        c.stroke();
+        ell(c, -5, -9, 3.5, 2, "rgba(255,255,255,.35)");
+        poly2(c, [-8, -3, 10, -3, 10, 0, -8, 0], "#1a1424");
+        c.shadowColor = P2.glow;
+        c.shadowBlur = 6;
+        face(c, 3, -1.5, 3.5, P2.glow, 1.3);
+        c.shadowBlur = 0;
+        circ(c, -7, 6, 4, P2.main);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+        circ(c, -7, 6, 1.5, P2.light);
+        accessory(c, L.acc, 0, -15, t2, P2);
+        break;
+      }
+      case "beast": {
+        c.beginPath();
+        c.ellipse(0, 3, 14, 14, 0, 0, TAU3);
+        c.fillStyle = P2.main;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.stroke();
+        for (const [x, y] of [[-10, -8], [10, -8], [-13, 4], [13, 4]]) circ(c, x, y, 3.5, P2.main);
+        circ(c, -9, -12, 4, P2.main);
+        c.stroke();
+        circ(c, 9, -12, 4, P2.main);
+        c.stroke();
+        circ(c, -9, -12, 2, P2.light);
+        circ(c, 9, -12, 2, P2.light);
+        ell(c, 3, 2, 8, 7, P2.light);
+        c.stroke();
+        face(c, 3, -1, 3.5, OUT, 1.8);
+        ell(c, 3, 3, 2, 1.4, OUT);
+        poly2(c, [0, 5, 2, 8, 4, 5], "#fff");
+        poly2(c, [4, 5, 6, 8, 8, 5], "#fff");
+        accessory(c, L.acc, 0, -12, t2, P2);
+        break;
+      }
+      case "lizard": {
+        const w = Math.sin(t2 * 14) * 4;
+        c.beginPath();
+        c.moveTo(-8, 4);
+        c.quadraticCurveTo(-18, 2 + w, -24, 8 - w);
+        c.strokeStyle = P2.dark;
+        c.lineWidth = 4;
+        c.stroke();
+        c.shadowColor = P2.glow;
+        c.shadowBlur = 10;
+        circ(c, -24, 8 - w, 3, P2.glow);
+        c.shadowBlur = 0;
+        c.beginPath();
+        c.ellipse(0, 4, 12, 7, 0, 0, TAU3);
+        c.fillStyle = P2.main;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.stroke();
+        for (const x of [-6, 0, 6]) circ(c, x, 0, 1.6, P2.light);
+        c.beginPath();
+        c.ellipse(11, 0, 7, 6, 0, 0, TAU3);
+        c.fillStyle = P2.main;
+        c.fill();
+        c.stroke();
+        circ(c, 13, -2, 2.2, "#fff");
+        circ(c, 13.8, -2, 1.2, OUT);
+        line(c, -6, 10, -8 + w * 0.3, 13, P2.dark, 2.5);
+        line(c, 6, 10, 8 - w * 0.3, 13, P2.dark, 2.5);
+        accessory(c, L.acc, 10, -5, t2, P2, 0.75);
+        break;
+      }
+      case "toad": {
+        const b = Math.sin(t2 * 4) * 1;
+        c.beginPath();
+        c.ellipse(0, 4, 15, 11 + b, 0, 0, TAU3);
+        c.fillStyle = P2.main;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.stroke();
+        ell(c, 2, 8, 9, 5, P2.light);
+        c.beginPath();
+        c.arc(-6, -6, 5, 0, TAU3);
+        c.fillStyle = P2.main;
+        c.fill();
+        c.stroke();
+        c.beginPath();
+        c.arc(6, -6, 5, 0, TAU3);
+        c.fill();
+        c.stroke();
+        circ(c, -5, -6, 2.5, "#ffe14a");
+        circ(c, 7, -6, 2.5, "#ffe14a");
+        circ(c, -5, -6, 1, OUT);
+        circ(c, 7, -6, 1, OUT);
+        c.beginPath();
+        c.moveTo(-6, 2);
+        c.quadraticCurveTo(1, 6, 9, 2);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.4;
+        c.stroke();
+        poly2(c, [-12, -1, 12, -1, 10, 3, -10, 3], P2.metal, OUT);
+        for (const x of [-7, 0, 7]) circ(c, x, 1, 1, P2.light);
+        accessory(c, L.acc, 0, -11, t2, P2);
+        break;
+      }
+      case "eye": {
+        for (let i = 0; i < 4; i++) {
+          const a = i * 1.57 + t2 * 2;
+          c.beginPath();
+          c.moveTo(Math.cos(a) * 8, Math.sin(a) * 8);
+          c.quadraticCurveTo(Math.cos(a + 0.5) * 16, Math.sin(a + 0.5) * 16, Math.cos(a + 0.2) * 20, Math.sin(a + 0.2) * 20);
+          c.strokeStyle = P2.main;
+          c.lineWidth = 2.5;
+          c.stroke();
+        }
+        circ(c, 0, 0, 11, P2.dark);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.stroke();
+        circ(c, 0, 0, 8, "#f4f1ff");
+        c.shadowColor = P2.glow;
+        c.shadowBlur = 8;
+        circ(c, 2 + Math.sin(t2 * 2) * 1.5, 0, 4, P2.glow);
+        c.shadowBlur = 0;
+        circ(c, 2 + Math.sin(t2 * 2) * 1.5, 0, 1.8, OUT);
+        accessory(c, L.acc, 0, -11, t2, P2, 0.85);
+        break;
+      }
+      case "bones": {
+        line(c, -4, 10, -5, 17, P2.light, 2.5);
+        line(c, 4, 10, 5, 17, P2.light, 2.5);
+        poly2(c, [-6, -2, 6, -2, 5, 11, -5, 11], P2.alt, OUT);
+        for (const y of [1, 4, 7]) line(c, -4, y, 4, y, P2.light, 1.5);
+        line(c, -6, 0, -11, 7 + Math.sin(t2 * 6) * 2, P2.light, 2.2);
+        line(c, 6, 0, 11, 7 - Math.sin(t2 * 6) * 2, P2.light, 2.2);
+        circ(c, 1, -9, 8, P2.light);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.4;
+        c.stroke();
+        c.shadowColor = P2.glow;
+        c.shadowBlur = 6;
+        ell(c, -2, -9, 2.2, 2.6, P2.glow);
+        ell(c, 4.5, -9, 2.2, 2.6, P2.glow);
+        c.shadowBlur = 0;
+        for (const x of [-1, 2, 5]) line(c, x, -4, x, -2, OUT, 1);
+        accessory(c, L.acc, 1, -16, t2, P2, 0.9);
+        break;
+      }
+      case "giant": {
+        c.beginPath();
+        c.ellipse(0, 3, 15, 14, 0, 0, TAU3);
+        c.fillStyle = P2.alt;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+        ell(c, 0, 8, 10, 6, P2.main);
+        c.shadowColor = P2.glow;
+        c.shadowBlur = 6 + Math.sin(t2 * 4) * 3;
+        c.beginPath();
+        c.moveTo(-10, -2);
+        c.lineTo(-5, 3);
+        c.lineTo(-7, 9);
+        c.moveTo(7, -5);
+        c.lineTo(3, 1);
+        c.lineTo(9, 8);
+        c.strokeStyle = P2.glow;
+        c.lineWidth = 1.6;
+        c.stroke();
+        c.shadowBlur = 0;
+        circ(c, 1, -10, 8, P2.main);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+        c.shadowColor = P2.glow;
+        c.shadowBlur = 8;
+        ell(c, -2, -11, 1.9, 2.3, P2.glow);
+        ell(c, 4, -11, 1.9, 2.3, P2.glow);
+        c.shadowBlur = 0;
+        poly2(c, [-3, -5, 6, -5, 5, -3, -2, -3], OUT);
+        circ(c, -15, 5 + Math.sin(t2 * 3), 5, P2.alt);
+        c.stroke();
+        circ(c, 15, 5 - Math.sin(t2 * 3), 5, P2.alt);
+        c.stroke();
+        circ(c, -15, 5 + Math.sin(t2 * 3), 2, P2.main);
+        circ(c, 15, 5 - Math.sin(t2 * 3), 2, P2.main);
+        accessory(c, L.acc, 1, -17, t2, P2, 1.3);
+        break;
+      }
+      case "caster": {
+        for (let i = 0; i < 5; i++) {
+          const a = i * 1.256 + t2;
+          circ(c, Math.cos(a) * 19, -2 + Math.sin(a) * 7, 1.6, P2.glow);
+        }
+        poly2(c, [-13, 15, -9, -4, 9, -4, 13, 15], P2.dark, OUT);
+        poly2(c, [-9, -4, 0, 4, 9, -4], P2.main, OUT);
+        line(c, -12, 10, 12, 10, P2.glow, 1.6);
+        circ(c, 0, -10, 8, P2.light);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+        poly2(c, [-9, -12, -7, -20, 0, -17, 7, -20, 9, -12, 0, -15], P2.main, OUT);
+        c.shadowColor = P2.glow;
+        c.shadowBlur = 8;
+        ell(c, -2.5, -9, 2, 2.5, P2.glow);
+        ell(c, 3.5, -9, 2, 2.5, P2.glow);
+        circ(c, 16, -8 + Math.sin(t2 * 4) * 2, 4, P2.glow);
+        c.shadowBlur = 0;
+        line(c, 16, -4, 15, 14, P2.metal, 2);
+        accessory(c, L.acc, 0, -21, t2, P2, 1.1);
+        break;
+      }
+    }
+  }
+  function E(c, x, y, rx, ry, fill, w = 1.5) {
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, TAU3);
+    c.fillStyle = fill;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = w;
+    c.stroke();
+  }
+  function P(c, pts, fill, w = 1.4) {
+    poly2(c, pts, fill);
+    c.strokeStyle = OUT;
+    c.lineWidth = w;
+    c.stroke();
+  }
+  function eyes2(c, x, y, gap, col = OUT, r = 1.9) {
+    face(c, x, y, gap, col, r);
+    circ(c, x - gap + 0.6, y - 0.8, 0.6, "#fff");
+    circ(c, x + gap + 0.6, y - 0.8, 0.6, "#fff");
+  }
+  function glowEyes2(c, x, y, gap, col, r = 1.8) {
+    c.shadowColor = col;
+    c.shadowBlur = 7;
+    face(c, x, y, gap, col, r);
+    c.shadowBlur = 0;
+  }
+  function shine(c, x, y, rx, ry) {
+    c.globalAlpha = 0.45;
+    ell(c, x, y, rx, ry, "#ffffff");
+    c.globalAlpha = 1;
+  }
+  function smile(c, x, y, r = 2.6) {
+    c.beginPath();
+    c.arc(x, y, r, 0.2, Math.PI - 0.2);
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.3;
+    c.stroke();
+  }
+  function wing(c, side, fill, f, s2 = 1) {
+    P(c, [side * 4 * s2, -2 * s2, side * 18 * s2, (-9 + f) * s2, side * 15 * s2, 1 * s2, side * 10 * s2, -1 * s2, side * 8 * s2, 5 * s2], fill);
+  }
+  function featherWing(c, side, fill, f) {
+    c.save();
+    c.scale(side, 1);
+    c.rotate(-0.3 + f * 0.03);
+    E(c, 9, -4, 8, 4.5, fill, 1.2);
+    E(c, 7, -1, 6, 3.5, fill, 1.2);
+    c.restore();
+  }
+  var has = (s2, k) => (s2.v ?? "").split(",").includes(k);
+  function drawSpec(c, t2, S2) {
+    const f = Math.sin(t2 * 16) * 5, bob = Math.sin(t2 * 5);
+    switch (S2.shape) {
+      case "wisp": {
+        const fl = Math.sin(t2 * 10) * 1.5;
+        c.shadowColor = S2.a;
+        c.shadowBlur = 14;
+        c.beginPath();
+        c.moveTo(0, -18 - fl);
+        c.quadraticCurveTo(4, -10, 11, -3);
+        c.quadraticCurveTo(14, 10, 0, 11);
+        c.quadraticCurveTo(-14, 10, -11, -3);
+        c.quadraticCurveTo(-6, -9, 0, -18 - fl);
+        c.fillStyle = S2.b;
+        c.fill();
+        c.shadowBlur = 0;
+        c.strokeStyle = S2.d;
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.beginPath();
+        c.moveTo(0, -9 - fl);
+        c.quadraticCurveTo(7, 0, 5, 6);
+        c.quadraticCurveTo(0, 9, -5, 6);
+        c.quadraticCurveTo(-7, 0, 0, -9 - fl);
+        c.fillStyle = S2.l;
+        c.fill();
+        eyes2(c, 1, 1, 3.5, S2.e ?? OUT, 2);
+        smile(c, 1, 4, 1.8);
+        if (has(S2, "halo")) accessory(c, "halo", 0, -19, t2, { glow: S2.a }, 1.1);
+        break;
+      }
+      case "hood": {
+        c.globalAlpha = 0.95;
+        c.beginPath();
+        c.moveTo(-11, -2);
+        c.quadraticCurveTo(-11, -18, 1, -18);
+        c.quadraticCurveTo(13, -18, 12, -2);
+        for (let i = 0; i <= 4; i++) c.lineTo(12 - i * 6, 13 + (i % 2 ? -4 : 0) + Math.sin(t2 * 6 + i) * 2);
+        c.closePath();
+        c.fillStyle = S2.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.globalAlpha = 1;
+        E(c, 2, -8, 7, 6.5, S2.d, 1);
+        glowEyes2(c, 2.5, -8, 3, S2.a, 1.7);
+        line(c, -9, 2, -14, 8 + bob, S2.b, 3);
+        line(c, 11, 2, 15, 7 - bob, S2.b, 3);
+        shine(c, -5, -13, 3, 1.6);
+        break;
+      }
+      case "gargoyle": {
+        wing(c, -1, S2.d, f * 0.5);
+        wing(c, 1, S2.d, f * 0.5);
+        E(c, 0, 5, 10, 9, S2.b);
+        E(c, 2, 8, 6, 4, S2.l, 1);
+        E(c, 1, -6, 9, 8, S2.b);
+        P(c, [-6, -11, -9, -19, -2, -13], S2.l);
+        P(c, [7, -11, 10, -19, 3, -13], S2.l);
+        glowEyes2(c, 2, -6, 3.5, S2.a, 1.8);
+        P(c, [0, -1, 1.5, 2, 3, -1], "#fff", 0.8);
+        P(c, [4, -1, 5.5, 2, 7, -1], "#fff", 0.8);
+        line(c, -6, 3, -3, 7, S2.d, 1);
+        line(c, 5, -9, 7, -6, S2.d, 1);
+        break;
+      }
+      case "goblin": {
+        if (has(S2, "club")) {
+          line(c, 10, 8, 15, -8, "#7a5a3a", 3);
+          E(c, 15, -9, 3.5, 4, "#8a6a48", 1.2);
+        }
+        if (has(S2, "goggles")) {
+          line(c, 10, 6, 15, -6, "#8a94aa", 2.2);
+          E(c, 15, -7, 3, 3, "#8a94aa", 1.2);
+          circ(c, 15, -7, 1.2, OUT);
+        }
+        if (has(S2, "tinker")) {
+          line(c, 12, 12, 16, -16, "#5a3a1a", 2);
+          c.shadowColor = S2.a;
+          c.shadowBlur = 10;
+          E(c, 16, -18, 4, 4, S2.a, 1.2);
+          c.shadowBlur = 0;
+        }
+        E(c, 0, 8, 8, 6.5, S2.d);
+        line(c, -3, 13, -4, 16, OUT, 2.2);
+        line(c, 3, 13, 4, 16, OUT, 2.2);
+        P(c, [-8, -6, -19, -10, -9, -1], S2.b);
+        P(c, [10, -6, 21, -10, 11, -1], S2.b);
+        E(c, 1, -4, 10, 9, S2.b);
+        shine(c, -3, -9, 3, 1.6);
+        eyes2(c, 2, -4, 3.8, S2.e ?? OUT, 2.1);
+        c.beginPath();
+        c.moveTo(-2, 1);
+        c.quadraticCurveTo(2, 4, 7, 1);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.3;
+        c.stroke();
+        P(c, [1, 1, 2, 3, 3, 1], "#fff", 0.6);
+        if (has(S2, "goggles") || has(S2, "tinker")) {
+          E(c, -2, -11, 3, 2.6, "#8fe8ff", 1.2);
+          E(c, 5, -11, 3, 2.6, "#8fe8ff", 1.2);
+          line(c, -10, -11, 11, -11, S2.a, 1.4);
+        }
+        if (has(S2, "tinker")) {
+          E(c, 1, -15, 7, 3, S2.a, 1.2);
+        }
+        break;
+      }
+      case "drake": {
+        const w = Math.sin(t2 * 10) * 3;
+        c.beginPath();
+        c.moveTo(-6, 7);
+        c.quadraticCurveTo(-16, 8 + w, -20, -2 - w);
+        c.strokeStyle = S2.b;
+        c.lineWidth = 5;
+        c.stroke();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1;
+        c.stroke();
+        if (has(S2, "flame")) {
+          c.shadowColor = S2.a;
+          c.shadowBlur = 10;
+          P(c, [-20, -2 - w, -24, -9 - w, -19, -6 - w, -18, -12 - w, -16, -4 - w], S2.a, 0.8);
+          c.shadowBlur = 0;
+        } else circ(c, -20, -2 - w, 2.4, S2.a);
+        if (has(S2, "key")) {
+          line(c, -8, -2, -12, -8, "#c8964a", 2);
+          E(c, -13, -10, 3, 2, "#c8964a", 1);
+        }
+        if (has(S2, "wings")) {
+          featherWing(c, -1, S2.a, f * 0.4);
+        }
+        E(c, -1, 5, 9, 8, S2.b);
+        E(c, 1, 8, 6, 4.5, S2.l, 1);
+        for (const [x, y] of [[-6, -1], [-2, -3], [2, -3]]) P(c, [x - 2, y + 1, x, y - 4, x + 2, y + 1], S2.a, 0.8);
+        E(c, 6, -7, 7.5, 6.5, S2.b);
+        E(c, 12, -5, 4, 3, S2.b, 1.2);
+        if (has(S2, "crest")) {
+          P(c, [2, -12, 4, -20, 6, -13, 8, -19, 9, -12], S2.a);
+        }
+        eyes2(c, 6.5, -8, 2.8, S2.e ?? OUT, 1.8);
+        circ(c, 14, -5.5, 0.7, OUT);
+        line(c, -4, 12, -5, 15, S2.d, 2.4);
+        line(c, 4, 12, 5, 15, S2.d, 2.4);
+        break;
+      }
+      case "golem": {
+        E(c, -14, 3 + bob, 5.5, 6.5, S2.d);
+        E(c, 14, 3 - bob, 5.5, 6.5, S2.d);
+        c.beginPath();
+        c.roundRect(-11, -6, 22, 20, 5);
+        c.fillStyle = S2.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+        line(c, -8, 4, -3, 6, S2.d, 1);
+        line(c, 4, 9, 9, 8, S2.d, 1);
+        c.beginPath();
+        c.roundRect(-7, -17, 14, 12, 4);
+        c.fillStyle = S2.l;
+        c.fill();
+        c.stroke();
+        if (has(S2, "crystal")) {
+          c.shadowColor = S2.a;
+          c.shadowBlur = 8;
+          P(c, [-11, -5, -14, -14, -7, -6], S2.a);
+          P(c, [11, -5, 15, -15, 7, -6], S2.a);
+          P(c, [-2, -16, 1, -24, 4, -16], S2.a);
+          c.shadowBlur = 0;
+        }
+        if (has(S2, "moss")) {
+          ell(c, -6, -17, 6, 2.4, "#6fae4a");
+          ell(c, 4, -17, 5, 2, "#8fcf5a");
+          ell(c, -10, -6, 3, 1.6, "#6fae4a");
+        }
+        c.shadowColor = S2.a;
+        c.shadowBlur = 9;
+        if (has(S2, "furnace")) {
+          c.fillStyle = "#2a1414";
+          c.fillRect(-6, 0, 12, 8);
+          c.fillStyle = S2.a;
+          c.fillRect(-5, 3 + Math.sin(t2 * 9), 10, 4 - Math.sin(t2 * 9));
+          for (const x of [-3, 0, 3]) line(c, x, 0, x, 8, OUT, 0.8);
+        } else if (has(S2, "boiler")) {
+          E(c, 0, 4, 5, 5, "#e8dcc0", 1.2);
+          line(c, 0, 4, 2.5 + Math.sin(t2 * 3), 1.5, OUT, 1);
+          line(c, 9, -6, 9, -14, "#7a7f8a", 2.5);
+          c.globalAlpha = 0.5;
+          circ(c, 9, -17 - t2 * 8 % 4, 2.5, "#ffffff");
+          c.globalAlpha = 1;
+        } else {
+          circ(c, 0, 4, 3.2, S2.a);
+          line(c, -4, 4, -8, 1, S2.a, 1);
+          line(c, 4, 4, 8, 7, S2.a, 1);
+        }
+        ell(c, -3, -11, 2, 1.4, S2.a);
+        ell(c, 3, -11, 2, 1.4, S2.a);
+        c.shadowBlur = 0;
+        break;
+      }
+      case "watcher": {
+        for (let i = 0; i < 3; i++) {
+          const a = t2 * 1.5 + i * 2.1;
+          E(c, Math.cos(a) * 17, Math.sin(a) * 6, 2.6, 2, S2.d, 1);
+        }
+        E(c, 0, 0, 13, 13, S2.b);
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          line(c, Math.cos(a) * 10, Math.sin(a) * 10, Math.cos(a) * 12.5, Math.sin(a) * 12.5, S2.d, 1.4);
+        }
+        E(c, 0, 0, 8.5, 8.5, "#f4f1ff", 1.2);
+        c.shadowColor = S2.a;
+        c.shadowBlur = 9;
+        circ(c, 1.5 + Math.sin(t2 * 2) * 1.5, 0, 4.4, S2.a);
+        c.shadowBlur = 0;
+        circ(c, 1.5 + Math.sin(t2 * 2) * 1.5, 0, 2, OUT);
+        circ(c, 0.5, -1.5, 1, "#fff");
+        break;
+      }
+      case "pixie": {
+        const q = has(S2, "queen");
+        c.globalAlpha = 0.7;
+        for (const sd of [-1, 1]) {
+          E(c, sd * 9, -6 + f * 0.2, 7, 4.5, S2.a, 1);
+          E(c, sd * 8, 2, 5, 3, S2.a, 1);
+        }
+        c.globalAlpha = 1;
+        P(c, [-6, 13, -4, 2, 4, 2, 6, 13], S2.b);
+        line(c, -6, 13, 6, 13, S2.d, 1.4);
+        E(c, 0, -5, 7.5, 7.5, S2.l);
+        shine(c, -3, -9, 2.4, 1.3);
+        if (has(S2, "cherub")) {
+          for (const [x, y] of [[-6, -10], [-2, -12], [3, -12], [6, -9]]) E(c, x, y, 2.8, 2.6, "#ffe07a", 1);
+          accessory(c, "halo", 0, -16, t2, { glow: "#ffe08a" }, 1);
+        } else {
+          c.save();
+          c.rotate(-0.5);
+          E(c, -2, -14, 5, 2.4, S2.b, 1);
+          c.restore();
+          c.save();
+          c.rotate(0.5);
+          E(c, 3, -14, 5, 2.4, S2.d, 1);
+          c.restore();
+        }
+        eyes2(c, 0.5, -4, 2.8, S2.e ?? OUT, 1.8);
+        smile(c, 0.5, -1.5, 1.6);
+        if (q) {
+          P(c, [-6, -12, -6, -19, -3, -15, 0, -20, 3, -15, 6, -19, 6, -12], "#ffd35a");
+          circ(c, 13, -10, 3, S2.a);
+          line(c, 13, -7, 12, 12, S2.d, 1.6);
+        }
+        break;
+      }
+      case "mushroom": {
+        const sh = has(S2, "shaman");
+        if (sh) {
+          line(c, 11, 12, 13, -12, "#7a5a3a", 2);
+          c.shadowColor = S2.a;
+          c.shadowBlur = 10;
+          E(c, 13, -14, 3.5, 3.5, S2.a, 1);
+          c.shadowBlur = 0;
+        }
+        E(c, 0, 6, 8, 8, S2.l);
+        shine(c, -3, 3, 2.4, 1.6);
+        c.beginPath();
+        c.moveTo(-15, -1);
+        c.quadraticCurveTo(-14, -17, 0, -17);
+        c.quadraticCurveTo(14, -17, 15, -1);
+        c.quadraticCurveTo(0, 3, -15, -1);
+        c.closePath();
+        c.fillStyle = S2.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+        for (const [x, y, r] of [[-8, -8, 2.4], [-1, -12, 2], [6, -7, 2.6], [10, -12, 1.5], [-11, -3, 1.4]]) circ(c, x, y, r, "#fff8e8");
+        eyes2(c, 1, 5, 3, S2.e ?? OUT, 1.8);
+        smile(c, 1, 8, 1.6);
+        if (sh) {
+          P(c, [-2, 10, 1, 15, 4, 10], "#e8e0d0", 0.8);
+        }
+        break;
+      }
+      case "hedgehog": {
+        for (let i = 0; i < 11; i++) {
+          const a = Math.PI + 0.15 + i * 0.27, x = Math.cos(a) * 12 - 2, y = Math.sin(a) * 10 + 4;
+          P(c, [x - 2.5, y + 2, x + Math.cos(a) * 7, y + Math.sin(a) * 7, x + 2.5, y + 2], i % 3 ? S2.d : S2.a, 1);
+        }
+        E(c, -1, 4, 12, 9, S2.b);
+        E(c, 8, 5, 6, 5, S2.l);
+        circ(c, 13.5, 4.5, 1.6, OUT);
+        eyes2(c, 8, 2, 0, OUT, 1.7);
+        E(c, -6, 13, 2.4, 1.6, S2.d, 1);
+        E(c, 4, 13, 2.4, 1.6, S2.d, 1);
+        break;
+      }
+      case "centaur": {
+        for (const x of [-10, -5, 2, 6]) line(c, x, 9, x + Math.sin(t2 * 10 + x) * 1.5, 16, S2.d, 2.2);
+        c.beginPath();
+        c.moveTo(-13, 3);
+        c.quadraticCurveTo(-18, 6 + bob, -17, 12);
+        c.strokeStyle = S2.d;
+        c.lineWidth = 2;
+        c.stroke();
+        E(c, -3, 5, 11, 6, S2.b);
+        shine(c, -7, 2, 3, 1.3);
+        E(c, 6, -4, 5, 6.5, S2.l);
+        E(c, 7, -12, 5.5, 5.5, S2.l);
+        eyes2(c, 8, -12, 2.2, OUT, 1.5);
+        line(c, 4, -16, 1, -23, S2.a, 1.6);
+        line(c, 2.5, -19.5, -1, -20, S2.a, 1.4);
+        line(c, 9, -16, 12, -23, S2.a, 1.6);
+        line(c, 10.5, -19.5, 14, -20, S2.a, 1.4);
+        line(c, 10, -4, 15, -1, S2.l, 2);
+        break;
+      }
+      case "boar": {
+        for (const x of [-8, -3, 4, 8]) line(c, x, 9, x, 14, S2.d, 2.4);
+        E(c, -1, 3, 13, 9, S2.b);
+        c.beginPath();
+        c.ellipse(-3, -3, 9, 4, 0, Math.PI, 0);
+        c.fillStyle = S2.a;
+        c.fill();
+        E(c, 11, 2, 6, 6, S2.b);
+        E(c, 16, 4, 3.2, 2.6, S2.l, 1.2);
+        circ(c, 15.5, 4, 0.7, OUT);
+        circ(c, 17, 4, 0.7, OUT);
+        P(c, [13, 7, 17, 4, 15, 9], "#fff8e8", 0.8);
+        P(c, [8, -3, 9, -9, 12, -3], S2.d);
+        eyes2(c, 11.5, 0, 0, OUT, 1.6);
+        break;
+      }
+      case "ent": {
+        line(c, -9, -4, -17, -10 + bob, S2.d, 3);
+        line(c, -14, -8 + bob, -16, -14, S2.d, 2);
+        line(c, 9, -4, 17, -9 - bob, S2.d, 3);
+        line(c, 14, -7, 17, -13, S2.d, 2);
+        c.beginPath();
+        c.roundRect(-9, -10, 18, 24, 6);
+        c.fillStyle = S2.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+        for (const x of [-5, 0, 5]) line(c, x, -6, x + 1, 12, S2.d, 1);
+        for (const [x, y, r] of [[-7, -14, 6], [0, -18, 7], [7, -14, 6], [-12, -11, 4], [12, -11, 4]]) E(c, x, y, r, r * 0.85, S2.a, 1.2);
+        E(c, 2, -2, 6, 5, S2.d, 1);
+        glowEyes2(c, 2, -3, 2.6, S2.e ?? "#ffe07a", 1.4);
+        E(c, 2, 3, 2, 1.4, "#2a1a10", 0.8);
+        break;
+      }
+      case "jelly": {
+        for (let i = 0; i < 5; i++) {
+          const x = -8 + i * 4;
+          c.beginPath();
+          c.moveTo(x, 2);
+          c.quadraticCurveTo(x + Math.sin(t2 * 6 + i) * 4, 9, x, 16);
+          c.strokeStyle = S2.a;
+          c.lineWidth = 2;
+          c.stroke();
+        }
+        c.globalAlpha = 0.9;
+        c.beginPath();
+        c.moveTo(-13, 3);
+        c.quadraticCurveTo(-13, -15, 0, -15);
+        c.quadraticCurveTo(13, -15, 13, 3);
+        c.quadraticCurveTo(0, 6, -13, 3);
+        c.closePath();
+        c.fillStyle = S2.b;
+        c.fill();
+        c.strokeStyle = S2.d;
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.globalAlpha = 1;
+        shine(c, -5, -9, 4, 2);
+        E(c, 2, -3, 7, 5, S2.l, 0.5);
+        eyes2(c, 2, -4, 3.5, OUT, 1.9);
+        smile(c, 2, -1, 1.6);
+        ell(c, -5, -1, 1.8, 1, "#ff9ab8");
+        ell(c, 9, -1, 1.8, 1, "#ff9ab8");
+        break;
+      }
+      case "crab": {
+        for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) line(c, sd * (5 + i * 3), 8, sd * (10 + i * 3), 14, S2.d, 1.6);
+        const cl = Math.sin(t2 * 6) * 2;
+        line(c, -9, 0, -14, -6, S2.b, 2.5);
+        line(c, 9, 0, 14, -6, S2.b, 2.5);
+        E(c, -15, -9 - cl, 5, 4.5, S2.b);
+        P(c, [-15, -9 - cl, -21, -12 - cl, -19, -6 - cl], S2.l, 1);
+        E(c, 15, -9 + cl, 5, 4.5, S2.b);
+        P(c, [15, -9 + cl, 21, -12 + cl, 19, -6 + cl], S2.l, 1);
+        E(c, 0, 4, 12, 8, S2.b);
+        shine(c, -4, 0, 4, 2);
+        E(c, 0, 7, 7, 3, S2.l, 0.8);
+        line(c, -3, -3, -4, -9, OUT, 1.4);
+        line(c, 4, -3, 5, -9, OUT, 1.4);
+        E(c, -4, -10, 2.6, 2.6, "#fff", 1.2);
+        E(c, 5, -10, 2.6, 2.6, "#fff", 1.2);
+        circ(c, -3.4, -10, 1.2, OUT);
+        circ(c, 5.6, -10, 1.2, OUT);
+        smile(c, 0, 4, 2);
+        break;
+      }
+      case "seahorse": {
+        c.beginPath();
+        c.moveTo(-2, 6);
+        c.quadraticCurveTo(-4, 16, 3, 15);
+        c.quadraticCurveTo(7, 13, 3, 10);
+        c.strokeStyle = S2.b;
+        c.lineWidth = 5;
+        c.stroke();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1;
+        c.stroke();
+        E(c, 0, 1, 6.5, 8.5, S2.b);
+        for (const y of [-2, 1, 4, 7]) line(c, 3, y, 6, y, S2.l, 1.4);
+        for (const y of [-6, -1, 4]) P(c, [-5, y, -11, y + 2 + Math.sin(t2 * 8 + y), -5, y + 4], S2.a, 0.9);
+        E(c, 3, -10, 6.5, 5.5, S2.b);
+        c.beginPath();
+        c.roundRect(7, -11, 8, 3.6, 1.8);
+        c.fillStyle = S2.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+        P(c, [-2, -14, 1, -19, 3, -14, 6, -18, 6, -13], S2.a, 1);
+        eyes2(c, 4, -11, 0, OUT, 1.8);
+        circ(c, 4.5, -11.8, 0.6, "#fff");
+        break;
+      }
+      case "warrior": {
+        const wp = (S2.v ?? "").match(/weapon:(\w+)/)?.[1] ?? "sword", hm = (S2.v ?? "").match(/helm:(\w+)/)?.[1] ?? "visor";
+        if (wp === "trident" || wp === "spear") {
+          line(c, 12, 14, 13, -20, "#8a6a48", 2);
+          if (wp === "trident") {
+            line(c, 9, -20, 17, -20, S2.a, 1.6);
+            for (const x of [9, 13, 17]) P(c, [x - 1.5, -20, x, -25, x + 1.5, -20], S2.a, 0.8);
+          } else P(c, [11, -20, 13, -27, 15, -20], "#d8dce8", 1);
+        } else if (wp === "axe") {
+          line(c, 12, 14, 13, -14, "#8a6a48", 2.2);
+          P(c, [13, -16, 20, -19, 21, -9, 13, -10], "#d8dce8", 1.2);
+        } else {
+          line(c, 11, 10, 16, -14, "#d8dce8", 2.6);
+          line(c, 9, 7, 14, 9, S2.a, 2.4);
+        }
+        line(c, -4, 11, -5, 16, S2.d, 3);
+        line(c, 4, 11, 5, 16, S2.d, 3);
+        E(c, 0, 5, 9, 8, S2.b);
+        line(c, -7, 5, 7, 5, S2.d, 1.2);
+        shine(c, -4, 1, 2.6, 1.4);
+        if (hm === "jackal") {
+          P(c, [-6, -12, -8, -24, -1, -15], S2.l);
+          P(c, [5, -12, 6, -24, 9, -14], S2.l);
+          E(c, 0, -7, 8, 8, S2.l);
+          E(c, 7, -5, 5, 3.4, S2.l, 1.2);
+          glowEyes2(c, 2, -9, 2.6, S2.a, 1.6);
+          c.beginPath();
+          c.ellipse(0, 0, 9, 3, 0, 0, Math.PI);
+          c.fillStyle = S2.b;
+          c.fill();
+          for (const x of [-6, -2, 2, 6]) circ(c, x, 1.6, 1, S2.a);
+        } else if (hm === "triton") {
+          E(c, 0, -7, 8, 8, S2.l);
+          eyes2(c, 1, -6, 2.8, OUT, 1.6);
+          smile(c, 1, -3, 1.6);
+          c.beginPath();
+          c.arc(0, -8, 8.5, Math.PI, 0);
+          c.fillStyle = S2.b;
+          c.fill();
+          c.strokeStyle = OUT;
+          c.lineWidth = 1.4;
+          c.stroke();
+          P(c, [-3, -16, 0, -24, 4, -16], S2.a, 1);
+          P(c, [-9, -9, -13, -14, -8, -12], S2.a, 0.9);
+          P(c, [9, -9, 13, -14, 8, -12], S2.a, 0.9);
+        } else {
+          c.beginPath();
+          c.arc(0, -6, 9, Math.PI, 0);
+          c.lineTo(9, 1);
+          c.lineTo(-9, 1);
+          c.closePath();
+          c.fillStyle = S2.b;
+          c.fill();
+          c.strokeStyle = OUT;
+          c.lineWidth = 1.5;
+          c.stroke();
+          shine(c, -4, -11, 3, 1.5);
+          c.fillStyle = "#1a1424";
+          c.fillRect(-6, -6, 14, 3);
+          glowEyes2(c, 2, -4.6, 2.8, hm === "horns" ? "#ff4a4a" : S2.a === "#e8463c" ? "#7fe8ff" : S2.a, 1.1);
+          if (hm === "plume") {
+            c.beginPath();
+            c.moveTo(0, -15);
+            c.quadraticCurveTo(-10, -22, -14, -12);
+            c.quadraticCurveTo(-8, -17, 0, -13);
+            c.fillStyle = S2.a;
+            c.fill();
+            c.strokeStyle = OUT;
+            c.lineWidth = 1;
+            c.stroke();
+          }
+          if (hm === "horns") {
+            P(c, [-7, -10, -14, -18, -5, -13], S2.l);
+            P(c, [7, -10, 14, -18, 5, -13], S2.l);
+          }
+        }
+        E(c, -8, 6, 4.5, 5, S2.a, 1.3);
+        circ(c, -8, 6, 1.6, S2.l);
+        break;
+      }
+      case "walrus": {
+        E(c, 0, 5, 13, 10, S2.b);
+        E(c, 1, 8, 8, 5, S2.l, 1);
+        E(c, -12, 12, 4, 2.4, S2.d, 1);
+        E(c, 12, 12, 4, 2.4, S2.d, 1);
+        E(c, 3, -5, 9, 8, S2.b);
+        E(c, 1, -2, 3.6, 3, S2.l, 1);
+        E(c, 6, -2, 3.6, 3, S2.l, 1);
+        P(c, [0, 0, 1, 7, 2.5, 0], "#fff8e8", 0.9);
+        P(c, [5, 0, 6.5, 7, 7.5, 0], "#fff8e8", 0.9);
+        circ(c, 3.5, -4.5, 1.4, OUT);
+        eyes2(c, 3, -8, 3, OUT, 1.6);
+        break;
+      }
+      case "turtle": {
+        E(c, -9, 11, 3, 2.4, S2.l, 1.2);
+        E(c, 7, 11, 3, 2.4, S2.l, 1.2);
+        E(c, 13, 1, 5.5, 4.6, S2.l);
+        eyes2(c, 14, 0, 0, OUT, 1.6);
+        smile(c, 15, 2, 1.4);
+        c.beginPath();
+        c.moveTo(-14, 9);
+        c.quadraticCurveTo(-14, -12, 0, -12);
+        c.quadraticCurveTo(13, -12, 13, 9);
+        c.closePath();
+        c.fillStyle = S2.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+        for (const [x, y] of [[-6, -3], [4, -3], [-1, -8], [-1, 3]]) {
+          c.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = i * Math.PI / 3;
+            c.lineTo(x + Math.cos(a) * 3.5, y + Math.sin(a) * 3.5);
+          }
+          c.closePath();
+          c.fillStyle = S2.a;
+          c.fill();
+          c.strokeStyle = S2.d;
+          c.lineWidth = 1;
+          c.stroke();
+        }
+        line(c, -14, 9, 13, 9, S2.d, 1.6);
+        shine(c, -6, -9, 3, 1.4);
+        break;
+      }
+      case "octopus": {
+        const big = has(S2, "overlord");
+        for (let i = 0; i < 6; i++) {
+          const x = -10 + i * 4;
+          c.beginPath();
+          c.moveTo(x, 4);
+          c.quadraticCurveTo(x + Math.sin(t2 * 5 + i) * 6, 10, x + Math.sin(t2 * 5 + i + 1) * 4 + (i - 2.5) * 2, 17);
+          c.strokeStyle = S2.d;
+          c.lineWidth = 4;
+          c.stroke();
+          c.strokeStyle = S2.b;
+          c.lineWidth = 2.6;
+          c.stroke();
+        }
+        E(c, 0, -4, 12, 11, S2.b);
+        shine(c, -5, -10, 4, 2);
+        for (const [x, y] of [[-7, -5], [6, -10], [8, -2]]) circ(c, x, y, 1.4, S2.l);
+        if (big) {
+          c.beginPath();
+          c.moveTo(-13, -4);
+          c.quadraticCurveTo(-14, -20, 0, -20);
+          c.quadraticCurveTo(14, -20, 13, -4);
+          c.quadraticCurveTo(0, -12, -13, -4);
+          c.fillStyle = S2.d;
+          c.fill();
+          c.strokeStyle = OUT;
+          c.lineWidth = 1.2;
+          c.stroke();
+          for (const [x, y] of [[-6, -6], [0, -4], [6, -6], [-3, -1], [3, -1]]) glowEyes2(c, x, y, 0, S2.a, 1.3);
+        } else {
+          E(c, -3.5, -4, 3, 3.4, "#fff", 1);
+          E(c, 4.5, -4, 3, 3.4, "#fff", 1);
+          circ(c, -3, -3.5, 1.6, OUT);
+          circ(c, 5, -3.5, 1.6, OUT);
+          smile(c, 1, 1, 1.8);
+        }
+        break;
+      }
+      case "beetle": {
+        for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) line(c, -4 + i * 5, 8, -6 + i * 6, 14, S2.d, 1.6);
+        E(c, 11, 3, 5, 4.5, S2.d);
+        c.beginPath();
+        c.moveTo(14, 1);
+        c.quadraticCurveTo(20, -2, 18, -9);
+        c.strokeStyle = S2.a;
+        c.lineWidth = 2.4;
+        c.stroke();
+        eyes2(c, 13, 2, 0, "#fff", 1.2);
+        E(c, -1, 3, 12, 9.5, S2.b);
+        line(c, -1, -6, -1, 12, S2.d, 1.4);
+        shine(c, -6, -2, 3.5, 2);
+        shine(c, 4, -2, 3, 1.6);
+        for (const [x, y] of [[-6, 5], [4, 6]]) circ(c, x, y, 1.6, S2.a);
+        break;
+      }
+      case "serpent": {
+        const w = Math.sin(t2 * 6) * 2, dr = has(S2, "dragon"), sk = has(S2, "shark");
+        c.beginPath();
+        c.moveTo(-16, 10);
+        c.quadraticCurveTo(-12, 2 + w, -4, 8);
+        c.quadraticCurveTo(4, 14 - w, 6, 2);
+        c.quadraticCurveTo(7, -4, 5, -7);
+        c.strokeStyle = OUT;
+        c.lineWidth = 9;
+        c.stroke();
+        c.strokeStyle = S2.b;
+        c.lineWidth = 7;
+        c.stroke();
+        c.strokeStyle = S2.l;
+        c.lineWidth = 2.5;
+        c.stroke();
+        if (sk) P(c, [-6, 4, -2, -6, 1, 6], S2.b);
+        else for (const [x, y] of [[-12, 4], [-6, 5], [2, 8]]) P(c, [x - 2, y, x, y - 4, x + 2, y], S2.a, 0.8);
+        if (dr) {
+          line(c, -8, 9, -9, 14, S2.d, 2);
+          line(c, 0, 12, 0, 16, S2.d, 2);
+        }
+        E(c, 6, -9, 7, 5.5, S2.b);
+        E(c, 12, -7, 4, 3, S2.b, 1.2);
+        if (dr) {
+          line(c, 3, -13, 0, -19, "#e8b23a", 1.6);
+          line(c, 7, -14, 7, -20, "#e8b23a", 1.6);
+          c.beginPath();
+          c.moveTo(14, -6);
+          c.quadraticCurveTo(18, -4, 17, 0);
+          c.strokeStyle = S2.a;
+          c.lineWidth = 1;
+          c.stroke();
+        } else if (!sk) P(c, [0, -12, -4, -17, 3, -14], S2.a, 1);
+        if (sk) {
+          P(c, [9, -5, 10, -3, 11, -5], "#fff", 0.6);
+          P(c, [12, -5, 13, -3, 14, -5], "#fff", 0.6);
+          glowEyes2(c, 6, -10, 0, S2.a, 1.8);
+        } else eyes2(c, 6.5, -10, 0, OUT, 1.8);
+        break;
+      }
+      case "fox": {
+        c.beginPath();
+        c.ellipse(-11, 3 + bob, 7, 4, -0.5, 0, TAU3);
+        c.fillStyle = S2.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.3;
+        c.stroke();
+        ell(c, -16, 6 + bob, 2.6, 2, S2.l);
+        line(c, -3, 9, -4, 14, S2.d, 2.2);
+        line(c, 4, 9, 5, 14, S2.d, 2.2);
+        E(c, 0, 6, 8, 6, S2.b);
+        P(c, [-4, -8, -9, -23, 1, -11], S2.b);
+        P(c, [-4, -10, -7, -19, -1, -11], S2.a, 0.6);
+        P(c, [6, -9, 11, -24, 11, -9], S2.b);
+        P(c, [7, -10, 10, -20, 10, -10], S2.a, 0.6);
+        E(c, 3, -4, 8, 6.5, S2.b);
+        E(c, 5, -2, 5, 3.6, S2.l, 0.8);
+        eyes2(c, 3, -5, 3, OUT, 1.8);
+        circ(c, 9, -2, 1, OUT);
+        break;
+      }
+      case "lion": {
+        const nm = has(S2, "nemes"), jd = has(S2, "jade"), ql = has(S2, "qilin");
+        c.beginPath();
+        c.moveTo(-10, 5);
+        c.quadraticCurveTo(-18, 2, -16, -6);
+        c.strokeStyle = S2.b;
+        c.lineWidth = 2;
+        c.stroke();
+        circ(c, -16, -6, 2.4, ql ? S2.a : S2.d);
+        line(c, -6, 10, -6, 15, S2.d, 2.6);
+        line(c, 2, 10, 2, 15, S2.d, 2.6);
+        E(c, -2, 6, 10, 7, S2.b);
+        if (nm) {
+          P(c, [-6, -12, 14, -12, 16, 4, 10, 6, 10, -2, -2, -2, -2, 6, -8, 4], S2.a);
+          for (const y of [-8, -4, 0]) line(c, -6, y, 14, y, "#ffd35a", 1);
+        } else {
+          for (let i = 0; i < 10; i++) {
+            const a = i * Math.PI / 5;
+            E(c, 5 + Math.cos(a) * 8, -4 + Math.sin(a) * 8, 4, 4, ql ? S2.a : jd ? S2.d : S2.a, 1);
+          }
+        }
+        if (ql) {
+          line(c, 2, -12, -2, -20, "#ffe08a", 1.6);
+          line(c, 8, -12, 11, -20, "#ffe08a", 1.6);
+        }
+        E(c, 5, -4, 7, 6.5, S2.b);
+        E(c, 7, -1, 4, 2.6, S2.l, 0.8);
+        eyes2(c, 5, -6, 2.8, jd ? "#e8463c" : OUT, 1.7);
+        circ(c, 7, -2.4, 1, OUT);
+        break;
+      }
+      case "mummy": {
+        line(c, -4, 10, -5, 16, S2.d, 3);
+        line(c, 4, 10, 5, 16, S2.d, 3);
+        line(c, -8, 0, -15, 2 + bob, S2.b, 3.4);
+        line(c, 8, 0, 15, 2 - bob, S2.b, 3.4);
+        c.beginPath();
+        c.roundRect(-8, -4, 16, 16, 5);
+        c.fillStyle = S2.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+        for (const y of [0, 4, 8]) line(c, -7, y, 7, y + 2, S2.d, 1);
+        E(c, 0, -9, 8, 8, S2.b);
+        line(c, -7, -12, 7, -10, S2.d, 1);
+        line(c, -7, -6, 7, -8, S2.d, 1);
+        c.fillStyle = "#2a1f33";
+        c.fillRect(-5, -10, 10, 3);
+        glowEyes2(c, 2, -8.6, 2.4, S2.a, 1.2);
+        c.save();
+        c.globalAlpha = 0.8;
+        line(c, 7, -6, 12, 0 + bob, S2.l, 1.4);
+        c.restore();
+        break;
+      }
+      case "wolf": {
+        const cos = has(S2, "cosmic");
+        c.beginPath();
+        c.moveTo(-12, 2);
+        c.quadraticCurveTo(-19, -4 + bob, -17, -9);
+        c.strokeStyle = S2.b;
+        c.lineWidth = 4;
+        c.stroke();
+        for (const x of [-8, -3, 4, 8]) line(c, x, 8, x + Math.sin(t2 * 12 + x) * 1.6, 14, S2.d, 2.4);
+        E(c, -1, 3, 12, 7, S2.b);
+        for (const x of [-7, -3, 1]) P(c, [x - 2, -3, x, -8, x + 2, -3], S2.d, 0.8);
+        E(c, 9, -4, 7, 6, S2.b);
+        c.beginPath();
+        c.roundRect(12, -4, 7, 4.5, 2);
+        c.fillStyle = S2.l;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+        circ(c, 18.5, -3, 1, OUT);
+        P(c, [4, -8, 5, -16, 9, -9], S2.b);
+        P(c, [9, -9, 12, -16, 13, -8], S2.b);
+        glowEyes2(c, 10, -6, 0, S2.a, 1.6);
+        if (cos) for (let i = 0; i < 5; i++) star(c, -9 + i * 4, 1 + i % 2 * 3, 1.2, "#ffffff");
+        break;
+      }
+      case "fiend": {
+        const big = has(S2, "tyrant");
+        wing(c, -1, S2.d, f * 0.6, big ? 1.1 : 1);
+        wing(c, 1, S2.d, f * 0.6, big ? 1.1 : 1);
+        c.beginPath();
+        c.moveTo(-8, 10);
+        c.quadraticCurveTo(-18, 14, -17, 4);
+        c.strokeStyle = S2.d;
+        c.lineWidth = 2;
+        c.stroke();
+        P(c, [-17, 4, -20, 0, -14, 1], S2.a, 0.8);
+        E(c, 0, 3, 11, 11, S2.b);
+        E(c, 1, 7, 6, 5, S2.l, 1);
+        c.shadowColor = S2.a;
+        c.shadowBlur = 8;
+        line(c, -6, -2, -3, 3, S2.a, 1.2);
+        line(c, 5, 6, 8, 2, S2.a, 1.2);
+        c.shadowBlur = 0;
+        P(c, [-6, -6, -11, -17, -2, -9], "#2a1f33");
+        P(c, [6, -6, 11, -17, 2, -9], "#2a1f33");
+        glowEyes2(c, 2, -3, 3.8, S2.e ?? "#ffe07a", 2);
+        P(c, [-1, 2, 1, 5, 3, 2], "#fff", 0.7);
+        P(c, [4, 2, 6, 5, 8, 2], "#fff", 0.7);
+        if (big) P(c, [-6, -10, -5, -16, -2, -12, 1, -18, 4, -12, 7, -16, 8, -10], S2.a, 1);
+        break;
+      }
+      case "cloud": {
+        for (const [x, y, r] of [[-9, 3, 7], [9, 3, 7], [-4, -4, 8], [5, -5, 8], [0, 5, 8]]) E(c, x, y + bob * 0.5, r, r * 0.9, S2.b, 1.3);
+        for (const [x, y, r] of [[-9, 3, 6], [9, 3, 6], [-4, -4, 7], [5, -5, 7], [0, 5, 7]]) ell(c, x, y + bob * 0.5, r, r * 0.85, S2.b);
+        shine(c, -4, -7, 4, 2);
+        eyes2(c, 1, 0, 3.4, OUT, 1.8);
+        smile(c, 1, 3, 1.8);
+        ell(c, -5, 3, 1.8, 1, "#ffb8c8");
+        ell(c, 7, 3, 1.8, 1, "#ffb8c8");
+        for (let i = 0; i < 3; i++) star(c, -14 + i * 14, -12 + Math.sin(t2 * 3 + i) * 2, 1.4, S2.a);
+        break;
+      }
+      case "bird": {
+        featherWing(c, -1, S2.l, f);
+        P(c, [-10, 6, -18, 9, -17, 3], S2.l, 1);
+        E(c, 0, 2, 10, 9, S2.b);
+        shine(c, -3, -3, 3, 1.6);
+        featherWing(c, 1, S2.l, -f);
+        P(c, [8, -1, 15, 1, 8, 4], S2.a, 1);
+        for (const a of [-0.4, 0, 0.4]) {
+          c.save();
+          c.rotate(a);
+          E(c, 0, -12, 1.6, 4, S2.a, 0.8);
+          c.restore();
+        }
+        eyes2(c, 5, -2, 0, OUT, 1.8);
+        line(c, -2, 10, -3, 14, S2.a, 1.6);
+        line(c, 3, 10, 3, 14, S2.a, 1.6);
+        break;
+      }
+      case "monk": {
+        E(c, 0, 7, 11, 8, S2.b);
+        c.beginPath();
+        c.moveTo(-9, 2);
+        c.lineTo(9, 12);
+        c.strokeStyle = S2.d;
+        c.lineWidth = 2.4;
+        c.stroke();
+        E(c, 0, -6, 7.5, 7.5, S2.l);
+        shine(c, -3, -10, 2.4, 1.3);
+        for (const x of [-2, 0, 2]) circ(c, x, -11.5, 0.7, S2.d);
+        c.beginPath();
+        c.arc(-2.5, -6, 1.6, 0.2, Math.PI - 0.2);
+        c.moveTo(4.1, -6);
+        c.arc(2.5, -6, 1.6, 0.2, Math.PI - 0.2);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+        P(c, [-2, 1, 0, -4, 2, 1], S2.l, 1);
+        for (let i = 0; i < 7; i++) circ(c, -6 + i * 2, 1.2 + Math.abs(i - 3) * 0.3, 1, "#8a4a2a");
+        c.shadowColor = S2.a;
+        c.shadowBlur = 10;
+        c.globalAlpha = 0.6;
+        c.beginPath();
+        c.arc(0, -6, 10, 0, TAU3);
+        c.strokeStyle = S2.a;
+        c.lineWidth = 1.2;
+        c.stroke();
+        c.globalAlpha = 1;
+        c.shadowBlur = 0;
+        break;
+      }
+      case "comet": {
+        for (let i = 0; i < 4; i++) {
+          c.globalAlpha = 0.55 - i * 0.1;
+          c.beginPath();
+          c.moveTo(-4, -6 + i * 4);
+          c.quadraticCurveTo(-16, -8 + i * 4 + Math.sin(t2 * 8 + i) * 2, -26, -10 + i * 6);
+          c.strokeStyle = i % 2 ? S2.l : S2.a;
+          c.lineWidth = 4 - i * 0.6;
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+        c.shadowColor = S2.a;
+        c.shadowBlur = 14;
+        E(c, 2, 0, 9, 9, S2.b);
+        c.shadowBlur = 0;
+        E(c, 2, 0, 5.5, 5.5, S2.l, 0.4);
+        eyes2(c, 3, -1, 3, OUT, 1.6);
+        smile(c, 3, 2, 1.4);
+        break;
+      }
+      case "vortex": {
+        c.save();
+        c.rotate(t2 * 1.5);
+        for (let i = 0; i < 3; i++) {
+          c.rotate(TAU3 / 3);
+          c.beginPath();
+          for (let a = 0; a < 4; a += 0.2) c.lineTo(Math.cos(a) * (4 + a * 3.4), Math.sin(a) * (4 + a * 3.4));
+          c.strokeStyle = i % 2 ? S2.b : S2.a;
+          c.lineWidth = 3.5;
+          c.stroke();
+        }
+        c.restore();
+        E(c, 0, 0, 8, 8, S2.d);
+        E(c, 0, 0, 5.5, 5.5, "#ffffff", 1);
+        c.shadowColor = S2.a;
+        c.shadowBlur = 8;
+        circ(c, 1, 0, 3, S2.a);
+        c.shadowBlur = 0;
+        circ(c, 1, 0, 1.4, OUT);
+        break;
+      }
+      case "caster": {
+        for (let i = 0; i < 5; i++) {
+          const a = i * 1.256 + t2;
+          circ(c, Math.cos(a) * 19, -2 + Math.sin(a) * 7, 1.6, S2.a);
+        }
+        line(c, 16, -4, 15, 14, "#7a5a3a", 2);
+        c.shadowColor = S2.a;
+        c.shadowBlur = 10;
+        E(c, 16, -8 + Math.sin(t2 * 4) * 2, 4, 4, S2.a, 1);
+        c.shadowBlur = 0;
+        P(c, [-13, 15, -9, -4, 9, -4, 13, 15], S2.d);
+        P(c, [-9, -4, 0, 5, 9, -4], S2.b);
+        line(c, -12, 10, 12, 10, S2.a, 1.6);
+        if (has(S2, "skull")) {
+          E(c, 0, -10, 8, 8, S2.l);
+          glowEyes2(c, 1, -10, 3, S2.a, 2);
+          for (const x of [-2, 1, 4]) line(c, x, -5, x, -3, OUT, 1);
+          c.beginPath();
+          c.moveTo(-10, -4);
+          c.quadraticCurveTo(-11, -22, 0, -21);
+          c.quadraticCurveTo(11, -22, 10, -4);
+          c.quadraticCurveTo(0, -16, -10, -4);
+          c.fillStyle = S2.d;
+          c.fill();
+          c.strokeStyle = OUT;
+          c.lineWidth = 1.2;
+          c.stroke();
+        } else {
+          E(c, 0, -10, 8, 8, S2.l);
+          eyes2(c, 1, -10, 3, has(S2, "crystal") ? S2.a : OUT, 1.7);
+          if (has(S2, "nemes")) {
+            P(c, [-10, -10, -8, -20, 8, -20, 10, -10, 9, 0, 6, -10, -6, -10, -9, 0], S2.b);
+            for (const y of [-17, -14]) line(c, -8, y, 8, y, S2.d, 1.4);
+            P(c, [-2, -21, 0, -25, 2, -21], S2.a, 0.8);
+          }
+          if (has(S2, "crown")) {
+            P(c, [-8, -16, -8, -24, -4, -19, 0, -26, 4, -19, 8, -24, 8, -16], S2.a);
+            line(c, -6, -4, 6, -4, S2.l, 1);
+            E(c, 1, -3, 4, 3, "#f4f4f4", 0.8);
+          }
+          if (has(S2, "crystal")) {
+            c.shadowColor = S2.a;
+            c.shadowBlur = 10;
+            P(c, [-8, -14, -6, -24, -3, -15], S2.a);
+            P(c, [-2, -16, 1, -28, 4, -16], S2.a);
+            P(c, [4, -15, 7, -24, 9, -14], S2.a);
+            c.shadowBlur = 0;
+          }
+        }
+        break;
+      }
+    }
+    if (S2.acc) accessory(c, S2.acc, 0, S2.shape === "golem" ? -17 : -15, t2, { glow: S2.a, metal: S2.a, alt: S2.d, main: S2.b, eye: S2.a }, 0.7);
+  }
+
+  // src/fx.ts
+  var TAU4 = Math.PI * 2;
+  var ease = (k) => 1 - (1 - k) ** 3;
+  function ring(c, x, y, r, col, w) {
+    c.beginPath();
+    c.arc(x, y, Math.max(0.1, r), 0, TAU4);
+    c.strokeStyle = col;
+    c.lineWidth = w;
+    c.stroke();
+  }
+  function disc(c, x, y, r, col) {
+    c.beginPath();
+    c.arc(x, y, Math.max(0.1, r), 0, TAU4);
+    c.fillStyle = col;
+    c.fill();
+  }
+  function zigzag(c, x1, y1, x2, y2, seg, jit, seed) {
+    c.beginPath();
+    c.moveTo(x1, y1);
+    for (let i = 1; i < seg; i++) {
+      const k = i / seg, j = Math.sin(seed * 12.9 + i * 78.2) * jit;
+      c.lineTo(x1 + (x2 - x1) * k + j, y1 + (y2 - y1) * k);
+    }
+    c.lineTo(x2, y2);
+  }
+  function drawSkill(c, f, t2) {
+    if (f.t < 0) return;
+    const k = f.t / f.life, r = f.r ?? 50, col = f.color ?? "#fff";
+    c.save();
+    c.shadowColor = col;
+    c.shadowBlur = 12;
+    switch (f.sub) {
+      case "ring":
+        c.globalAlpha = 1 - k;
+        ring(c, f.x, f.y, r * ease(k), col, 4);
+        break;
+      case "whirl": {
+        c.globalAlpha = 1 - k * 0.8;
+        const a0 = k * 14;
+        for (let i = 0; i < 3; i++) {
+          c.beginPath();
+          c.arc(f.x, f.y, r * (0.45 + 0.55 * ease(k)), a0 + i * 2.09, a0 + i * 2.09 + 1.3);
+          c.strokeStyle = "#eef4ff";
+          c.lineWidth = 6 * (1 - k) + 1.5;
+          c.lineCap = "round";
+          c.stroke();
+        }
+        c.globalAlpha = (1 - k) * 0.25;
+        disc(c, f.x, f.y, r * ease(k), "#ffffff");
+        break;
+      }
+      case "eclipse": {
+        c.globalAlpha = (1 - k) * 0.7;
+        disc(c, f.x, f.y, 28 * ease(Math.min(1, k * 2)), "#140c22");
+        c.globalAlpha = 1 - k * 0.6;
+        for (let i = 0; i < 6; i++) {
+          if (k < i / 9) break;
+          const a = i * 1.05 + 0.4, L = 30;
+          c.beginPath();
+          c.moveTo(f.x - Math.cos(a) * L, f.y - Math.sin(a) * L);
+          c.lineTo(f.x + Math.cos(a) * L, f.y + Math.sin(a) * L);
+          c.strokeStyle = "#ff4d6a";
+          c.lineWidth = 3;
+          c.stroke();
+        }
+        break;
+      }
+      case "blizzard": {
+        c.globalAlpha = (1 - k) * 0.35;
+        disc(c, f.x, f.y, r * ease(Math.min(1, k * 3)), "#bff6ff");
+        c.globalAlpha = 1 - k;
+        ring(c, f.x, f.y, r * ease(Math.min(1, k * 3)), "#e6fbff", 2);
+        for (let i = 0; i < 14; i++) {
+          const a = i * 0.45 + k * 5, rr3 = r * (0.2 + i * 37 % 80 / 100);
+          const x = f.x + Math.cos(a) * rr3, y = f.y + Math.sin(a) * rr3 * 0.8;
+          c.strokeStyle = "#ffffff";
+          c.lineWidth = 1.4;
+          for (let j = 0; j < 3; j++) {
+            const b = j * Math.PI / 3;
+            c.beginPath();
+            c.moveTo(x - Math.cos(b) * 3, y - Math.sin(b) * 3);
+            c.lineTo(x + Math.cos(b) * 3, y + Math.sin(b) * 3);
+            c.stroke();
+          }
+        }
+        break;
+      }
+      case "quake": {
+        c.shadowBlur = 0;
+        c.globalAlpha = 1 - k;
+        for (let i = 0; i < 7; i++) {
+          const a = i * 0.9 + 0.3;
+          const L = r * ease(Math.min(1, k * 2.5));
+          zigzag(c, f.x, f.y, f.x + Math.cos(a) * L, f.y + Math.sin(a) * L * 0.7, 4, 4, i);
+          c.strokeStyle = "#5a4026";
+          c.lineWidth = 2.5;
+          c.stroke();
+        }
+        c.globalAlpha = (1 - k) * 0.5;
+        ring(c, f.x, f.y, r * ease(k), "#c9a774", 10);
+        break;
+      }
+      case "harvest": {
+        c.globalAlpha = (1 - k) * 0.55;
+        c.translate(f.x, f.y);
+        c.rotate(-2 + ease(k) * 4.4);
+        c.beginPath();
+        c.arc(0, 0, r, -1.1, 1.1);
+        c.arc(-r * 0.2, 0, r * 0.9, 0.95, -0.95, true);
+        c.closePath();
+        c.fillStyle = "#d9c6ff";
+        c.fill();
+        c.globalAlpha = 1 - k;
+        c.strokeStyle = "#ffffff";
+        c.lineWidth = 2;
+        c.stroke();
+        break;
+      }
+      case "breath": {
+        const sx = f.sx, sy = f.sy;
+        const a = Math.atan2(f.y - sy, f.x - sx), d = Math.hypot(f.x - sx, f.y - sy);
+        c.globalAlpha = 1 - k;
+        c.translate(sx, sy);
+        c.rotate(a);
+        const g = c.createLinearGradient(0, 0, d, 0);
+        g.addColorStop(0, "rgba(255,240,150,.9)");
+        g.addColorStop(0.5, "rgba(255,140,40,.8)");
+        g.addColorStop(1, "rgba(220,50,30,.6)");
+        const L = d * ease(Math.min(1, k * 3));
+        c.beginPath();
+        c.moveTo(0, -4);
+        c.lineTo(L, -r * 0.6);
+        c.quadraticCurveTo(L + 18, 0, L, r * 0.6);
+        c.lineTo(0, 4);
+        c.closePath();
+        c.fillStyle = g;
+        c.fill();
+        break;
+      }
+      case "prison": {
+        const g = ease(Math.min(1, k * 3));
+        c.globalAlpha = 1 - k * 0.7;
+        ring(c, f.x, f.y, r * g, "#6fd2ff", 3);
+        ring(c, f.x, f.y, r * g * 0.7, "rgba(111,210,255,.6)", 1.5);
+        for (let i = 0; i < 6; i++) {
+          const a = i * TAU4 / 6 + t2 * 1.5, x = f.x + Math.cos(a) * r * g, y = f.y + Math.sin(a) * r * g * 0.7;
+          c.fillStyle = "rgba(160,230,255,.85)";
+          c.fillRect(x - 2.5, y - 26 * g, 5, 26 * g);
+          c.save();
+          c.translate(x, y - 30 * g);
+          c.rotate(t2 * 3);
+          c.fillStyle = "#9fe2ff";
+          c.beginPath();
+          c.moveTo(0, -4);
+          c.lineTo(3, 0);
+          c.lineTo(0, 4);
+          c.lineTo(-3, 0);
+          c.closePath();
+          c.fill();
+          c.restore();
+        }
+        break;
+      }
+      case "rain": {
+        c.globalAlpha = Math.min(1, (1 - k) * 2);
+        c.shadowBlur = 0;
+        c.globalAlpha *= 0.4;
+        disc(c, f.x, f.y, r, f.item === "arrow" ? "#3e8a4f" : "#2f5a3e");
+        c.globalAlpha = Math.min(1, (1 - k) * 2);
+        for (let i = 0; i < 14; i++) {
+          const p = Math.min(1, Math.max(0, k * 1.7 - i / 22));
+          if (p <= 0 || p >= 1) continue;
+          const ox = Math.sin(i * 91.7) * r * 0.85, oy = Math.cos(i * 53.3) * r * 0.6;
+          drawProj(c, f.item ?? "arrow", f.x + ox - 30 * (1 - p), f.y + oy - 140 * (1 - p), 1.35, t2, f.item === "skull" ? "#9dff9a" : "#b7ff7a");
+        }
+        break;
+      }
+      case "chains": {
+        const p = f.pts ?? [];
+        c.globalAlpha = 1 - k;
+        c.beginPath();
+        c.moveTo(f.x, f.y);
+        for (let i = 0; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]);
+        c.strokeStyle = "#c08bff";
+        c.lineWidth = 3.5;
+        c.setLineDash([6, 4]);
+        c.lineDashOffset = -t2 * 40;
+        c.stroke();
+        c.setLineDash([]);
+        for (let i = 0; i < p.length; i += 2) ring(c, p[i], p[i + 1], 10 + 6 * Math.sin(t2 * 10), "#e2c4ff", 2);
+        break;
+      }
+      case "tide":
+      case "blaze": {
+        const fire = f.sub === "blaze";
+        const R2 = r * ease(k);
+        c.globalAlpha = 1 - k;
+        ring(c, f.x, f.y, R2, fire ? "#ff8a2a" : "#8a4ae0", 16 * (1 - k) + 3);
+        ring(c, f.x, f.y, R2 * 0.85, fire ? "#ffe07a" : "#d1a6ff", 3);
+        for (let i = 0; i < 18; i++) {
+          const a = i * TAU4 / 18 + k * 2, x = f.x + Math.cos(a) * R2, y = f.y + Math.sin(a) * R2;
+          disc(c, x, y - 6 * Math.sin(t2 * 8 + i), fire ? 4 : 5, fire ? "#ffcf4a" : "#b46bff");
+        }
+        break;
+      }
+      case "meteor": {
+        const p = Math.min(1, k / 0.95);
+        const x = f.x - 70 * (1 - p), y = f.y - 280 * (1 - p);
+        c.globalAlpha = 0.25 + p * 0.35;
+        c.shadowBlur = 0;
+        disc(c, f.x, f.y, 10 + p * 22, "rgba(60,20,10,.6)");
+        c.globalAlpha = 1;
+        c.shadowColor = "#ffb02e";
+        c.shadowBlur = 20;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x - 30, y - 110);
+        c.lineTo(x + 8, y - 4);
+        c.closePath();
+        c.fillStyle = "rgba(255,180,60,.55)";
+        c.fill();
+        disc(c, x, y, 11, "#ffcf4a");
+        disc(c, x + 2, y + 1, 6, "#fff3c0");
+        break;
+      }
+      case "thunder": {
+        const p = f.pts ?? [];
+        c.globalAlpha = 1 - k;
+        c.shadowColor = "#bfe8ff";
+        c.shadowBlur = 16;
+        for (let i = 0; i < p.length; i += 2) {
+          if (k < i / 40) continue;
+          zigzag(c, p[i] + 20, p[i + 1] - 240, p[i], p[i + 1], 7, 10, i + Math.floor(t2 * 20));
+          c.strokeStyle = "#ffffff";
+          c.lineWidth = 3;
+          c.stroke();
+          c.strokeStyle = "#9fd8ff";
+          c.lineWidth = 6;
+          c.globalAlpha = (1 - k) * 0.4;
+          c.stroke();
+          c.globalAlpha = 1 - k;
+          disc(c, p[i], p[i + 1], 10 * (1 - k) + 2, "#e8f6ff");
+        }
+        break;
+      }
+      case "beam": {
+        const w = r * (1 - k * 0.6);
+        const g = c.createLinearGradient(0, 0, 0, f.y);
+        g.addColorStop(0, "rgba(255,255,255,0)");
+        g.addColorStop(1, col);
+        c.globalAlpha = (1 - k) * 0.85;
+        c.fillStyle = g;
+        c.fillRect(f.x - w / 2, 0, w, f.y);
+        c.globalAlpha = 1 - k;
+        ring(c, f.x, f.y, 10 + k * 40, col, 4 * (1 - k) + 1);
+        break;
+      }
+      case "rise": {
+        c.globalAlpha = 1 - k;
+        c.beginPath();
+        c.ellipse(f.x, f.y + 8, 16 * ease(Math.min(1, k * 3)), 5, 0, 0, TAU4);
+        c.fillStyle = "rgba(30,20,40,.55)";
+        c.fill();
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.05, rr3 = 6 + k * 14;
+          disc(c, f.x + Math.cos(a) * rr3, f.y + 6 - k * 26 + Math.sin(a) * 3, 2.2 * (1 - k) + 0.5, col);
+        }
+        ring(c, f.x, f.y + 8, 6 + k * 16, col, 2);
+        break;
+      }
+      case "web": {
+        const g = ease(Math.min(1, k * 4));
+        c.globalAlpha = k > 0.8 ? (1 - k) * 5 : 0.9;
+        c.shadowBlur = 4;
+        c.strokeStyle = "#eef8ee";
+        c.lineWidth = 1.3;
+        for (let i = 0; i < 10; i++) {
+          const a = i * TAU4 / 10;
+          c.beginPath();
+          c.moveTo(f.x, f.y);
+          c.lineTo(f.x + Math.cos(a) * r * g, f.y + Math.sin(a) * r * g * 0.75);
+          c.stroke();
+        }
+        for (let j = 1; j <= 4; j++) {
+          c.beginPath();
+          for (let i = 0; i <= 10; i++) {
+            const a = i * TAU4 / 10, rr3 = r * g * j / 4;
+            const x = f.x + Math.cos(a) * rr3, y = f.y + Math.sin(a) * rr3 * 0.75;
+            i ? c.lineTo(x, y) : c.moveTo(x, y);
+          }
+          c.stroke();
+        }
+        c.globalAlpha *= 0.25;
+        disc(c, f.x, f.y, r * g, "#7dff9a");
+        break;
+      }
+      case "howl": {
+        for (let i = 0; i < 3; i++) {
+          const q = (k + i / 3) % 1;
+          c.globalAlpha = (1 - q) * (1 - k * 0.5);
+          ring(c, f.x, f.y - 6, r * q, "#9fd0ff", 3);
+        }
+        break;
+      }
+    }
+    c.restore();
+  }
+  function drawAmbient(c, t2, T) {
+    for (let i = 0; i < 2; i++) {
+      const x = (t2 * 10 + i * 300) % (BW + 320) - 160, y = 130 + i * 230;
+      c.fillStyle = "rgba(20,60,30,.07)";
+      c.beginPath();
+      c.ellipse(x, y, 110, 46, 0, 0, TAU4);
+      c.ellipse(x + 70, y + 14, 70, 34, 0, 0, TAU4);
+      c.fill();
+    }
+    c.save();
+    c.translate(PATH.x0, PATH.y0);
+    for (let i = 0; i < 3; i++) {
+      c.rotate(t2 * (1.6 + i * 0.4));
+      c.beginPath();
+      c.arc(0, 0, 10 + i * 5, 0, 4.2);
+      c.strokeStyle = T.portal[i];
+      c.lineWidth = 2.5;
+      c.stroke();
+    }
+    c.restore();
+    const A = T.ambient;
+    if (A === "snow") {
+      for (let i = 0; i < 40; i++) {
+        const p = (t2 * (0.05 + i % 5 * 0.012) + i * 0.137) % 1;
+        const x = (i * 53 + Math.sin(t2 + i) * 12) % BW, y = p * BH;
+        c.globalAlpha = 0.8;
+        disc(c, x, y, 1.2 + i % 3 * 0.6, "#ffffff");
+      }
+      c.globalAlpha = 1;
+      return;
+    }
+    if (A === "embers" || A === "bubbles") {
+      const col = A === "embers" ? "#ffb02e" : "#bfffe8";
+      for (let i = 0; i < 26; i++) {
+        const p = (t2 * (0.06 + i % 4 * 0.015) + i * 0.173) % 1;
+        const x = (i * 71 + Math.sin(t2 * 1.5 + i) * 10) % BW, y = BH - p * BH;
+        c.globalAlpha = (1 - p) * 0.85;
+        c.shadowColor = col;
+        c.shadowBlur = A === "embers" ? 8 : 0;
+        if (A === "embers") disc(c, x, y, 1.6, col);
+        else ring(c, x, y, 2 + i % 3, col, 1.2);
+      }
+      c.shadowBlur = 0;
+      c.globalAlpha = 1;
+      return;
+    }
+    const fcol = A === "stars" ? "#e2d4ff" : "#f4ff9a";
+    for (let i = 0; i < (A === "stars" ? 30 : 16); i++) {
+      const x = (i * 97 + Math.sin(t2 * 0.4 + i) * 30 + t2 * 6) % BW;
+      const y = (i * 61 + Math.cos(t2 * 0.5 + i * 2) * 24) % BH;
+      const a = 0.3 + 0.5 * Math.max(0, Math.sin(t2 * 2 + i * 1.7));
+      c.globalAlpha = a;
+      c.shadowColor = fcol;
+      c.shadowBlur = 8;
+      disc(c, x, y, 1.8, fcol);
+    }
+    c.shadowBlur = 0;
+    c.globalAlpha = 1;
+    if (A === "stars") return;
+    for (let i = 0; i < 5; i++) {
+      const p = (t2 * 0.08 + i * 0.21) % 1;
+      const x = (i * 113 + p * 120 + Math.sin(t2 + i) * 20) % BW, y = p * BH;
+      c.save();
+      c.translate(x, y);
+      c.rotate(t2 * 2 + i);
+      c.fillStyle = i % 2 ? "#9ed65a" : "#ffcf6a";
+      c.beginPath();
+      c.ellipse(0, 0, 4, 2, 0, 0, TAU4);
+      c.fill();
+      c.restore();
+    }
+  }
+  function drawCoin(c, f) {
+    const k = f.t / f.life;
+    c.globalAlpha = 1 - k * k;
+    const y = f.y - 22 * ease(k);
+    disc(c, f.x - 6, y, 4.5, "#ffc83a");
+    ring(c, f.x - 6, y, 4.5, "#b36b00", 1.2);
+    c.font = "700 11px Fredoka, system-ui, sans-serif";
+    c.textAlign = "left";
+    c.lineWidth = 3;
+    c.strokeStyle = "rgba(40,20,50,.8)";
+    c.strokeText(f.text, f.x, y + 4);
+    c.fillStyle = "#ffe07a";
+    c.fillText(f.text, f.x, y + 4);
+    c.globalAlpha = 1;
+  }
+  function drawOverlays(c, s2, hideBanner = false) {
+    if (s2.flash) {
+      c.fillStyle = s2.flash.color + Math.min(0.45, s2.flash.t) + ")";
+      c.fillRect(0, 0, BW, BH);
+    }
+    const b = s2.banner;
+    if (!b || hideBanner) return;
+    const k = b.t / b.life;
+    const inK = ease(Math.min(1, k * 5)), outK = k > 0.75 ? (k - 0.75) / 0.25 : 0;
+    const sc = 0.6 + 0.4 * inK, y = BH * 0.46;
+    c.save();
+    c.globalAlpha = 1 - outK;
+    c.translate(BW / 2, y - outK * 30);
+    c.scale(sc, sc);
+    c.font = "700 28px Fredoka, system-ui, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const w = Math.min(BW - 40, c.measureText(b.text).width + 70), h = 50;
+    c.shadowColor = b.color;
+    c.shadowBlur = 18;
+    const g = c.createLinearGradient(0, -h / 2, 0, h / 2);
+    g.addColorStop(0, "rgba(44,35,80,.95)");
+    g.addColorStop(1, "rgba(20,14,40,.95)");
+    c.fillStyle = g;
+    c.beginPath();
+    c.roundRect(-w / 2, -h / 2, w, h, h / 2);
+    c.fill();
+    c.shadowBlur = 0;
+    c.lineWidth = 2.5;
+    c.strokeStyle = b.color;
+    c.stroke();
+    c.fillStyle = "rgba(255,255,255,.12)";
+    c.beginPath();
+    c.roundRect(-w / 2 + 6, -h / 2 + 4, w - 12, h / 2 - 4, 14);
+    c.fill();
+    c.lineWidth = 5;
+    c.strokeStyle = "#140e28";
+    c.strokeText(b.text, 0, 2);
+    c.fillStyle = b.color;
+    c.fillText(b.text, 0, 2);
+    c.restore();
+  }
+
+  // src/render.ts
+  var bgCache = /* @__PURE__ */ new Map();
+  function getBg(mapId, dpr2) {
+    const key = mapId + "@" + dpr2;
+    let cv2 = bgCache.get(key);
+    if (!cv2) {
+      cv2 = makeBg(dpr2, MAP_BY_ID[mapId].theme);
+      bgCache.set(key, cv2);
+    }
+    return cv2;
+  }
+  function makeBg(dpr2, T) {
+    const cv2 = document.createElement("canvas");
+    cv2.width = BW * dpr2;
+    cv2.height = BH * dpr2;
+    const c = cv2.getContext("2d");
+    c.scale(dpr2, dpr2);
+    const g = c.createLinearGradient(0, 0, 0, BH);
+    g.addColorStop(0, T.grass[0]);
+    g.addColorStop(1, T.grass[1]);
+    c.fillStyle = g;
+    c.fillRect(0, 0, BW, BH);
+    let seed = 7;
+    const rnd2 = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < 160; i++) {
+      const x = rnd2() * BW, y = rnd2() * BH;
+      c.fillStyle = rnd2() > 0.5 ? "rgba(255,255,255,.10)" : "rgba(30,90,30,.18)";
+      c.beginPath();
+      c.ellipse(x, y, 3 + rnd2() * 5, 1.5 + rnd2() * 2, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    const onRoad = (x, y) => {
+      const m = PATH.w / 2 + 8;
+      const inOuter = x > PATH.x0 - m && x < PATH.x1 + m && y > PATH.y0 - m && y < PATH.y1 + m;
+      const inInner = x > PATH.x0 + m && x < PATH.x1 - m && y > PATH.y0 + m && y < PATH.y1 - m;
+      return inOuter && !inInner;
+    };
+    const onPlatform = (x, y) => x > GX - 16 && x < GX + COLS * CELL + 16 && y > GY - 16 && y < GY + ROWS * CELL + 16;
+    for (let i = 0; i < 70; i++) {
+      const x = rnd2() * BW, y = rnd2() * BH;
+      if (onRoad(x, y) || onPlatform(x, y)) continue;
+      c.save();
+      c.translate(x, y);
+      if (T.deco === "tree") {
+        if (i % 3) {
+          c.strokeStyle = "#3f8a3a";
+          c.lineWidth = 1.4;
+          for (const a of [-0.4, 0, 0.4]) {
+            c.beginPath();
+            c.moveTo(0, 4);
+            c.quadraticCurveTo(a * 6, -2, a * 10, -6);
+            c.stroke();
+          }
+        } else {
+          const col = ["#ff8ab0", "#ffe07a", "#ffffff", "#b98cff"][i % 4];
+          for (let k = 0; k < 5; k++) {
+            const a = k * 1.256;
+            c.fillStyle = col;
+            c.beginPath();
+            c.arc(Math.cos(a) * 2.4, Math.sin(a) * 2.4, 1.8, 0, 7);
+            c.fill();
+          }
+          c.fillStyle = "#ffcf4a";
+          c.beginPath();
+          c.arc(0, 0, 1.3, 0, 7);
+          c.fill();
+        }
+      } else if (T.deco === "pine") {
+        if (i % 2) {
+          c.fillStyle = "rgba(255,255,255,.75)";
+          c.beginPath();
+          c.ellipse(0, 0, 8, 3.5, 0, 0, 7);
+          c.fill();
+        } else {
+          c.strokeStyle = "rgba(160,210,255,.9)";
+          c.lineWidth = 1.2;
+          for (let k = 0; k < 3; k++) {
+            const a = k * 1.047;
+            c.beginPath();
+            c.moveTo(-Math.cos(a) * 4, -Math.sin(a) * 4);
+            c.lineTo(Math.cos(a) * 4, Math.sin(a) * 4);
+            c.stroke();
+          }
+        }
+      } else if (T.deco === "rock") {
+        if (i % 2) {
+          c.strokeStyle = "#ff8a2a";
+          c.lineWidth = 1.6;
+          c.shadowColor = "#ff8a2a";
+          c.shadowBlur = 6;
+          c.beginPath();
+          c.moveTo(-6, -2);
+          c.lineTo(-1, 1);
+          c.lineTo(2, -3);
+          c.lineTo(7, 1);
+          c.stroke();
+          c.shadowBlur = 0;
+        } else {
+          c.fillStyle = "#1f0e0e";
+          c.beginPath();
+          c.ellipse(0, 0, 4, 2.6, 0.3, 0, 7);
+          c.fill();
+        }
+      } else if (T.deco === "tomb") {
+        if (i % 2) {
+          c.fillStyle = "#e8dcc8";
+          c.fillRect(-1, -1, 2, 5);
+          c.fillStyle = ["#7fd6c8", "#c08bff"][i % 2];
+          c.beginPath();
+          c.arc(0, -1, 4, Math.PI, 0);
+          c.fill();
+        } else {
+          c.fillStyle = "rgba(120,220,200,.25)";
+          c.beginPath();
+          c.ellipse(0, 0, 9, 3.5, 0, 0, 7);
+          c.fill();
+        }
+      } else {
+        c.fillStyle = ["#a35cff", "#d1a6ff", "#7a52b0"][i % 3];
+        c.beginPath();
+        c.moveTo(0, -6);
+        c.lineTo(2.5, 0);
+        c.lineTo(0, 3);
+        c.lineTo(-2.5, 0);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+    }
+    const w = PATH.w;
+    c.lineJoin = "round";
+    c.strokeStyle = T.pathEdge;
+    c.lineWidth = w + 8;
+    c.strokeRect(PATH.x0, PATH.y0, PATH.x1 - PATH.x0, PATH.y1 - PATH.y0);
+    c.strokeStyle = T.path;
+    c.lineWidth = w;
+    c.strokeRect(PATH.x0, PATH.y0, PATH.x1 - PATH.x0, PATH.y1 - PATH.y0);
+    c.setLineDash([6, 14]);
+    c.strokeStyle = "rgba(0,0,0,.14)";
+    c.lineWidth = 3;
+    c.strokeRect(PATH.x0, PATH.y0, PATH.x1 - PATH.x0, PATH.y1 - PATH.y0);
+    c.setLineDash([]);
+    for (let side = 0; side < 4; side++) {
+      const len = side % 2 ? PATH.y1 - PATH.y0 : PATH.x1 - PATH.x0;
+      for (let d = 6; d < len; d += 13) for (const o of [-12, 0, 12]) {
+        const jitter = (rnd2() - 0.5) * 3, oo = o + (rnd2() - 0.5) * 2;
+        let x = 0, y = 0;
+        if (side === 0) {
+          x = PATH.x0 + d + jitter;
+          y = PATH.y0 + oo;
+        }
+        if (side === 1) {
+          x = PATH.x1 + oo;
+          y = PATH.y0 + d + jitter;
+        }
+        if (side === 2) {
+          x = PATH.x1 - d - jitter;
+          y = PATH.y1 + oo;
+        }
+        if (side === 3) {
+          x = PATH.x0 + oo;
+          y = PATH.y1 - d - jitter;
+        }
+        c.fillStyle = `rgba(0,0,0,${0.05 + rnd2() * 0.06})`;
+        rr(c, x - 5, y - 4, 10, 8, 3);
+        c.fill();
+        c.fillStyle = `rgba(255,255,255,${0.05 + rnd2() * 0.05})`;
+        rr(c, x - 4, y - 4, 8, 3, 2);
+        c.fill();
+      }
+    }
+    for (let i = 0; i < 90; i++) {
+      const side = Math.floor(rnd2() * 4), u = rnd2();
+      let x = 0, y = 0;
+      const o = (rnd2() - 0.5) * (w - 10);
+      if (side === 0) {
+        x = PATH.x0 + u * (PATH.x1 - PATH.x0);
+        y = PATH.y0 + o;
+      }
+      if (side === 1) {
+        x = PATH.x1 + o;
+        y = PATH.y0 + u * (PATH.y1 - PATH.y0);
+      }
+      if (side === 2) {
+        x = PATH.x0 + u * (PATH.x1 - PATH.x0);
+        y = PATH.y1 + o;
+      }
+      if (side === 3) {
+        x = PATH.x0 + o;
+        y = PATH.y0 + u * (PATH.y1 - PATH.y0);
+      }
+      c.fillStyle = "rgba(0,0,0,.13)";
+      c.beginPath();
+      c.ellipse(x, y, 2 + rnd2() * 2, 1.5, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    const pg = c.createRadialGradient(PATH.x0, PATH.y0, 2, PATH.x0, PATH.y0, 26);
+    pg.addColorStop(0, T.portal[0]);
+    pg.addColorStop(0.5, T.portal[2]);
+    pg.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = pg;
+    c.beginPath();
+    c.arc(PATH.x0, PATH.y0, 26, 0, Math.PI * 2);
+    c.fill();
+    c.save();
+    c.shadowColor = "rgba(0,0,0,.45)";
+    c.shadowBlur = 24;
+    c.shadowOffsetY = 10;
+    c.fillStyle = T.platform;
+    rr(c, GX - 8, GY - 8, COLS * CELL + 16, ROWS * CELL + 16, 14);
+    c.fill();
+    c.restore();
+    c.fillStyle = "rgba(40,90,40,.35)";
+    rr(c, GX - 10, GY - 6, COLS * CELL + 20, ROWS * CELL + 20, 16);
+    c.fill();
+    c.fillStyle = T.platform;
+    rr(c, GX - 8, GY - 8, COLS * CELL + 16, ROWS * CELL + 16, 14);
+    c.fill();
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const cx = GX + i % COLS * CELL, cy = GY + Math.floor(i / COLS) * CELL;
+      c.fillStyle = T.tiles[(i + Math.floor(i / COLS)) % 2 ? 0 : 1];
+      rr(c, cx + 3, cy + 3, CELL - 6, CELL - 6, 10);
+      c.fill();
+      c.fillStyle = "rgba(255,255,255,.35)";
+      rr(c, cx + 6, cy + 4, CELL - 12, 4, 2);
+      c.fill();
+      c.fillStyle = "rgba(0,0,0,.08)";
+      rr(c, cx + 5, cy + CELL - 9, CELL - 10, 5, 3);
+      c.fill();
+    }
+    const tree = (x, y, s2) => {
+      c.fillStyle = "rgba(0,0,0,.2)";
+      c.beginPath();
+      c.ellipse(x, y + 10 * s2, 12 * s2, 4 * s2, 0, 0, 7);
+      c.fill();
+      c.fillStyle = "#7a4a24";
+      c.fillRect(x - 2 * s2, y, 4 * s2, 10 * s2);
+      c.fillStyle = "#2f8a3a";
+      c.beginPath();
+      c.arc(x, y - 4 * s2, 11 * s2, 0, 7);
+      c.fill();
+      c.fillStyle = "#45a84a";
+      c.beginPath();
+      c.arc(x - 3 * s2, y - 7 * s2, 6 * s2, 0, 7);
+      c.fill();
+    };
+    const deco = (x, y, sc) => {
+      if (T.deco === "tree") return tree(x, y, sc);
+      c.save();
+      c.translate(x, y);
+      c.scale(sc, sc);
+      c.fillStyle = "rgba(0,0,0,.2)";
+      c.beginPath();
+      c.ellipse(0, 10, 11, 3.5, 0, 0, 7);
+      c.fill();
+      if (T.deco === "pine") {
+        c.fillStyle = "#6a4a2a";
+        c.fillRect(-2, 4, 4, 7);
+        for (const [y0, w0] of [[6, 11], [-1, 9], [-8, 6]]) {
+          c.fillStyle = "#2f7a5a";
+          c.beginPath();
+          c.moveTo(-w0, y0);
+          c.lineTo(0, y0 - 11);
+          c.lineTo(w0, y0);
+          c.fill();
+          c.fillStyle = "#ffffff";
+          c.beginPath();
+          c.moveTo(-w0 * 0.5, y0 - 5);
+          c.lineTo(0, y0 - 11);
+          c.lineTo(w0 * 0.5, y0 - 5);
+          c.fill();
+        }
+      } else if (T.deco === "rock") {
+        c.fillStyle = "#2a1a1a";
+        c.beginPath();
+        c.moveTo(-11, 10);
+        c.lineTo(-7, -4);
+        c.lineTo(2, -9);
+        c.lineTo(10, -1);
+        c.lineTo(11, 10);
+        c.fill();
+        c.strokeStyle = "#ff8a2a";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(-5, 8);
+        c.lineTo(-2, 0);
+        c.lineTo(3, -4);
+        c.stroke();
+      } else if (T.deco === "tomb") {
+        c.fillStyle = "#8a9a94";
+        c.beginPath();
+        c.moveTo(-7, 10);
+        c.lineTo(-7, -4);
+        c.arc(0, -4, 7, Math.PI, 0);
+        c.lineTo(7, 10);
+        c.fill();
+        c.fillStyle = "#5a6a64";
+        c.fillRect(-1, -6, 2, 9);
+        c.fillRect(-4, -3, 8, 2);
+      } else {
+        for (const [dx, h, col] of [[-5, 16, "#a35cff"], [3, 22, "#d1a6ff"], [8, 12, "#7a52b0"]]) {
+          c.fillStyle = col;
+          c.beginPath();
+          c.moveTo(dx - 3, 10);
+          c.lineTo(dx, 10 - h);
+          c.lineTo(dx + 3, 10);
+          c.fill();
+        }
+      }
+      c.restore();
+    };
+    deco(BW - 12, 12, 0.8);
+    deco(10, BH - 14, 0.8);
+    deco(BW - 10, BH - 10, 0.9);
+    deco(BW / 2 - 60, 10, 0.55);
+    deco(BW / 2 + 70, BH - 8, 0.6);
+    deco(8, BH / 2 + 40, 0.6);
+    deco(BW - 8, BH / 2 - 60, 0.6);
+    for (const [x, y] of [[66, 120], [384, 150], [70, 400], [380, 380]]) deco(x, y, 0.42);
+    const vg = c.createRadialGradient(BW / 2, BH / 2, BW * 0.35, BW / 2, BH / 2, BW * 0.78);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(0,0,0,.28)");
+    c.fillStyle = vg;
+    c.fillRect(0, 0, BW, BH);
+    return cv2;
+  }
+  function rr(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function render(c, s2, v2, dpr2) {
+    const bg = boardCanvas(s2.board, dpr2) ?? getBg(s2.mapId, dpr2);
+    const painted = bg !== bgCache.get(s2.mapId + "@" + dpr2);
+    const theme2 = MAP_BY_ID[s2.mapId].theme;
+    const t2 = v2.t;
+    const sh = s2.shake > 0 && !v2.noShake ? Math.min(1, s2.shake * 2) * 6 : 0;
+    const ox = sh ? (Math.random() - 0.5) * sh : 0, oy = sh ? (Math.random() - 0.5) * sh : 0;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = theme2.grass[1];
+    c.fillRect(0, 0, BW * dpr2, BH * dpr2);
+    c.drawImage(bg, ox * dpr2, oy * dpr2);
+    c.setTransform(dpr2, 0, 0, dpr2, ox * dpr2, oy * dpr2);
+    if (painted) drawBoardAnim(c, t2, !!v2.low);
+    else if (!v2.low) drawAmbient(c, t2, theme2);
+    v2.juice?.drawUnder(c);
+    if (v2.selected >= 0 && s2.cells[v2.selected].units.length) {
+      const def = HERO_BY_ID[s2.cells[v2.selected].units[0].hero];
+      const p = cellCenter(v2.selected);
+      c.beginPath();
+      c.arc(p.x, p.y, def.range, 0, Math.PI * 2);
+      c.fillStyle = "rgba(255,255,255,.10)";
+      c.fill();
+      c.setLineDash([5, 6]);
+      c.strokeStyle = "rgba(255,255,255,.7)";
+      c.lineWidth = 1.5;
+      c.stroke();
+      c.setLineDash([]);
+    }
+    s2.cells.forEach((cell, i) => {
+      if (!cell.units.length || i === v2.dragFrom) return;
+      const p = cellCenter(i), col = RARITIES[HERO_BY_ID[cell.units[0].hero].rarity].color, fy = p.y + 20 * US, R2 = 30 * US;
+      const g = c.createRadialGradient(p.x, fy, 0, p.x, fy, R2);
+      g.addColorStop(0, col + "aa");
+      g.addColorStop(0.6, col + "2a");
+      g.addColorStop(1, col + "00");
+      c.save();
+      c.translate(p.x, fy);
+      c.scale(1, 0.42);
+      c.translate(-p.x, -fy);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(p.x, fy, R2, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+      c.fillStyle = "rgba(0,0,0,.32)";
+      c.beginPath();
+      c.ellipse(p.x, fy, 18 * US, 5.5 * US, 0, 0, Math.PI * 2);
+      c.fill();
+    });
+    for (const i of [v2.selected, v2.hover]) {
+      if (i < 0) continue;
+      const p = cellCenter(i), drop = i === v2.hover && v2.dragFrom >= 0;
+      if (i === v2.hover && !drop && i !== v2.selected) continue;
+      groundRing(c, p.x, p.y + 20 * US, drop ? "#ffffff" : "#ffcf3a", drop ? [5, 6] : [], 1);
+    }
+    if (v2.dragFrom >= 0 && v2.hover < 0) {
+      for (let i = 0; i < COLS * ROWS; i++) if (!s2.cells[i].units.length) {
+        const p = cellCenter(i);
+        groundRing(c, p.x, p.y + 20 * US, "#ffffff", [3, 7], 0.35);
+      }
+    }
+    s2.cells.forEach((cell, i) => {
+      const n = cell.units.length;
+      if (!n || i === v2.dragFrom) return;
+      const p = cellCenter(i);
+      const def = HERO_BY_ID[cell.units[0].hero];
+      if (n === 3 && def.rarity < 3) groundRing(c, p.x, p.y + 20 * US, RARITIES[def.rarity + 1].color, [], 0.6 + Math.sin(t2 * 5) * 0.3);
+      cell.units.forEach((u, k) => {
+        const o = unitOffset(n, k);
+        let ux = p.x + o.x, uy = p.y + o.y, sc = o.s * 0.92;
+        if (u.anim > 0 && u.ax !== void 0) {
+          const l = Math.sin((1 - u.anim / 0.18) * Math.PI) * 7;
+          ux += u.ax * l;
+          uy += (u.ay ?? 0) * l;
+        }
+        if (u.pop && u.pop > 0) {
+          const k2 = 1 - u.pop / 0.5;
+          if (k2 < 0.55) {
+            const f = k2 / 0.55;
+            uy -= (1 - f * f) * 70;
+            c.globalAlpha = Math.min(1, f * 2);
+          } else {
+            const b = (k2 - 0.55) / 0.45;
+            sc *= 1 + Math.sin(b * Math.PI) * 0.22 * (1 - b);
+          }
+        }
+        drawHero(c, u.hero, ux, uy, sc, t2 + i * 0.7 + k, u.anim, true, u.cast ?? 0, u.haste ?? 0);
+        c.globalAlpha = 1;
+        if (u.pop && u.pop > 0.22 && u.pop < 0.25) v2.juice?.burst(ux, uy + 16, "#ffffff", 6, 70, "smoke", 5);
+        const bw = 18 * o.s, by = uy + 22 * o.s;
+        c.fillStyle = "rgba(30,20,50,.55)";
+        c.fillRect(ux - bw / 2, by, bw, 3);
+        c.fillStyle = (u.mana ?? 0) > 85 ? "#ffffff" : "#4fc3ff";
+        c.fillRect(ux - bw / 2, by, bw * Math.min(1, (u.mana ?? 0) / 100), 3);
+      });
+      if (n > 1) badge(c, p.x + 26 * US, p.y - 26 * US, `${n}`, RARITIES[def.rarity].color);
+      const mk = RARITY_MARK[def.rarity];
+      rarityMark(c, p.x - 26 * US, p.y + 26 * US, 6.5, mk.shape, mk.letter, RARITIES[def.rarity].color);
+    });
+    const ms = [...s2.monsters].sort((a, b) => a.y - b.y);
+    for (const m of ms) {
+      const def = MONSTERS[m.type];
+      c.save();
+      c.translate(m.x, m.y);
+      c.scale(US, US);
+      c.translate(-m.x, -m.y);
+      if (m.elite) {
+        c.save();
+        c.globalAlpha = 0.55 + Math.sin(t2 * 6 + m.id) * 0.2;
+        c.shadowColor = "#ffd34a";
+        c.shadowBlur = 16;
+        c.beginPath();
+        c.ellipse(m.x, m.y + def.size * 0.6, def.size * 1.2, def.size * 0.45, 0, 0, Math.PI * 2);
+        c.fillStyle = "#ffd34a";
+        c.fill();
+        c.restore();
+      }
+      drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, m.hitFlash > 0, m.slowT > 0, m.stunT > 0);
+      if (m.elite) {
+        for (let k = 0; k < 3; k++) {
+          const a = t2 * 3 + k * 2.1 + m.id;
+          c.fillStyle = "#fff3a0";
+          c.beginPath();
+          c.arc(m.x + Math.cos(a) * def.size, m.y - def.size * 0.4 + Math.sin(a) * 6, 1.8, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.save();
+        c.translate(m.x, m.y - def.size - 6);
+        c.fillStyle = "#ffd34a";
+        c.strokeStyle = "#2a1f33";
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(-6, 2);
+        c.lineTo(-6, -4);
+        c.lineTo(-3, -1);
+        c.lineTo(0, -6);
+        c.lineTo(3, -1);
+        c.lineTo(6, -4);
+        c.lineTo(6, 2);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.restore();
+      }
+      if (m.hp < m.maxHp || def.boss) {
+        const w = def.boss ? 54 : 26, y = m.y - def.size - (def.boss ? 18 : 10);
+        c.fillStyle = "rgba(20,10,30,.75)";
+        c.fillRect(m.x - w / 2 - 1, y - 1, w + 2, def.boss ? 7 : 5);
+        c.fillStyle = def.boss ? "#ff4d5e" : "#7dff6a";
+        c.fillRect(m.x - w / 2, y, w * Math.max(0, m.hp / m.maxHp), def.boss ? 5 : 3);
+        if (m.dotT > 0) {
+          c.fillStyle = "#c08bff";
+          c.fillRect(m.x - w / 2, y + (def.boss ? 5 : 3), w * Math.min(1, m.dotT / 3), 1.5);
+        }
+      }
+      c.restore();
+    }
+    for (const a of s2.allies ?? []) {
+      c.save();
+      c.translate(a.x, a.y);
+      c.scale(US, US);
+      c.translate(-a.x, -a.y);
+      drawAlly(c, a.kind, a.x, a.y - 4, a.dir, t2 + a.id, a.life);
+      c.restore();
+    }
+    for (const p of s2.projs) {
+      const m = s2.monsters.find((mm) => mm.id === p.target);
+      const ang = m ? Math.atan2(m.y - p.y, m.x - p.x) : 0;
+      if (p.big) {
+        c.save();
+        c.translate(p.x, p.y);
+        c.scale(1.6, 1.6);
+        drawProj(c, p.kind, 0, 0, ang, t2, projColor(p.kind));
+        c.restore();
+      } else drawProj(c, p.kind, p.x, p.y, ang, t2, projColor(p.kind));
+    }
+    for (const f of s2.fx) {
+      if (f.kind === "skill") {
+        drawSkill(c, f, t2);
+        continue;
+      }
+      if (f.kind === "coin") {
+        drawCoin(c, f);
+        continue;
+      }
+      const k = f.t / f.life;
+      c.globalAlpha = 1 - k;
+      if (f.kind === "num" && v2.nums === false) continue;
+      if (f.kind === "num" || f.kind === "text") {
+        const crit = f.color === "#ffcc33", pop = k < 0.15 ? 1 + (1 - k / 0.15) * (crit ? 0.9 : 0.5) : 1;
+        const size = f.kind === "text" ? 14 : crit ? 16 : 11;
+        c.save();
+        c.translate(f.x + (f.kind === "num" ? Math.sin(f.x) * k * 10 : 0), f.y - k * (crit ? 26 : 18));
+        c.scale(pop, pop);
+        c.font = `800 ${size}px Fredoka, system-ui, sans-serif`;
+        c.textAlign = "center";
+        c.lineWidth = crit ? 4 : 3;
+        c.strokeStyle = "rgba(40,20,50,.9)";
+        c.strokeText(f.text, 0, 0);
+        c.fillStyle = f.color;
+        c.fillText(f.text, 0, 0);
+        if (crit) {
+          c.font = "800 8px Fredoka, system-ui, sans-serif";
+          c.lineWidth = 2.5;
+          c.strokeText("CRIT", 0, -12);
+          c.fillStyle = "#fff";
+          c.fillText("CRIT", 0, -12);
+        }
+        c.restore();
+      } else if (f.kind === "boom") {
+        c.beginPath();
+        c.arc(f.x, f.y, (f.r ?? 20) * (0.4 + k * 0.6), 0, Math.PI * 2);
+        c.fillStyle = f.color;
+        c.globalAlpha = (1 - k) * 0.45;
+        c.fill();
+      } else if (f.kind === "spark") {
+        for (let i = 0; i < 5; i++) {
+          const a = i * 1.256 + f.x, r = 4 + k * 12;
+          c.fillStyle = f.color;
+          c.fillRect(f.x + Math.cos(a) * r - 1.5, f.y + Math.sin(a) * r - 1.5, 3, 3);
+        }
+      } else if (f.kind === "summon" || f.kind === "merge") {
+        const R2 = f.kind === "merge" ? 46 : 30;
+        c.beginPath();
+        c.arc(f.x, f.y, R2 * k + 6, 0, Math.PI * 2);
+        c.strokeStyle = f.color;
+        c.lineWidth = 5 * (1 - k) + 1;
+        c.stroke();
+        if (f.kind === "merge") for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4;
+          c.fillStyle = "#fff";
+          c.fillRect(f.x + Math.cos(a) * R2 * k - 2, f.y + Math.sin(a) * R2 * k - 2, 4, 4);
+        }
+      }
+      c.globalAlpha = 1;
+    }
+    if (v2.dragFrom >= 0 && s2.cells[v2.dragFrom].units.length) {
+      const cell = s2.cells[v2.dragFrom];
+      c.globalAlpha = 0.85;
+      cell.units.forEach((u, k) => {
+        const o = unitOffset(cell.units.length, k);
+        drawHero(c, u.hero, v2.dragX + o.x, v2.dragY + o.y, o.s * 1.05, t2, 0);
+      });
+      c.globalAlpha = 1;
+    }
+    v2.juice?.drawWorld(c, t2);
+    if (v2.tut) drawTutorial(c, v2.tut, t2);
+    drawOverlays(c, s2, !!v2.juice?.holdsBanner());
+    v2.juice?.drawOverlay(c, s2, t2);
+  }
+  function groundRing(c, x, y, col, dash, a, grow = 1) {
+    c.save();
+    c.globalAlpha = Math.max(0, Math.min(1, a));
+    c.setLineDash(dash);
+    c.shadowColor = col;
+    c.shadowBlur = 12;
+    c.strokeStyle = col;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.ellipse(x, y, 30 * US * grow, 12 * US * grow, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+  function badge(c, x, y, txt, col) {
+    c.beginPath();
+    c.arc(x, y, 8, 0, Math.PI * 2);
+    c.fillStyle = "#2a1f33";
+    c.fill();
+    c.lineWidth = 2;
+    c.strokeStyle = col;
+    c.stroke();
+    c.fillStyle = "#fff";
+    c.font = "700 10px Fredoka, system-ui, sans-serif";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(txt, x, y + 0.5);
+    c.textBaseline = "alphabetic";
+  }
+  function drawTutorial(c, tut2, t2) {
+    for (const i of tut2.cells) {
+      const p = cellCenter(i);
+      groundRing(c, p.x, p.y + 20 * US, "#ffffff", [], 0.55 + Math.sin(t2 * 6) * 0.35, 1.25);
+    }
+    if (tut2.drag) {
+      const a = cellCenter(tut2.drag[0]), b = cellCenter(tut2.drag[1]);
+      const k = t2 % 1.6 / 1.2, p = Math.min(1, k), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+      c.save();
+      c.setLineDash([6, 6]);
+      c.strokeStyle = "rgba(255,255,255,.8)";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(a.x, a.y);
+      c.lineTo(b.x, b.y);
+      c.stroke();
+      c.setLineDash([]);
+      const hx = a.x + (b.x - a.x) * e, hy = a.y + (b.y - a.y) * e + 14;
+      c.globalAlpha = k > 1.2 ? 0 : 1;
+      c.fillStyle = "#ffffff";
+      c.strokeStyle = "#2a1f33";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.roundRect(hx - 5, hy - 4, 10, 18, 5);
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.roundRect(hx - 9, hy + 8, 20, 16, 7);
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.arc(hx, hy - 4, 7 + (p < 0.1 ? 4 : 0), 0, Math.PI * 2);
+      c.strokeStyle = "rgba(255,255,255,.7)";
+      c.stroke();
+      c.restore();
+    }
+  }
+
+  // src/showcase.ts
+  var TAU5 = Math.PI * 2;
+  function makeScene(canvas2, w, h, ids, monsters) {
+    const dpr2 = Math.min(2, window.devicePixelRatio || 1);
+    canvas2.width = w * dpr2;
+    canvas2.height = h * dpr2;
+    const foes = monsters ? [0, 1, 2].map((i) => ({ type: ["ruins_0", "ruins_2", "ruins_1"][i], x: w + 40 + i * 120, hit: 0, hp: 3 })) : [];
+    return {
+      canvas: canvas2,
+      w,
+      h,
+      ids,
+      monsters,
+      foes,
+      shots: [],
+      pops: [],
+      anim: ids.map(() => 0),
+      cast: ids.map(() => 0),
+      next: 0.6,
+      running: false,
+      t: 0,
+      last: 0
+    };
+  }
+  var heroX = (sc, i) => sc.w / (sc.ids.length + 1) * (i + 1);
+  var heroY = (sc, i) => sc.monsters ? sc.h * 0.5 + i % 2 * 10 : sc.h * 0.56 + (i === Math.floor(sc.ids.length / 2) ? -6 : 4);
+  function step(sc, dt) {
+    sc.t += dt;
+    sc.anim = sc.anim.map((a) => Math.max(0, a - dt));
+    sc.cast = sc.cast.map((a) => Math.max(0, a - dt));
+    sc.next -= dt;
+    const laneY = sc.h - 26;
+    for (const f of sc.foes) {
+      f.x -= (f.type === "ruins_2" ? 62 : 42) * dt;
+      if (f.hit > 0) f.hit -= dt;
+      if (f.x < -40) {
+        f.x = sc.w + 40 + Math.random() * 80;
+        f.hp = 3;
+      }
+    }
+    if (sc.next <= 0) {
+      const i = Math.floor(Math.random() * sc.ids.length);
+      sc.next = sc.monsters ? 0.35 + Math.random() * 0.4 : 1.1 + Math.random() * 0.8;
+      if (sc.monsters) {
+        const vis = sc.foes.map((f, k) => [f, k]).filter(([f]) => f.x > 10 && f.x < sc.w - 10);
+        if (vis.length) {
+          const [, k] = vis[Math.floor(Math.random() * vis.length)];
+          sc.anim[i] = 0.18;
+          sc.shots.push({ from: i, foe: k, t: 0, kind: HERO_BY_ID[sc.ids[i]].proj });
+        }
+        if (Math.random() < 0.15) sc.cast[i] = 0.5;
+      } else {
+        sc.cast[i] = 0.5;
+        sc.anim[i] = 0.18;
+        sc.pops.push({ x: heroX(sc, i), y: heroY(sc, i) - 30, t: 0, col: RARITIES[HERO_BY_ID[sc.ids[i]].rarity].glow });
+      }
+    }
+    sc.shots = sc.shots.filter((s2) => {
+      s2.t += dt * 2.6;
+      if (s2.t < 1) return true;
+      const f = sc.foes[s2.foe];
+      f.hit = 0.12;
+      f.hp--;
+      sc.pops.push({ x: f.x, y: laneY - 4, t: 0, col: projColor(s2.kind) });
+      if (f.hp <= 0) {
+        f.x = sc.w + 60 + Math.random() * 80;
+        f.hp = 3;
+      }
+      return false;
+    });
+    sc.pops = sc.pops.filter((p) => (p.t += dt) < 0.5);
+  }
+  function draw(sc) {
+    const c = sc.canvas.getContext("2d");
+    const dpr2 = sc.canvas.width / sc.w, t2 = sc.t, W2 = sc.w, H2 = sc.h;
+    c.setTransform(dpr2, 0, 0, dpr2, 0, 0);
+    c.clearRect(0, 0, W2, H2);
+    const g = c.createRadialGradient(W2 / 2, H2 * 0.55, 10, W2 / 2, H2 * 0.55, W2 * 0.6);
+    g.addColorStop(0, "rgba(255,236,170,.55)");
+    g.addColorStop(0.45, "rgba(255,200,120,.18)");
+    g.addColorStop(1, "rgba(255,200,120,0)");
+    c.fillStyle = g;
+    c.fillRect(0, 0, W2, H2);
+    c.save();
+    c.translate(W2 / 2, H2 * 0.55);
+    c.rotate(t2 * 0.08);
+    for (let i = 0; i < 10; i++) {
+      c.rotate(TAU5 / 10);
+      c.fillStyle = "rgba(255,240,200,.07)";
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(W2, -30);
+      c.lineTo(W2, 30);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+    const gy = sc.monsters ? H2 * 0.5 + 22 : H2 * 0.56 + 22;
+    c.fillStyle = "#4fae45";
+    c.beginPath();
+    c.ellipse(W2 / 2, gy + 30, W2 * 0.62, 40, 0, 0, TAU5);
+    c.fill();
+    c.fillStyle = "#7fd05a";
+    c.beginPath();
+    c.ellipse(W2 / 2, gy + 30, W2 * 0.6, 34, 0, 0, TAU5);
+    c.fill();
+    c.fillStyle = "rgba(255,255,255,.18)";
+    c.beginPath();
+    c.ellipse(W2 / 2, gy + 4, W2 * 0.4, 8, 0, 0, TAU5);
+    c.fill();
+    if (!sc.monsters) for (let i = 0; i < 9; i++) {
+      const fx = W2 * 0.14 + i * W2 * 0.09, fy = gy + 22 + i % 3 * 7;
+      c.fillStyle = ["#ffd34a", "#ff8ab0", "#ffffff"][i % 3];
+      c.beginPath();
+      c.arc(fx, fy, 2.4, 0, TAU5);
+      c.fill();
+    }
+    if (sc.monsters) {
+      c.fillStyle = "#e9cf98";
+      c.fillRect(0, H2 - 40, W2, 26);
+      c.fillStyle = "#a07a4a";
+      c.fillRect(0, H2 - 42, W2, 3);
+      c.fillRect(0, H2 - 15, W2, 3);
+    }
+    for (let i = 0; i < 18; i++) {
+      const x = (i * 71 + t2 * 14) % W2, y = (i * 37 + Math.sin(t2 + i) * 10) % (H2 * 0.7);
+      c.globalAlpha = 0.35 + 0.5 * Math.max(0, Math.sin(t2 * 2.5 + i));
+      c.fillStyle = "#fff6c8";
+      c.beginPath();
+      c.arc(x, y, 1.6, 0, TAU5);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+    sc.ids.forEach((id, i) => {
+      const big = !sc.monsters && i === Math.floor(sc.ids.length / 2);
+      drawHero(c, id, heroX(sc, i), heroY(sc, i) + Math.sin(t2 * 2 + i) * 1.5, sc.monsters ? 1.25 : big ? 1.85 : 1.5, t2 + i, sc.anim[i], true, sc.cast[i], 0);
+    });
+    const laneY = H2 - 26;
+    for (const f of sc.foes) drawMonster(c, f.type, f.x, laneY - 6, -1, t2 + f.x * 0.01, f.hit > 0, false, false);
+    for (const s2 of sc.shots) {
+      const f = sc.foes[s2.foe];
+      const x0 = heroX(sc, s2.from), y0 = heroY(sc, s2.from) - 6, x1 = f.x, y1 = laneY - 8;
+      const x = x0 + (x1 - x0) * s2.t, y = y0 + (y1 - y0) * s2.t - Math.sin(s2.t * Math.PI) * 30;
+      drawProj(c, s2.kind, x, y, Math.atan2(y1 - y0, x1 - x0), t2, projColor(s2.kind));
+    }
+    for (const p of sc.pops) {
+      const k = p.t / 0.5;
+      c.globalAlpha = 1 - k;
+      c.strokeStyle = p.col;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(p.x, p.y, 6 + k * 18, 0, TAU5);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  function startScene(sc) {
+    if (sc.running) return;
+    sc.running = true;
+    sc.last = performance.now();
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const loop = (now) => {
+      if (!sc.running) return;
+      const dt = Math.min(0.05, (now - sc.last) / 1e3);
+      sc.last = now;
+      if (!reduce) step(sc, dt);
+      draw(sc);
+      if (!sc.canvas.isConnected && sc.t > 1) {
+        sc.running = false;
+        return;
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function stopScene(sc) {
+    if (sc) sc.running = false;
+  }
+
+  // src/profile.ts
+  var KEY = "hero-pact-defense-profile";
+  var emptyInv = () => ({ soul: [0, 0, 0], radiant: [0, 0, 0], arcane: [0, 0, 0], prism: [0, 0, 0] });
+  function freshProfile() {
+    return {
+      v: 2,
+      inv: emptyInv(),
+      sigils: 0,
+      cores: 0,
+      pity: 0,
+      corePity: 0,
+      heroes: [...START_HEROES],
+      heroLv: {},
+      crafted: [],
+      levels: {},
+      endless: {},
+      runs: [],
+      totalRuns: 0,
+      totalKills: 0,
+      tutorialDone: false
+    };
+  }
+  function migrate(p) {
+    const n = freshProfile();
+    n.heroes = Array.from(/* @__PURE__ */ new Set([...p.heroes ?? [], ...START_HEROES])).filter((id) => HEROES.some((h) => h.id === id && h.rarity < 4));
+    n.heroLv = p.heroLv ?? {};
+    n.tutorialDone = p.tutorialDone ?? (p.totalRuns ?? 0) > 0;
+    n.totalRuns = p.totalRuns ?? 0;
+    n.totalKills = p.totalKills ?? 0;
+    n.inv.arcane[0] = Math.round(p.crystals ?? 0);
+    return n;
+  }
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p?.v === 2) return { ...freshProfile(), ...p, inv: { ...emptyInv(), ...p.inv } };
+        if (p?.v === 1) {
+          const m = migrate(p);
+          saveProfile(m);
+          return m;
+        }
+      }
+    } catch {
+    }
+    return freshProfile();
+  }
+  function saveProfile(p) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(p));
+    } catch {
+    }
+  }
+  function resetProfile() {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+    }
+    const p = freshProfile();
+    saveProfile(p);
+    return p;
+  }
+  function canPay(p, c) {
+    if (!c) return true;
+    for (let t2 = 0; t2 < 3; t2++) if (p.inv[c.type][t2] + p.inv.prism[t2] < c.tiers[t2]) return false;
+    return p.sigils >= (c.sigil ?? 0) && p.cores >= (c.core ?? 0);
+  }
+  function pay(p, c) {
+    for (let t2 = 0; t2 < 3; t2++) {
+      const own = Math.min(p.inv[c.type][t2], c.tiers[t2]);
+      p.inv[c.type][t2] -= own;
+      p.inv.prism[t2] -= c.tiers[t2] - own;
+    }
+    p.sigils -= c.sigil ?? 0;
+    p.cores -= c.core ?? 0;
+  }
+  function prismNeeded(p, c) {
+    if (!c) return 0;
+    let n = 0;
+    for (let t2 = 0; t2 < 3; t2++) n += Math.max(0, c.tiers[t2] - p.inv[c.type][t2]);
+    return n;
+  }
+  var isUnlocked = (p, id) => p.heroes.includes(id);
+  function canUnlock(p, id) {
+    if (isUnlocked(p, id)) return false;
+    const h = HEROES.find((x) => x.id === id);
+    if (h.rarity === 4 && !p.crafted.includes(id)) return false;
+    return canPay(p, unlockCost(id));
+  }
+  function unlockHero(p, id) {
+    if (!canUnlock(p, id)) return false;
+    const c = unlockCost(id);
+    if (c) pay(p, c);
+    p.heroes.push(id);
+    saveProfile(p);
+    return true;
+  }
+  function levelUp(p, id) {
+    const lv = p.heroLv[id] || 0;
+    if (!isUnlocked(p, id) || lv >= HERO_LEVEL_MAX) return false;
+    const c = levelCost(id, lv);
+    if (!canPay(p, c)) return false;
+    pay(p, c);
+    p.heroLv[id] = lv + 1;
+    saveProfile(p);
+    return true;
+  }
+  function fuse(p, type, tier) {
+    if (tier > 1 || p.inv[type][tier] < FUSE_COST) return false;
+    p.inv[type][tier] -= FUSE_COST;
+    p.inv[type][tier + 1]++;
+    saveProfile(p);
+    return true;
+  }
+  var crystalTotal = (p, t2) => p.inv[t2][0] + p.inv[t2][1] + p.inv[t2][2];
+  var starsOf = (p, id) => p.levels[id]?.stars ?? 0;
+  var cleared = (p, id) => (p.levels[id]?.clears ?? 0) > 0;
+  var totalStars = (p) => LEVELS.reduce((a, l) => a + (l.kind === "level" || l.kind === "boss" ? starsOf(p, l.id) : 0), 0);
+  var chapterStars = (p, c) => chapterLevels(c).reduce((a, l) => a + starsOf(p, l.id), 0);
+  function chapterOpen(p, c) {
+    if (c === 0) return true;
+    return cleared(p, `${c}-8`) && totalStars(p) >= STAR_GATE[c];
+  }
+  function levelOpen(p, id) {
+    const L = LEVEL_BY_ID[id];
+    if (!chapterOpen(p, L.chapter)) return false;
+    return !L.after || cleared(p, L.after) && (L.num !== 1 || chapterOpen(p, L.chapter));
+  }
+  function currentLevel(p) {
+    return LEVELS.find((l) => (l.kind === "level" || l.kind === "boss") && levelOpen(p, l.id) && !cleared(p, l.id))?.id ?? "5-8";
+  }
+  function starsFor(s2) {
+    const L = LEVEL_BY_ID[s2.levelId];
+    const bonus = L.bonus === "nosell" ? !s2.flags.sold : L.bonus === "nolucky" ? !s2.flags.lucky : L.bonus === "nolegend" ? !s2.flags.legend : true;
+    return [s2.won, s2.won && s2.peakWeight <= 50, s2.won && bonus];
+  }
+  var runScore = (s2) => Math.round((s2.wave + s2.offset) * 100 * MAP_BY_ID[s2.mapId].crystalMult + s2.kills);
+  function finishRun(p, s2) {
+    const L = LEVEL_BY_ID[s2.levelId];
+    for (const [k, n] of Object.entries(s2.loot.cr)) {
+      const [type, tier] = k.split(":");
+      p.inv[type][Number(tier)] += n;
+    }
+    p.sigils += s2.loot.sigil;
+    p.cores += s2.loot.core;
+    p.pity = s2.pity;
+    p.corePity = s2.corePity;
+    for (const id of s2.pool) if (HEROES.find((h) => h.id === id)?.rarity === 4 && !p.crafted.includes(id)) p.crafted.push(id);
+    const score = runScore(s2), date = (/* @__PURE__ */ new Date()).toLocaleDateString();
+    const stars = L.kind === "level" || L.kind === "boss" ? starsFor(s2) : [s2.won, false, false];
+    const nStars = stars.filter(Boolean).length;
+    const prev = p.levels[L.id] ?? { stars: 0, clears: 0 };
+    const firstClear = s2.won && prev.clears === 0;
+    const chest = {};
+    let heroReward, sigilReward = 0;
+    if (s2.won && L.kind !== "endless") {
+      let rolls = firstClear ? CHEST.firstRolls : CHEST.repeatRolls;
+      if (nStars === 3 && prev.stars < 3) rolls += CHEST.starBonusRolls;
+      for (let i = 0; i < rolls; i++) {
+        const type = rollType(L.chapter), tier = rollTier(L.chapter, L.tierShift), n = amountFor(tier) + (tier === 0 ? 1 : 0);
+        p.inv[type][tier] += n;
+        chest[`${type}:${tier}`] = (chest[`${type}:${tier}`] ?? 0) + n;
+      }
+      if (firstClear && L.reward && !p.heroes.includes(L.reward)) {
+        p.heroes.push(L.reward);
+        heroReward = L.reward;
+      }
+      if (firstClear && L.kind === "boss") {
+        p.sigils++;
+        sigilReward = 1;
+      }
+    }
+    p.levels[L.id] = { stars: Math.max(prev.stars, L.kind === "level" || L.kind === "boss" ? nStars : 0), clears: prev.clears + (s2.won ? 1 : 0) };
+    let newBest = false;
+    if (L.kind === "endless") {
+      const b = p.endless[L.id];
+      if (!b || score > b.score) {
+        p.endless[L.id] = { wave: s2.wave, score, kills: s2.kills, date };
+        newBest = true;
+      }
+    }
+    p.runs.push({ level: L.id, wave: s2.wave, kills: s2.kills, score, date, won: s2.won });
+    p.runs.sort((a, b) => b.score - a.score);
+    p.runs = p.runs.slice(0, 10);
+    p.totalRuns++;
+    p.totalKills += s2.kills;
+    saveProfile(p);
+    return { score, newBest, stars, newStars: Math.max(0, nStars - prev.stars), firstClear, chest, heroReward, sigilReward };
+  }
+
+  // src/audio.ts
+  var ctx = null;
+  var master;
+  var sfxBus;
+  var musicBus;
+  var noiseBuf;
+  var vol = { on: true, music: 0.5, sfx: 0.8 };
+  function unlockAudio() {
+    try {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.connect(ctx.destination);
+        sfxBus = ctx.createGain();
+        sfxBus.connect(master);
+        musicBus = ctx.createGain();
+        musicBus.connect(master);
+        noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        applyVolumes();
+      }
+      if (ctx.state === "suspended") ctx.resume().catch(() => {
+      });
+    } catch {
+      ctx = null;
+    }
+  }
+  function setVolumes(on, music, sfx) {
+    vol.on = on;
+    vol.music = music;
+    vol.sfx = sfx;
+    applyVolumes();
+  }
+  function applyVolumes() {
+    if (!ctx) return;
+    const t2 = ctx.currentTime;
+    master.gain.setTargetAtTime(vol.on ? 1 : 0, t2, 0.02);
+    sfxBus.gain.setTargetAtTime(vol.sfx * 0.5, t2, 0.02);
+    musicBus.gain.setTargetAtTime(vol.music * 0.22, t2, 0.05);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend().catch(() => {
+    });
+    else ctx.resume().catch(() => {
+    });
+  });
+  var midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  function tone(freq, dur, opt = {}) {
+    if (!ctx) return;
+    const t2 = ctx.currentTime + (opt.at ?? 0);
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = opt.type ?? "sine";
+    o.frequency.setValueAtTime(freq, t2);
+    if (opt.detune) o.detune.value = opt.detune;
+    if (opt.slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * opt.slide), t2 + dur);
+    const a = opt.attack ?? 5e-3, peak = opt.gain ?? 0.3;
+    g.gain.setValueAtTime(1e-4, t2);
+    g.gain.exponentialRampToValueAtTime(peak, t2 + a);
+    g.gain.exponentialRampToValueAtTime(1e-4, t2 + dur);
+    o.connect(g);
+    g.connect(opt.bus ?? sfxBus);
+    o.start(t2);
+    o.stop(t2 + dur + 0.05);
+  }
+  function noise(dur, opt = {}) {
+    if (!ctx) return;
+    const t2 = ctx.currentTime + (opt.at ?? 0);
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter();
+    f.type = opt.type ?? "bandpass";
+    f.Q.value = opt.q ?? 1;
+    f.frequency.setValueAtTime(opt.freq ?? 1200, t2);
+    if (opt.freqEnd) f.frequency.exponentialRampToValueAtTime(opt.freqEnd, t2 + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(opt.gain ?? 0.3, t2);
+    g.gain.exponentialRampToValueAtTime(1e-4, t2 + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(opt.bus ?? sfxBus);
+    src.start(t2, Math.random() * 0.5);
+    src.stop(t2 + dur + 0.05);
+  }
+  var arp = (notes, step2, type, gain, dur = 0.18) => notes.forEach((n, i) => tone(midi(n), dur, { type, gain, at: i * step2 }));
+  var SFX = {
+    click: () => tone(880, 0.06, { type: "triangle", gain: 0.15, slide: 1.4 }),
+    summon: () => {
+      arp([72, 76, 79], 0.05, "triangle", 0.18);
+      noise(0.15, { freq: 3e3, gain: 0.05 });
+    },
+    rare: () => {
+      arp([72, 76, 79, 84], 0.05, "triangle", 0.2);
+      arp([96, 100], 0.08, "sine", 0.06, 0.3);
+    },
+    epic: () => {
+      arp([69, 72, 76, 81, 84], 0.055, "square", 0.08, 0.22);
+      arp([93, 96, 100], 0.07, "sine", 0.08, 0.4);
+    },
+    legendary: () => {
+      [60, 64, 67, 72].forEach((n) => tone(midi(n), 1.2, { type: "sawtooth", gain: 0.05, attack: 0.05 }));
+      arp([72, 76, 79, 84, 88, 91], 0.07, "triangle", 0.2, 0.3);
+      noise(1, { freq: 6e3, freqEnd: 9e3, gain: 0.05, type: "highpass", at: 0.2 });
+    },
+    mythic: () => {
+      [57, 64, 69, 73, 76].forEach((n, i) => tone(midi(n), 1.8, { type: "sawtooth", gain: 0.045, attack: 0.08, at: i * 0.05 }));
+      arp([81, 85, 88, 93, 97, 100, 105], 0.06, "triangle", 0.18, 0.4);
+      tone(55, 1, { type: "sine", gain: 0.5, slide: 0.5, at: 0.05 });
+      noise(1.4, { freq: 7e3, freqEnd: 1e4, gain: 0.06, type: "highpass", at: 0.3 });
+    },
+    crystal: () => {
+      arp([88, 95, 100], 0.045, "sine", 0.12, 0.35);
+      noise(0.25, { freq: 9e3, type: "highpass", gain: 0.05 });
+    },
+    merge: () => {
+      noise(0.35, { freq: 400, freqEnd: 4e3, gain: 0.2, q: 3 });
+      arp([79, 84, 88], 0.06, "sine", 0.2, 0.35);
+    },
+    stack: () => {
+      tone(330, 0.08, { type: "triangle", gain: 0.18 });
+      tone(495, 0.1, { type: "triangle", gain: 0.15, at: 0.06 });
+    },
+    sell: () => {
+      tone(988, 0.07, { type: "square", gain: 0.07 });
+      tone(1319, 0.12, { type: "square", gain: 0.07, at: 0.07 });
+    },
+    coin: () => {
+      tone(1568, 0.05, { type: "square", gain: 0.04 });
+      tone(2093, 0.08, { type: "square", gain: 0.035, at: 0.04 });
+    },
+    fail: () => {
+      tone(330, 0.25, { type: "triangle", gain: 0.18, slide: 0.6 });
+      tone(247, 0.35, { type: "triangle", gain: 0.14, at: 0.15, slide: 0.7 });
+    },
+    lucky: () => {
+      arp([76, 81, 85, 88, 93], 0.06, "triangle", 0.18, 0.3);
+    },
+    upgrade: () => arp([67, 71, 74, 79], 0.05, "square", 0.07),
+    wave: () => {
+      tone(110, 0.25, { type: "sine", gain: 0.4, slide: 0.5 });
+      noise(0.12, { freq: 200, type: "lowpass", gain: 0.25 });
+    },
+    boss: () => {
+      [41, 48].forEach((n) => tone(midi(n), 1.4, { type: "sawtooth", gain: 0.12, attack: 0.08 }));
+      for (let i = 0; i < 3; i++) {
+        tone(70, 0.3, { type: "sine", gain: 0.5, slide: 0.5, at: 0.15 + i * 0.25 });
+        noise(0.15, { freq: 180, type: "lowpass", gain: 0.3, at: 0.15 + i * 0.25 });
+      }
+    },
+    bosskill: () => {
+      noise(0.8, { freq: 300, type: "lowpass", gain: 0.35 });
+      arp([72, 79, 84, 88], 0.08, "triangle", 0.2, 0.4);
+    },
+    unlock: () => arp([72, 76, 79, 84, 79, 84, 88], 0.07, "triangle", 0.18, 0.25),
+    clear: () => {
+      [60, 64, 67].forEach((n, i) => tone(midi(n + 12), 0.9, { type: "triangle", gain: 0.14, at: i * 0.12 }));
+      arp([84, 88, 91, 96], 0.1, "sine", 0.12, 0.5);
+    },
+    lose: () => arp([67, 63, 60, 55], 0.22, "triangle", 0.2, 0.5),
+    faction: () => {
+      arp([69, 74, 78, 81], 0.06, "sine", 0.14, 0.4);
+    },
+    rise: () => {
+      for (let i = 0; i < 4; i++) noise(0.04, { freq: 2500 + i * 300, q: 8, gain: 0.18, at: i * 0.05 });
+      tone(140, 0.3, { type: "sawtooth", gain: 0.05, slide: 1.6 });
+    },
+    // skill families
+    slash: () => noise(0.18, { freq: 1500, freqEnd: 6e3, q: 2, gain: 0.25 }),
+    spark: () => {
+      arp([88, 91, 95], 0.03, "square", 0.05, 0.08);
+      noise(0.1, { freq: 5e3, gain: 0.08 });
+    },
+    dark: () => {
+      tone(98, 0.6, { type: "sawtooth", gain: 0.1, slide: 0.6, detune: 12 });
+      tone(103, 0.6, { type: "sawtooth", gain: 0.08, slide: 0.6 });
+      noise(0.5, { freq: 500, type: "lowpass", gain: 0.12 });
+    },
+    ice: () => {
+      arp([96, 100, 103, 108], 0.04, "sine", 0.1, 0.4);
+      noise(0.5, { freq: 8e3, type: "highpass", gain: 0.08 });
+    },
+    fire: () => noise(0.6, { freq: 600, freqEnd: 200, type: "lowpass", gain: 0.35 }),
+    thunder: () => {
+      noise(0.08, { freq: 4e3, type: "highpass", gain: 0.4 });
+      noise(0.9, { freq: 160, type: "lowpass", gain: 0.4, at: 0.05 });
+    },
+    holy: () => [84, 88, 91].forEach((n, i) => tone(midi(n), 0.9, { type: "sine", gain: 0.1, at: i * 0.04 })),
+    quake: () => {
+      tone(55, 0.6, { type: "sine", gain: 0.6, slide: 0.6 });
+      noise(0.5, { freq: 120, type: "lowpass", gain: 0.4 });
+    },
+    arrows: () => {
+      for (let i = 0; i < 6; i++) noise(0.06, { freq: 3e3, q: 4, gain: 0.12, at: i * 0.05 });
+    },
+    meteor: () => {
+      noise(0.5, { freq: 3e3, freqEnd: 300, gain: 0.2 });
+      tone(60, 0.5, { type: "sine", gain: 0.5, slide: 0.5, at: 0.45 });
+    },
+    buff: () => arp([67, 74, 79, 86], 0.05, "triangle", 0.12, 0.3),
+    howl: () => {
+      tone(400, 0.7, { type: "sawtooth", gain: 0.06, slide: 1.6, attack: 0.1 });
+      tone(404, 0.7, { type: "triangle", gain: 0.08, slide: 1.6, attack: 0.1 });
+    },
+    web: () => {
+      for (let i = 0; i < 3; i++) tone(midi(84 - i * 5), 0.12, { type: "triangle", gain: 0.12, at: i * 0.05 });
+    }
+  };
+  var SKILL_SFX = {
+    whirl: "slash",
+    eclipse: "slash",
+    harvest: "slash",
+    burst: "spark",
+    fox: "fire",
+    rain: "arrows",
+    prison: "holy",
+    chains: "dark",
+    tide: "dark",
+    blizzard: "ice",
+    meteor: "meteor",
+    howl: "howl",
+    quake: "quake",
+    breath: "fire",
+    judgment: "holy",
+    blaze: "fire",
+    thunder: "thunder",
+    legion: "rise",
+    horde: "rise",
+    web: "web",
+    archon: "dark",
+    daybreak: "holy",
+    cataclysm: "thunder"
+  };
+  var lastPlayed = {};
+  var MIN_GAP = { crystal: 0.08, coin: 0.07, slash: 0.05, spark: 0.05, rise: 0.1 };
+  function play(name) {
+    if (!ctx || !vol.on || !SFX[name]) return;
+    const now = ctx.currentTime, gap = MIN_GAP[name] ?? 0.04;
+    if (lastPlayed[name] && now - lastPlayed[name] < gap) return;
+    lastPlayed[name] = now;
+    try {
+      SFX[name]();
+    } catch {
+    }
+  }
+  var SONGS = {
+    menu: { bpm: 92, root: 60, scale: [0, 2, 4, 7, 9], chords: [0, 5, 3, 4], lead: "triangle", pad: "sine", bass: "triangle", drums: 0, seed: 3 },
+    meadow: { bpm: 108, root: 62, scale: [0, 2, 4, 7, 9], chords: [0, 4, 5, 3], lead: "triangle", pad: "triangle", bass: "triangle", drums: 1, seed: 7 },
+    frost: { bpm: 84, root: 64, scale: [0, 2, 4, 6, 7, 11], chords: [0, 2, 5, 4], lead: "sine", pad: "sine", bass: "sine", drums: 0, seed: 11 },
+    ember: { bpm: 126, root: 57, scale: [0, 1, 3, 5, 7, 8], chords: [0, 1, 0, 6], lead: "square", pad: "sawtooth", bass: "square", drums: 2, seed: 5 },
+    crypt: { bpm: 76, root: 55, scale: [0, 2, 3, 7, 8], chords: [0, 5, 3, 4], lead: "triangle", pad: "sawtooth", bass: "sine", drums: 1, seed: 13 },
+    void: { bpm: 96, root: 58, scale: [0, 2, 4, 6, 8, 10], chords: [0, 4, 2, 6], lead: "sine", pad: "sawtooth", bass: "triangle", drums: 2, seed: 17 }
+  };
+  var CHORD_OF = { 0: [0, 4, 7], 1: [1, 5, 8], 2: [2, 5, 9], 3: [5, 9, 12], 4: [7, 11, 14], 5: [9, 12, 16], 6: [10, 14, 17] };
+  var song = null;
+  var songName = "";
+  var nextNote = 0;
+  var stepN = 0;
+  var timer = null;
+  function playMusic(name) {
+    if (!ctx || songName === name) return;
+    songName = name;
+    song = SONGS[name] ?? SONGS.menu;
+    nextNote = ctx.currentTime + 0.1;
+    stepN = 0;
+    if (timer === null) timer = window.setInterval(schedule, 100);
+  }
+  function rnd(seed) {
+    const x = Math.sin(seed * 9301.7 + 49297.3) * 233280;
+    return x - Math.floor(x);
+  }
+  function schedule() {
+    if (!ctx || !song || ctx.state !== "running") return;
+    const S2 = song, sixteenth = 60 / S2.bpm / 4;
+    while (nextNote < ctx.currentTime + 0.25) {
+      const at = nextNote - ctx.currentTime;
+      const bar = Math.floor(stepN / 16) % 8, beat = stepN % 16;
+      const ch = CHORD_OF[S2.chords[bar % S2.chords.length]] ?? CHORD_OF[0];
+      if (beat === 0) ch.forEach((n) => tone(midi(S2.root + n - 12), sixteenth * 15, { type: S2.pad, gain: 0.045, attack: 0.25, at, bus: musicBus }));
+      if (beat % 8 === 0 || S2.drums === 2 && beat % 4 === 2)
+        tone(midi(S2.root + ch[0] - 24), sixteenth * 3, { type: S2.bass, gain: 0.16, at, bus: musicBus });
+      const k = bar % 2 * 16 + beat;
+      if (rnd(S2.seed * 100 + k) < (S2.bpm > 110 ? 0.42 : 0.32) && beat % 2 === 0) {
+        const deg = S2.scale[Math.floor(rnd(S2.seed * 31 + k) * S2.scale.length)];
+        const oct = rnd(S2.seed * 7 + k) < 0.3 ? 12 : 0;
+        tone(midi(S2.root + deg + oct), sixteenth * 2.5, { type: S2.lead, gain: S2.lead === "square" ? 0.035 : 0.07, at, bus: musicBus });
+      }
+      if (S2.drums) {
+        if (beat % 8 === 0) {
+          tone(90, 0.2, { type: "sine", gain: 0.35, slide: 0.4, at, bus: musicBus });
+        }
+        if (beat % 8 === 4) noise(0.12, { freq: 1800, gain: 0.1, at, bus: musicBus });
+        if (S2.drums === 2 && beat % 2 === 1) noise(0.03, { freq: 8e3, type: "highpass", gain: 0.05, at, bus: musicBus });
+      } else if (beat % 8 === 0) {
+        tone(midi(S2.root + 24 + ch[1]), 0.6, { type: "sine", gain: 0.03, at, bus: musicBus });
+      }
+      nextNote += sixteenth;
+      stepN++;
+    }
+  }
+
+  // src/settings.ts
+  var KEY2 = "hero-pact-defense-settings";
+  var DEFAULT_SETTINGS = { v: 2, sound: true, music: 0.5, sfx: 0.8, fx: "high", numbers: true, speed: 1.5, cinematic: true, shake: true };
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(KEY2);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p?.v === 2) return { ...DEFAULT_SETTINGS, ...p };
+        if (p?.v === 1) return { ...DEFAULT_SETTINGS, ...p, v: 2, speed: p.speed === 1 ? 1.5 : p.speed };
+      }
+    } catch {
+    }
+    return { ...DEFAULT_SETTINGS };
+  }
+  function saveSettings(st) {
+    try {
+      localStorage.setItem(KEY2, JSON.stringify(st));
+    } catch {
+    }
+  }
+  function applyFxQuality(ctx4, low) {
+    if (low) Object.defineProperty(ctx4, "shadowBlur", { configurable: true, get: () => 0, set: () => {
+    } });
+    else delete ctx4.shadowBlur;
+  }
+
+  // src/juice.ts
+  var TAU6 = Math.PI * 2;
+  var easeOut = (k) => 1 - (1 - k) ** 3;
+  var easeBack = (k) => {
+    const c = 1.9;
+    return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2;
+  };
+  var clamp = (v2, a = 0, b = 1) => Math.max(a, Math.min(b, v2));
+  var MON_COLOR = {
+    ghoul: "#8fae7e",
+    bat: "#7a52b0",
+    imp: "#e05a3a",
+    knight: "#8a94aa",
+    wraith: "#7fd6c8",
+    snowslime: "#dff2ff",
+    yeti: "#f4f8ff",
+    magmaslime: "#ff7a2a",
+    salamander: "#ff8a3a",
+    bogslime: "#6a9a4a",
+    skeleton: "#f4efe2",
+    toad: "#4a7a5a",
+    voidslime: "#7a52d0",
+    voideye: "#ff4d6a",
+    colossus: "#e9e2d0",
+    lich: "#5fd0ff",
+    abyss: "#c43b4e",
+    frostgiant: "#9fe2ff",
+    magmatitan: "#ffb02e",
+    herald: "#d1a6ff"
+  };
+  var Juice = class {
+    constructor() {
+      this.parts = [];
+      this.ghosts = [];
+      this.swipes = [];
+      this.charges = [];
+      this.reveal = null;
+      this.cutin = null;
+      this.bossCard = null;
+      this.hitstop = 0;
+      this.lastHitstop = 0;
+      this.lastCut = -99;
+      this.clock = 0;
+      this.low = false;
+      this.cinematic = true;
+      this.onCoin = null;
+    }
+    reset() {
+      this.parts = [];
+      this.ghosts = [];
+      this.swipes = [];
+      this.charges = [];
+      this.reveal = this.cutin = this.bossCard = null;
+      this.hitstop = 0;
+    }
+    // How fast game time runs right now (hit-stop, slow-motion during cinematics)
+    timeScale() {
+      if (this.hitstop > 0) return 0.06;
+      if (this.reveal) return 0.12;
+      if (this.cutin) return 0.3;
+      if (this.bossCard && this.bossCard.t < 1.7) return 0.25;
+      return 1;
+    }
+    busy() {
+      return !!this.reveal;
+    }
+    holdsBanner() {
+      return !!(this.reveal || this.cutin || this.bossCard);
+    }
+    skip() {
+      if (this.reveal) this.reveal.t = Math.max(this.reveal.t, this.reveal.max - 0.2);
+    }
+    add(p) {
+      if (this.parts.length > (this.low ? 160 : 520)) this.parts.shift();
+      this.parts.push({ vx: 0, vy: 0, life: 0, max: 0.6, size: 3, color: "#fff", grav: 0, drag: 0.9, rot: 0, vr: 0, ...p });
+    }
+    n(k) {
+      return Math.max(1, Math.round(this.low ? k * 0.35 : k));
+    }
+    burst(x, y, color, count, speed2, kind = "spark", size = 3, grav = 0) {
+      for (let i = 0; i < this.n(count); i++) {
+        const a = Math.random() * TAU6, v2 = speed2 * (0.4 + Math.random() * 0.8);
+        this.add({
+          kind,
+          x,
+          y,
+          vx: Math.cos(a) * v2,
+          vy: Math.sin(a) * v2 - (grav ? speed2 * 0.4 : 0),
+          max: 0.35 + Math.random() * 0.35,
+          size: size * (0.6 + Math.random() * 0.7),
+          color,
+          grav,
+          drag: 0.88,
+          rot: Math.random() * TAU6,
+          vr: (Math.random() - 0.5) * 12
+        });
+      }
+    }
+    consume(s2, events) {
+      for (const e of events) {
+        if (e.k === "hit") {
+          this.burst(e.x, e.y, e.color, e.crit ? 9 : 4, e.crit ? 220 : 130, "spark", e.crit ? 3.5 : 2.5);
+          if (e.crit) {
+            this.burst(e.x, e.y, "#fff6c0", 3, 90, "star", 4);
+            this.add({ kind: "ring", x: e.x, y: e.y, max: 0.25, size: 18, color: "#ffffff" });
+          }
+          if (e.crit && e.big && this.clock - this.lastHitstop > 0.45) {
+            this.hitstop = 0.05;
+            this.lastHitstop = this.clock;
+          }
+        } else if (e.k === "die") {
+          const def = MONSTERS[e.type], col = MON_COLOR[e.type] ?? MON_MAIN_COLOR[e.type] ?? "#ffffff", boss = !!def?.boss;
+          this.burst(e.x, e.y, col, boss ? 42 : 11, boss ? 260 : 150, "debris", boss ? 5 : 3.2, 420);
+          this.burst(e.x, e.y, "#ffffff", boss ? 12 : 4, boss ? 160 : 90, "smoke", boss ? 10 : 6);
+          this.add({ kind: "ring", x: e.x, y: e.y, max: boss ? 0.6 : 0.3, size: boss ? 70 : 22, color: col });
+          this.add({ kind: "soul", x: e.x, y: e.y - 6, vy: -55, max: 0.9, size: boss ? 9 : 5, color: "#e8f6ff", drag: 1 });
+          const coins = boss ? 8 : 1;
+          for (let i = 0; i < this.n(coins); i++)
+            this.add({ kind: "coin", x: e.x, y: e.y, sx: e.x, sy: e.y, tx: BW - 34, ty: -8, max: 0.55 + i * 0.05 + Math.random() * 0.1, size: 4.5, color: "#ffc83a" });
+          if (boss) {
+            s2.shake = Math.max(s2.shake, 0.6);
+            s2.flash = { color: "rgba(255,240,200,", t: 0.3 };
+          }
+        } else if (e.k === "reveal") {
+          if (this.cinematic) this.reveal = { hero: e.hero, t: 0, max: 1.7 };
+          const p = { x: BW / 2, y: BH / 2 };
+          this.burst(p.x, p.y, RARITIES[HERO_BY_ID[e.hero].rarity].glow, 30, 300, "star", 4);
+        } else if (e.k === "merge") {
+          const p = cellCenter(e.cell);
+          for (let k = 0; k < 3; k++) {
+            const o = unitOffset(3, k), a = k * TAU6 / 3;
+            this.ghosts.push({ hero: e.hero, x0: p.x + o.x * 1.6 + Math.cos(a) * 18, y0: p.y + o.y * 1.6 + Math.sin(a) * 18, x1: p.x, y1: p.y, t: 0, max: 0.4, ang: a });
+          }
+          setTimeout(() => {
+            this.burst(p.x, p.y, "#ffffff", 18, 220, "star", 3.5);
+            this.add({ kind: "ring", x: p.x, y: p.y, max: 0.4, size: 52, color: "#ffffff" });
+          }, 380);
+        } else if (e.k === "cutin") {
+          if (this.cinematic && !this.cutin && !this.reveal && this.clock - this.lastCut > 6) {
+            this.cutin = { hero: e.hero, t: 0, max: 1.05 };
+            this.lastCut = this.clock;
+          }
+        } else if (e.k === "charge") {
+          const p = cellCenter(e.cell);
+          this.charges.push({ x: p.x, y: p.y, t: 0, color: e.color });
+          for (let i = 0; i < this.n(10); i++) {
+            const a = Math.random() * TAU6, r = 40 + Math.random() * 20;
+            this.add({ kind: "ember", x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, tx: p.x, ty: p.y, sx: p.x + Math.cos(a) * r, sy: p.y + Math.sin(a) * r, max: 0.4, size: 2.6, color: e.color });
+          }
+        } else if (e.k === "swipe") {
+          if (this.swipes.length < 30) this.swipes.push({ x: e.x, y: e.y, ang: Math.atan2(e.ay, e.ax), t: 0, color: e.color });
+        } else if (e.k === "drop") {
+          const big = e.tier >= 2;
+          this.add({ kind: "gem", x: e.x, y: e.y, sx: e.x + (Math.random() - 0.5) * 30, sy: e.y - 30, tx: BW - 34, ty: -8, max: big ? 1.3 : 0.95, size: big ? 7 : 5, color: e.color, rot: e.tier });
+          this.burst(e.x, e.y, e.color, big ? 16 : 7, big ? 200 : 120, "star", big ? 4 : 3);
+          this.add({ kind: "ring", x: e.x, y: e.y, max: 0.4, size: big ? 40 : 24, color: e.color });
+        } else if (e.k === "bossin") {
+          if (this.cinematic) this.bossCard = { type: e.type, t: 0, max: 2.2 };
+        }
+      }
+    }
+    // realDt for cinematic timers; game-time dt for particles so they slow down with the game
+    update(realDt, s2) {
+      if (realDt <= 0) return;
+      this.clock += realDt;
+      if (this.hitstop > 0) this.hitstop -= realDt;
+      for (const k of ["reveal", "cutin", "bossCard"]) {
+        const v2 = this[k];
+        if (v2 && (v2.t += realDt) >= v2.max) this[k] = null;
+      }
+      const dt = realDt * this.timeScale();
+      for (const p of this.parts) {
+        p.life += p.kind === "coin" || p.kind === "ember" || p.kind === "gem" ? realDt : dt;
+        if (p.kind === "coin" || p.kind === "ember" || p.kind === "gem") continue;
+        p.vy += p.grav * dt;
+        p.vx *= Math.pow(p.drag, dt * 60);
+        p.vy *= Math.pow(p.drag, dt * 60);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+      }
+      this.parts = this.parts.filter((p) => {
+        if (p.life < p.max) return true;
+        if (p.kind === "coin") this.onCoin?.();
+        return false;
+      });
+      this.ghosts = this.ghosts.filter((g) => (g.t += realDt) < g.max);
+      this.swipes = this.swipes.filter((w) => (w.t += dt) < 0.2);
+      this.charges = this.charges.filter((c) => (c.t += dt) < 0.55);
+      if (!this.low) for (const pr of s2.projs) {
+        if (Math.random() < 0.8) this.add({ kind: "trail", x: pr.x, y: pr.y, max: pr.big ? 0.35 : 0.22, size: pr.big ? 5 : 3, color: trailColor(pr.kind) });
+      }
+    }
+    // ---------- drawing in board space (under the overlays) ----------
+    drawUnder(c) {
+      for (const ch of this.charges) {
+        const k = ch.t / 0.55;
+        c.save();
+        c.translate(ch.x, ch.y + 18);
+        c.scale(1, 0.38);
+        c.rotate(k * 5);
+        c.globalAlpha = (1 - k) * 0.95;
+        c.strokeStyle = ch.color;
+        c.lineWidth = 3;
+        const r = 14 + easeOut(k) * 22;
+        c.beginPath();
+        c.arc(0, 0, r, 0, TAU6);
+        c.stroke();
+        c.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = i * TAU6 / 6;
+          c.lineTo(Math.cos(a) * r * 0.8, Math.sin(a) * r * 0.8);
+        }
+        c.closePath();
+        c.stroke();
+        c.restore();
+      }
+    }
+    drawWorld(c, t2) {
+      c.save();
+      for (const p of this.parts) {
+        const k = p.life / p.max;
+        if (p.kind === "trail") {
+          c.globalAlpha = (1 - k) * 0.6;
+          disc2(c, p.x, p.y, p.size * (1 - k * 0.7), p.color);
+          continue;
+        }
+        if (p.kind === "spark") {
+          c.globalAlpha = 1 - k;
+          c.strokeStyle = p.color;
+          c.lineWidth = p.size * (1 - k) + 0.5;
+          c.beginPath();
+          c.moveTo(p.x, p.y);
+          c.lineTo(p.x - p.vx * 0.03, p.y - p.vy * 0.03);
+          c.stroke();
+          continue;
+        }
+        if (p.kind === "debris") {
+          c.globalAlpha = 1 - k * k;
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(p.rot);
+          c.fillStyle = p.color;
+          c.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+          c.strokeStyle = "rgba(42,31,51,.6)";
+          c.lineWidth = 1;
+          c.strokeRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+          c.restore();
+          continue;
+        }
+        if (p.kind === "smoke") {
+          c.globalAlpha = (1 - k) * 0.45;
+          disc2(c, p.x, p.y, p.size * (0.6 + k), p.color);
+          continue;
+        }
+        if (p.kind === "star") {
+          c.globalAlpha = 1 - k;
+          star2(c, p.x, p.y, p.size * (1 - k * 0.5), p.color, p.rot);
+          continue;
+        }
+        if (p.kind === "ring") {
+          c.globalAlpha = (1 - k) * 0.9;
+          c.strokeStyle = p.color;
+          c.lineWidth = 4 * (1 - k) + 1;
+          c.beginPath();
+          c.arc(p.x, p.y, p.size * easeOut(k), 0, TAU6);
+          c.stroke();
+          continue;
+        }
+        if (p.kind === "soul") {
+          c.globalAlpha = (1 - k) * 0.8;
+          const wob = Math.sin(t2 * 10 + p.x) * 3;
+          disc2(c, p.x + wob, p.y, p.size, p.color);
+          disc2(c, p.x + wob * 0.6, p.y + p.size, p.size * 0.6, p.color);
+          continue;
+        }
+        if (p.kind === "gem") {
+          const hold = 0.35 / p.max, kk = clamp(k);
+          let x, y;
+          if (kk < hold) {
+            const e = easeOut(kk / hold);
+            x = p.x + (p.sx - p.x) * e;
+            y = p.y + (p.sy - p.y) * e - Math.sin(e * Math.PI) * 14;
+          } else {
+            const e = easeOut((kk - hold) / (1 - hold));
+            x = p.sx + (p.tx - p.sx) * e;
+            y = p.sy + (p.ty - p.sy) * e - Math.sin(e * Math.PI) * 40;
+          }
+          c.globalAlpha = 1;
+          c.save();
+          c.translate(x, y);
+          c.rotate(Math.sin(t2 * 6 + p.x) * 0.3);
+          c.shadowColor = p.color;
+          c.shadowBlur = 12;
+          const r = p.size;
+          c.beginPath();
+          c.moveTo(0, -r * 1.3);
+          c.lineTo(r, -r * 0.2);
+          c.lineTo(0, r * 1.3);
+          c.lineTo(-r, -r * 0.2);
+          c.closePath();
+          c.fillStyle = p.color;
+          c.fill();
+          c.shadowBlur = 0;
+          c.strokeStyle = "#2a1f33";
+          c.lineWidth = 1.2;
+          c.stroke();
+          c.fillStyle = "rgba(255,255,255,.7)";
+          c.beginPath();
+          c.moveTo(0, -r * 1.1);
+          c.lineTo(r * 0.45, -r * 0.25);
+          c.lineTo(0, -r * 0.1);
+          c.closePath();
+          c.fill();
+          c.restore();
+          continue;
+        }
+        if (p.kind === "ember" || p.kind === "coin") {
+          const e = easeOut(clamp(k)), mx = (p.sx + p.tx) / 2 + (p.kind === "coin" ? -40 : 0), my = Math.min(p.sy, p.ty) - (p.kind === "coin" ? 70 : 0);
+          const x = (1 - e) ** 2 * p.sx + 2 * (1 - e) * e * mx + e * e * p.tx, y = (1 - e) ** 2 * p.sy + 2 * (1 - e) * e * my + e * e * p.ty;
+          c.globalAlpha = p.kind === "ember" ? 1 - k * 0.5 : 1;
+          if (p.kind === "coin") {
+            disc2(c, x, y, p.size, "#ffc83a");
+            c.strokeStyle = "#b36b00";
+            c.lineWidth = 1.2;
+            c.beginPath();
+            c.arc(x, y, p.size, 0, TAU6);
+            c.stroke();
+            disc2(c, x - 1.2, y - 1.2, 1.4, "#fff3b0");
+          } else disc2(c, x, y, p.size, p.color);
+        }
+      }
+      c.restore();
+      for (const w of this.swipes) {
+        const k = w.t / 0.2;
+        c.save();
+        c.translate(w.x, w.y);
+        c.rotate(w.ang - 1.2 + k * 2.4);
+        c.globalAlpha = (1 - k) * 0.9;
+        c.strokeStyle = w.color;
+        c.lineCap = "round";
+        c.lineWidth = 5 * (1 - k) + 1;
+        c.beginPath();
+        c.arc(0, 0, 16, -0.6, 0.6);
+        c.stroke();
+        c.globalAlpha = (1 - k) * 0.5;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(0, 0, 22, -0.5, 0.5);
+        c.stroke();
+        c.restore();
+      }
+      for (const g of this.ghosts) {
+        const k = easeOut(g.t / g.max), a = g.ang + k * 3;
+        const x = g.x1 + (g.x0 - g.x1) * (1 - k) + Math.cos(a) * 10 * (1 - k), y = g.y1 + (g.y0 - g.y1) * (1 - k) + Math.sin(a) * 10 * (1 - k);
+        c.globalAlpha = 0.85 * (1 - k * 0.6);
+        drawHero(c, g.hero, x, y, 0.8 * (1 - k * 0.4), t2, 0, false);
+        c.globalAlpha = 1;
+      }
+    }
+    // ---------- full-board overlays ----------
+    drawOverlay(c, s2, t2) {
+      const boss = s2.monsters.find((m) => MONSTERS[m.type].boss && m.hp > 0);
+      if (boss && !this.bossCard) {
+        const def = MONSTERS[boss.type], w = 300, x = (BW - w) / 2, y = 6, k = clamp(boss.hp / boss.maxHp);
+        const left = bossTimeLeft(s2), urgent = left !== null && left < 20;
+        c.save();
+        const pg = c.createLinearGradient(0, y, 0, y + 34);
+        pg.addColorStop(0, "rgba(60,14,30,.92)");
+        pg.addColorStop(1, "rgba(24,8,18,.92)");
+        c.fillStyle = pg;
+        rr2(c, x, y, w, 34, 12);
+        c.fill();
+        c.strokeStyle = urgent ? `rgba(255,90,110,${0.6 + Math.sin(t2 * 12) * 0.4})` : "rgba(255,120,140,.55)";
+        c.lineWidth = 1.5;
+        rr2(c, x, y, w, 34, 12);
+        c.stroke();
+        c.save();
+        c.translate(x + 18, y + 17);
+        disc2(c, 0, 0, 13, "#ff4d5e");
+        c.strokeStyle = "#2a1f33";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.arc(0, 0, 13, 0, TAU6);
+        c.stroke();
+        c.fillStyle = "#fff3f0";
+        c.beginPath();
+        c.arc(0, -1, 7, 0, TAU6);
+        c.fill();
+        c.fillRect(-4, 3, 8, 4);
+        disc2(c, -2.6, -1, 1.8, "#2a1f33");
+        disc2(c, 2.6, -1, 1.8, "#2a1f33");
+        c.restore();
+        c.font = "700 11px Fredoka, system-ui, sans-serif";
+        c.textAlign = "left";
+        c.textBaseline = "alphabetic";
+        c.fillStyle = "#ffe6ea";
+        c.fillText(def.name.toUpperCase(), x + 38, y + 14);
+        c.textAlign = "right";
+        c.fillStyle = urgent ? "#ff8a9a" : "#ffd35a";
+        if (left !== null) c.fillText(`${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`, x + w - 10, y + 14);
+        const bx = x + 38, bw = w - 48, by = y + 19, seg = 10;
+        c.fillStyle = "rgba(0,0,0,.45)";
+        rr2(c, bx, by, bw, 9, 4);
+        c.fill();
+        const hg = c.createLinearGradient(bx, 0, bx + bw, 0);
+        hg.addColorStop(0, "#ff3d55");
+        hg.addColorStop(1, "#ffb02e");
+        c.fillStyle = hg;
+        rr2(c, bx, by, Math.max(3, bw * k), 9, 4);
+        c.fill();
+        c.fillStyle = "rgba(255,255,255,.25)";
+        c.fillRect(bx, by + 1, bw * k, 2);
+        c.strokeStyle = "rgba(24,8,18,.9)";
+        c.lineWidth = 1.5;
+        for (let i = 1; i < seg; i++) {
+          const sx = bx + bw / seg * i;
+          c.beginPath();
+          c.moveTo(sx, by);
+          c.lineTo(sx, by + 9);
+          c.stroke();
+        }
+        c.restore();
+      }
+      if (this.bossCard) this.drawBossCard(c, t2);
+      if (this.cutin) this.drawCutin(c, t2);
+      if (this.reveal) this.drawReveal(c, t2);
+    }
+    // Boss entrance: cinema bars, hazard tape, a red burst behind the boss, name and traits
+    drawBossCard(c, t2) {
+      const b = this.bossCard, k = b.t / b.max, def = MONSTERS[b.type];
+      const inK = easeOut(clamp(b.t / 0.35)), outK = k > 0.82 ? (k - 0.82) / 0.18 : 0, vis = 1 - outK;
+      c.save();
+      c.fillStyle = `rgba(12,4,10,${0.55 * vis})`;
+      c.fillRect(0, 0, BW, BH);
+      const v2 = c.createRadialGradient(BW / 2, BH * 0.45, 30, BW / 2, BH * 0.45, BW * 0.8);
+      v2.addColorStop(0, `rgba(255,60,80,${0.35 * vis})`);
+      v2.addColorStop(0.5, `rgba(120,10,30,${0.25 * vis})`);
+      v2.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = v2;
+      c.fillRect(0, 0, BW, BH);
+      c.save();
+      c.translate(BW / 2, BH * 0.45);
+      c.rotate(t2 * 0.8);
+      c.globalAlpha = 0.35 * vis;
+      for (let i = 0; i < 12; i++) {
+        c.rotate(TAU6 / 12);
+        c.fillStyle = i % 2 ? "#ff3d55" : "#8a1020";
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(BW, -40);
+        c.lineTo(BW, 40);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+      const bar = 46 * inK * vis;
+      c.fillStyle = "#05020a";
+      c.fillRect(0, 0, BW, bar);
+      c.fillRect(0, BH - bar, BW, bar);
+      const tape = (y, ang, dir) => {
+        c.save();
+        c.translate(BW / 2, y);
+        c.rotate(ang);
+        c.globalAlpha = vis;
+        const off = (1 - inK) * BW * 1.4 * dir;
+        c.translate(off, 0);
+        c.fillStyle = "#ffcf1a";
+        c.fillRect(-BW, -13, BW * 2, 26);
+        c.save();
+        c.beginPath();
+        c.rect(-BW, -13, BW * 2, 26);
+        c.clip();
+        c.fillStyle = "#1d1220";
+        const sh = t2 * 60 * dir % 28;
+        for (let x = -BW - 28; x < BW + 28; x += 28) {
+          c.beginPath();
+          c.moveTo(x + sh, -13);
+          c.lineTo(x + sh + 12, -13);
+          c.lineTo(x + sh - 4, 13);
+          c.lineTo(x + sh - 16, 13);
+          c.closePath();
+          c.fill();
+        }
+        c.restore();
+        c.font = "700 14px Fredoka, system-ui, sans-serif";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        for (let x = -BW; x < BW; x += 150) {
+          c.fillStyle = "#1d1220";
+          c.fillRect(x + t2 * 40 * dir % 150 - 48, -9, 96, 18);
+          c.fillStyle = "#ffcf1a";
+          c.fillText("WARNING", x + t2 * 40 * dir % 150, 1);
+        }
+        c.restore();
+      };
+      tape(BH * 0.17, -0.08, 1);
+      tape(BH * 0.8, -0.08, -1);
+      const drop = easeBack(clamp((b.t - 0.15) / 0.5));
+      c.save();
+      c.globalAlpha = vis;
+      c.translate(BW / 2, BH * 0.43 - (1 - drop) * 120);
+      c.scale(2.4 * drop + 0.01, 2.4 * drop + 0.01);
+      drawMonster(c, b.type, 0, 0, 1, t2, false, false, false);
+      c.restore();
+      const nk = easeOut(clamp((b.t - 0.45) / 0.3));
+      c.globalAlpha = vis * nk;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = `700 ${Math.round(46 + (1 - nk) * 24)}px Fredoka, system-ui, sans-serif`;
+      c.lineWidth = 10;
+      c.strokeStyle = "#1d0a14";
+      c.strokeText("BOSS", BW / 2, BH * 0.62);
+      const tg = c.createLinearGradient(0, BH * 0.58, 0, BH * 0.66);
+      tg.addColorStop(0, "#ffb3bf");
+      tg.addColorStop(1, "#ff3d55");
+      c.fillStyle = tg;
+      c.fillText("BOSS", BW / 2, BH * 0.62);
+      c.font = "700 22px Fredoka, system-ui, sans-serif";
+      c.lineWidth = 6;
+      c.strokeText(def.name, BW / 2, BH * 0.69);
+      c.fillStyle = "#ffffff";
+      c.fillText(def.name, BW / 2, BH * 0.69);
+      const traits = [def.armor ? `Armor ${Math.round(def.armor * 100)}%` : "", def.regen ? `Heals ${(def.regen * 100).toFixed(1)}%/s` : "", "Must die before the next boss"].filter(Boolean).join("  \xB7  ");
+      c.font = "600 12px Fredoka, system-ui, sans-serif";
+      c.fillStyle = "#ffd0d6";
+      c.fillText(traits, BW / 2, BH * 0.735);
+      c.restore();
+    }
+    drawCutin(c, t2) {
+      const ci = this.cutin, k = ci.t / ci.max, def = HERO_BY_ID[ci.hero], rc = RARITIES[def.rarity];
+      const inK = easeOut(clamp(k / 0.2)), outK = k > 0.8 ? (k - 0.8) / 0.2 : 0;
+      const off = (1 - inK) * -BW + outK * BW * 1.2;
+      c.save();
+      c.fillStyle = `rgba(10,6,24,${0.45 * (1 - outK)})`;
+      c.fillRect(0, 0, BW, BH);
+      c.translate(off, 0);
+      const y0 = BH * 0.3, h = 150;
+      c.beginPath();
+      c.moveTo(-40, y0 + 40);
+      c.lineTo(BW + 40, y0 - 20);
+      c.lineTo(BW + 40, y0 + h - 20);
+      c.lineTo(-40, y0 + h + 40);
+      c.closePath();
+      const g = c.createLinearGradient(0, y0, BW, y0 + h);
+      g.addColorStop(0, rc.color);
+      g.addColorStop(1, "#2a1f4a");
+      c.fillStyle = g;
+      c.fill();
+      c.save();
+      c.clip();
+      c.strokeStyle = "rgba(255,255,255,.35)";
+      c.lineWidth = 2;
+      for (let i = 0; i < 14; i++) {
+        const yy = y0 - 20 + (i * 37 + t2 * 900) % (h + 60), xx = (i * 113 + t2 * 1600) % (BW + 200) - 100;
+        c.beginPath();
+        c.moveTo(xx, yy);
+        c.lineTo(xx - 90, yy + 14);
+        c.stroke();
+      }
+      c.restore();
+      c.strokeStyle = "#ffffff";
+      c.lineWidth = 3;
+      c.stroke();
+      drawHero(c, def.id, 100, y0 + h / 2 + 18, 2.9, t2, t2 % 0.4 < 0.18 ? 0.18 : 0, true, 0.3);
+      c.font = "700 13px Fredoka, system-ui, sans-serif";
+      c.textAlign = "left";
+      c.fillStyle = "#fff";
+      c.fillText(def.name.toUpperCase(), 190, y0 + 52);
+      c.font = "italic 700 34px Fredoka, system-ui, sans-serif";
+      c.lineWidth = 7;
+      c.strokeStyle = "#1d1636";
+      const words = def.skill.name.split(" "), line1 = words.slice(0, Math.ceil(words.length / 2)).join(" "), line2 = words.slice(Math.ceil(words.length / 2)).join(" ");
+      c.strokeText(line1, 186, y0 + 88);
+      c.fillStyle = "#fff6c8";
+      c.fillText(line1, 186, y0 + 88);
+      if (line2) {
+        c.strokeText(line2, 206, y0 + 122);
+        c.fillText(line2, 206, y0 + 122);
+      }
+      c.restore();
+    }
+    drawReveal(c, t2) {
+      const r = this.reveal, k = r.t / r.max, def = HERO_BY_ID[r.hero], rc = RARITIES[def.rarity];
+      const fade = k > 0.85 ? 1 - (k - 0.85) / 0.15 : clamp(k / 0.08);
+      c.save();
+      c.globalAlpha = fade;
+      c.fillStyle = "rgba(10,6,24,.78)";
+      c.fillRect(0, 0, BW, BH);
+      c.save();
+      c.translate(BW / 2, BH * 0.45);
+      c.rotate(t2 * 0.6);
+      for (let i = 0; i < 16; i++) {
+        c.rotate(TAU6 / 16);
+        const g = c.createLinearGradient(0, 0, BW, 0);
+        g.addColorStop(0, rc.glow);
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        c.fillStyle = g;
+        c.globalAlpha = fade * 0.35;
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(BW, -28);
+        c.lineTo(BW, 28);
+        c.closePath();
+        c.fill();
+      }
+      c.restore();
+      c.globalAlpha = fade;
+      const halo2 = c.createRadialGradient(BW / 2, BH * 0.45, 10, BW / 2, BH * 0.45, 140);
+      halo2.addColorStop(0, rc.glow);
+      halo2.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = halo2;
+      c.fillRect(0, 0, BW, BH);
+      const pk = clamp((r.t - 0.12) / 0.45);
+      if (pk > 0) drawHero(c, def.id, BW / 2, BH * 0.45 + 10, 3.4 * easeBack(pk), t2, 0, true, pk < 1 ? 0.5 * (1 - pk) : 0);
+      const tk = clamp((r.t - 0.35) / 0.3);
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.font = `700 ${Math.round(40 + (1 - easeOut(tk)) * 30)}px Fredoka, system-ui, sans-serif`;
+      c.globalAlpha = fade * tk;
+      c.lineWidth = 9;
+      c.strokeStyle = "#1d1636";
+      const title = `${rc.name.toUpperCase()}!`;
+      c.strokeText(title, BW / 2, BH * 0.16);
+      c.fillStyle = rc.color;
+      c.fillText(title, BW / 2, BH * 0.16);
+      c.font = "700 24px Fredoka, system-ui, sans-serif";
+      c.lineWidth = 6;
+      c.strokeText(def.name, BW / 2, BH * 0.76);
+      c.fillStyle = "#ffffff";
+      c.fillText(def.name, BW / 2, BH * 0.76);
+      c.font = "600 14px Fredoka, system-ui, sans-serif";
+      c.fillStyle = "#e8dcff";
+      c.fillText(`${def.role} \xB7 ${def.skill.name}`, BW / 2, BH * 0.82);
+      c.globalAlpha = fade * 0.7;
+      c.font = "600 12px Fredoka, system-ui, sans-serif";
+      c.fillText("tap to continue", BW / 2, BH * 0.93);
+      c.restore();
+    }
+  };
+  function trailColor(kind) {
+    return {
+      fire: "#ff8a2a",
+      spark: "#ffd84a",
+      ice: "#bff6ff",
+      shade: "#b46bff",
+      holy: "#ffe07a",
+      bolt: "#bfe8ff",
+      star: "#fff3a0",
+      spirit: "#ffb04a",
+      skull: "#9dff9a",
+      venom: "#7dff9a",
+      rot: "#9dff7a",
+      chain: "#c08bff",
+      rune: "#6fd2ff"
+    }[kind] ?? "#ffffff";
+  }
+  function disc2(c, x, y, r, col) {
+    c.beginPath();
+    c.arc(x, y, Math.max(0.1, r), 0, TAU6);
+    c.fillStyle = col;
+    c.fill();
+  }
+  function star2(c, x, y, r, col, rot = 0) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = rot - Math.PI / 2 + i * Math.PI / 5, rr3 = i % 2 ? r * 0.45 : r;
+      c.lineTo(x + Math.cos(a) * rr3, y + Math.sin(a) * rr3);
+    }
+    c.closePath();
+    c.fillStyle = col;
+    c.fill();
+  }
+  function rr2(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  // src/backdrop.ts
+  var PALS = {
+    menu: { sky: ["#0f0a26", "#2a1f5a", "#5a3a8e"], glow: "rgba(255,190,120,.35)", hills: ["#1f1645", "#2a1f5a", "#3a2a70"], fog: "rgba(150,120,230,.10)", part: "spark" },
+    meadow: { sky: ["#1f3f86", "#4f8fd6", "#a8dcf2"], glow: "rgba(255,240,180,.45)", hills: ["#2a5a46", "#2f7a44", "#4fa84a"], fog: "rgba(255,255,255,.10)", part: "firefly" },
+    frost: { sky: ["#1a2f5e", "#5a86c0", "#d6ecff"], glow: "rgba(220,240,255,.45)", hills: ["#5a78a8", "#8aaad0", "#e0f0ff"], fog: "rgba(255,255,255,.16)", part: "snow" },
+    ember: { sky: ["#12030a", "#4a0f14", "#b0381a"], glow: "rgba(255,120,40,.45)", hills: ["#1a0808", "#2e0e0e", "#4a1712"], fog: "rgba(255,90,40,.10)", part: "ember" },
+    crypt: { sky: ["#050f12", "#12302e", "#2f6a5e"], glow: "rgba(150,255,210,.25)", hills: ["#0a1c1a", "#12302b", "#1f463e"], fog: "rgba(160,255,220,.10)", part: "bubble" },
+    void: { sky: ["#03020a", "#160c3a", "#3a1f7a"], glow: "rgba(200,150,255,.40)", hills: ["#0c0620", "#160d36", "#22154e"], fog: "rgba(180,140,255,.10)", part: "star" }
+  };
+  var cv = null;
+  var ctx2 = null;
+  var theme = "menu";
+  var animate = true;
+  var last = 0;
+  var t = 0;
+  var W = 0;
+  var H = 0;
+  var S = 1;
+  var ridges = [];
+  function makeRidges() {
+    ridges.length = 0;
+    for (let l = 0; l < 3; l++) {
+      const pts = [], n = 48;
+      let seed = 13 + l * 31;
+      const rnd2 = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+      const ph = rnd2() * 10;
+      for (let i = 0; i <= n; i++) {
+        const x = i / n;
+        pts.push(Math.sin(x * (5 + l * 2) + ph) * 0.45 + Math.sin(x * (13 + l * 3) + ph * 2) * 0.2 + rnd2() * 0.12);
+      }
+      ridges.push(pts);
+    }
+  }
+  function resize() {
+    if (!cv) return;
+    S = Math.min(1.25, window.devicePixelRatio || 1);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    cv.width = Math.round(W * S);
+    cv.height = Math.round(H * S);
+    draw2();
+  }
+  function initBackdrop() {
+    cv = document.getElementById("backdrop");
+    if (!cv) return;
+    ctx2 = cv.getContext("2d");
+    makeRidges();
+    resize();
+    addEventListener("resize", resize);
+    const loop = (now) => {
+      const dt = Math.min(0.1, (now - last) / 1e3);
+      if (animate && !document.hidden && dt >= 1 / 30) {
+        last = now;
+        t += dt;
+        draw2();
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+  function setBackdrop(id) {
+    if (PALS[id] && id !== theme) {
+      theme = id;
+      draw2();
+    }
+  }
+  function setBackdropAnimated(on) {
+    animate = on && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    draw2();
+  }
+  function draw2() {
+    if (!ctx2 || !cv) return;
+    const c = ctx2, P2 = PALS[theme];
+    c.setTransform(S, 0, 0, S, 0, 0);
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, P2.sky[0]);
+    g.addColorStop(0.55, P2.sky[1]);
+    g.addColorStop(1, P2.sky[2]);
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    const gx = W * 0.72, gy = H * 0.3, gr = Math.max(W, H) * 0.45;
+    const rg = c.createRadialGradient(gx, gy, 10, gx, gy, gr);
+    rg.addColorStop(0, P2.glow);
+    rg.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = rg;
+    c.fillRect(0, 0, W, H);
+    if (theme === "void" || theme === "menu") {
+      for (let i = 0; i < 90; i++) {
+        const x = i * 137.5 % W, y = i * 71.3 % (H * 0.7), a = 0.3 + 0.5 * Math.abs(Math.sin(t * 0.8 + i));
+        c.fillStyle = `rgba(255,255,255,${a * 0.7})`;
+        c.fillRect(x, y, 1.5, 1.5);
+      }
+    }
+    for (let l = 0; l < 3; l++) {
+      const base = H * (0.62 + l * 0.12), amp = H * (0.12 - l * 0.025), drift = t * (4 + l * 6) % W;
+      c.fillStyle = P2.hills[l];
+      c.beginPath();
+      c.moveTo(0, H);
+      const pts = ridges[l], n2 = pts.length - 1;
+      for (let i = 0; i <= n2; i++) {
+        const x = i / n2 * (W + 200) - 100 - drift * 0.15;
+        c.lineTo(x, base - pts[i] * amp);
+      }
+      c.lineTo(W + 100, H);
+      c.closePath();
+      c.fill();
+      const fg = c.createLinearGradient(0, base - amp, 0, base + amp);
+      fg.addColorStop(0, "rgba(0,0,0,0)");
+      fg.addColorStop(1, P2.fog);
+      c.fillStyle = fg;
+      c.fillRect(0, base - amp, W, amp * 2);
+    }
+    const n = Math.round(Math.min(90, W * H / 18e3));
+    for (let i = 0; i < n; i++) {
+      const sp = 0.02 + i % 7 * 6e-3, p = (t * sp + i * 0.137) % 1;
+      let x = i * 97.3 % W + Math.sin(t * 0.7 + i) * 18, y = 0, r = 1.6 + i % 3, col = "rgba(255,255,255,.8)";
+      switch (P2.part) {
+        case "snow":
+          y = p * H;
+          col = "rgba(255,255,255,.85)";
+          break;
+        case "ember":
+          y = H - p * H;
+          col = `rgba(255,${120 + i % 5 * 20},40,${0.9 * (1 - p)})`;
+          r = 1.5 + i % 2;
+          break;
+        case "bubble":
+          y = H - p * H * 0.8;
+          col = `rgba(180,255,230,${0.5 * (1 - p)})`;
+          break;
+        case "firefly":
+          y = H * 0.45 + i * 53 % (H * 0.5) + Math.cos(t + i) * 10;
+          col = `rgba(240,255,150,${0.25 + 0.6 * Math.max(0, Math.sin(t * 2 + i))})`;
+          r = 2;
+          break;
+        case "star":
+        case "spark":
+          y = i * 61.7 % H + Math.sin(t * 0.5 + i) * 8;
+          col = `rgba(220,200,255,${0.2 + 0.6 * Math.abs(Math.sin(t * 1.3 + i * 2))})`;
+          r = 1.4;
+          break;
+      }
+      if (P2.part === "bubble") {
+        c.strokeStyle = col;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.arc(x, y, r + 1, 0, Math.PI * 2);
+        c.stroke();
+      } else {
+        c.fillStyle = col;
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    const v2 = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+    v2.addColorStop(0, "rgba(8,5,20,0)");
+    v2.addColorStop(1, "rgba(8,5,20,.55)");
+    c.fillStyle = v2;
+    c.fillRect(0, 0, W, H);
+  }
+
+  // src/main.ts
+  var $ = (id) => document.getElementById(id);
+  var canvas = $("board");
+  var ctx3 = canvas.getContext("2d");
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = BW * dpr;
+  canvas.height = BH * dpr;
+  function fitCanvas() {
+    const want = Math.max(1, Math.min(3, Math.round(canvas.clientWidth * (window.devicePixelRatio || 1) / BW * 4) / 4));
+    if (!canvas.clientWidth || want === dpr) return;
+    dpr = want;
+    canvas.width = BW * dpr;
+    canvas.height = BH * dpr;
+    applyFxQuality(ctx3, settings.fx === "low");
+  }
+  new ResizeObserver(fitCanvas).observe(canvas);
+  function fitLayout() {
+    const app = $("app"), top = document.querySelector(".side.left"), bot = document.querySelector(".side.right");
+    if (!top || !bot) return;
+    const vw = document.documentElement.clientWidth, vh = window.innerHeight, maxW = Math.min(560, vw - 12);
+    let W2 = maxW;
+    for (let k = 0; k < 3; k++) {
+      app.style.setProperty("--W", `${W2}px`);
+      const avail = vh - top.offsetHeight - bot.offsetHeight - 34;
+      W2 = Math.max(250, Math.min(maxW, Math.floor((avail - 6) * 450 / 500 + 6)));
+    }
+    app.style.setProperty("--W", `${W2}px`);
+    app.classList.toggle("narrow", W2 < 318);
+    app.classList.toggle("compact", W2 < 430);
+  }
+  var fitRaf = 0;
+  var queueFit = () => {
+    cancelAnimationFrame(fitRaf);
+    fitRaf = requestAnimationFrame(fitLayout);
+  };
+  window.addEventListener("resize", queueFit);
+  document.fonts?.ready.then(queueFit);
+  var wideMq = matchMedia("(min-width:99999px)");
+  function placePanel() {
+    const p = $("panel");
+    if (wideMq.matches) $("paneldock").prepend(p);
+    else document.querySelector(".boardwrap").appendChild(p);
+  }
+  wideMq.addEventListener("change", placePanel);
+  var profile = loadProfile();
+  var settings = loadSettings();
+  var juice = new Juice();
+  juice.onCoin = () => {
+    const g = $("gold").parentElement;
+    g.classList.remove("bump");
+    void g.offsetWidth;
+    g.classList.add("bump");
+  };
+  function applySettings() {
+    setVolumes(settings.sound, settings.music, settings.sfx);
+    applyFxQuality(ctx3, settings.fx === "low");
+    view.low = settings.fx === "low";
+    view.nums = settings.numbers;
+    view.noShake = !settings.shake;
+    juice.low = settings.fx === "low";
+    juice.cinematic = settings.cinematic;
+    setBackdropAnimated(settings.fx !== "low");
+  }
+  var s = newGame();
+  var mode = "loading";
+  var paused = false;
+  var speed = 1;
+  var view = { selected: -1, dragFrom: -1, dragX: 0, dragY: 0, hover: -1, t: 0 };
+  view.juice = juice;
+  applySettings();
+  var PORTRAIT_PX = 128;
+  var portraitCache = /* @__PURE__ */ new Map();
+  function renderPortrait(id) {
+    const cv2 = document.createElement("canvas");
+    cv2.width = cv2.height = PORTRAIT_PX;
+    const c = cv2.getContext("2d");
+    drawHero(c, id, PORTRAIT_PX / 2, PORTRAIT_PX / 2 + PORTRAIT_PX * 0.08, PORTRAIT_PX / 52, 0.6, 0, true);
+    portraitCache.set(id, cv2);
+    return cv2;
+  }
+  function portrait(id, size, locked = false) {
+    const src = portraitCache.get(id) ?? renderPortrait(id);
+    const cv2 = document.createElement("canvas");
+    cv2.width = cv2.height = size * 2;
+    cv2.style.width = cv2.style.height = size + "px";
+    const c = cv2.getContext("2d");
+    c.drawImage(src, 0, 0, size * 2, size * 2);
+    if (locked) {
+      c.globalCompositeOperation = "source-atop";
+      c.fillStyle = "rgba(18,13,36,.92)";
+      c.fillRect(0, 0, size * 2, size * 2);
+    }
+    return cv2;
+  }
+  function fillPortraits(root) {
+    root.querySelectorAll("[data-portrait]").forEach((el) => {
+      el.appendChild(portrait(el.dataset.portrait, Number(el.dataset.size || 52), el.dataset.locked === "1"));
+    });
+  }
+  function special(d) {
+    const out = [];
+    if (d.splash) out.push(`Splash ${d.splash}`);
+    if (d.slow) out.push(`Slow ${Math.round(d.slow.pct * 100)}%`);
+    if (d.stun) out.push(`${Math.round(d.stun.chance * 100)}% stun`);
+    if (d.dot) out.push(`Curse ${d.dot.dps}/s`);
+    if (d.crit) out.push(`${Math.round(d.crit.chance * 100)}% crit \xD7${d.crit.mult}`);
+    if (d.chain) out.push(`Hits +${d.chain} foes`);
+    if (d.execute) out.push(`Reaps below ${Math.round(d.execute * 100)}%`);
+    return out.join(" \xB7 ") || "Single target";
+  }
+  var facTag = (id) => {
+    const f = factionOf(id);
+    const F = FACTIONS[f];
+    return `<span class="ftag" style="--fc:${F.color}">${F.name}</span>`;
+  };
+  var rarityTag = (r) => `<span class="tag" style="--rc:${RARITIES[r].color}">${RARITIES[r].name}</span>`;
+  var gem = '<i class="gem"></i>';
+  var coin = '<i class="coin"></i>';
+  var TIPS = [
+    "Three of the same hero on one spot can merge into a rarer one: double-tap them.",
+    "Drag a hero onto the same hero to stack them.",
+    "Bosses drop luck stones. Two stones = a 25% shot at a Legendary.",
+    "Golden elite monsters drop crystals. Treasure levels are full of them.",
+    "Unlock heroes with crystals of their faction. Prism crystals count as any type.",
+    "Fuse 5 crystals into 1 of the next tier at the Forge.",
+    "Bosses drop Legend Sigils, needed to unlock every Legendary hero.",
+    "Earn 3 stars on a level: clear it, keep the road under 50 monsters, and meet its bonus goal.",
+    "Iron Fang's howl makes nearby heroes attack 50% faster.",
+    "Three Necro heroes on the board make slain monsters rise and fight for you.",
+    "Three Holy heroes give every hero +20% damage against bosses.",
+    "The Bone Captain's legion marches straight into the monsters.",
+    "Bone Captain + Graveyard Kid + Bone Weaver craft the Mythic Ossuary Archon.",
+    "Kill each boss before the next one arrives, or the run ends."
+  ];
+  async function boot() {
+    const bar = $("loadbar"), pct = $("loadpct"), tip = $("loadtip");
+    let tipI = Math.floor(Math.random() * TIPS.length);
+    const showTip = () => {
+      tip.innerHTML = `<b>TIP:</b> ${TIPS[tipI]}`;
+    };
+    showTip();
+    $("herocount").textContent = String(HEROES.length);
+    const tipTimer = setInterval(() => {
+      tipI = (tipI + 1) % TIPS.length;
+      showTip();
+    }, 2600);
+    const t0 = performance.now();
+    const scene = makeScene($("loadscene"), 360, 240, ["ironwolf", "squire", "frost", "phoenix", "sage", "dragon"], true);
+    startScene(scene);
+    const steps = [
+      { label: "Loading fonts", run: () => Promise.race([Promise.all([document.fonts?.load("700 20px Fredoka"), document.fonts?.load('20px "Lilita One"')]).then(() => void 0), new Promise((r) => setTimeout(r, 2500))]) },
+      { label: "Unrolling the tower maps", run: () => preloadBoards() },
+      ...MAPS.map((m) => ({ label: `Painting ${m.name}`, run: () => {
+        getBg(m.id, dpr);
+      } })),
+      ...HEROES.map((h) => ({ label: `Summoning ${h.name}`, run: () => {
+        renderPortrait(h.id);
+      } })),
+      { label: "Reading your save", run: () => {
+        profile = loadProfile();
+        const L = LEVEL_BY_ID[currentLevel(profile)];
+        $("loadribbon").textContent = `Chapter ${L.chapter + 1} \xB7 ${BOARDS[boardFor(L.chapter, L.kind, L.num)].name}`;
+      } }
+    ];
+    for (let i = 0; i < steps.length; i++) {
+      $("loadstep").textContent = steps[i].label + "\u2026";
+      await steps[i].run();
+      const p = Math.round((i + 1) / steps.length * 100);
+      bar.style.width = p + "%";
+      pct.textContent = p + "%";
+      await new Promise((r) => setTimeout(r, 35));
+    }
+    const left = 2200 - (performance.now() - t0);
+    if (left > 0) await new Promise((r) => setTimeout(r, left));
+    $("loadstep").textContent = "Ready!";
+    const btn = $("tapstart");
+    $("tapwrap").hidden = false;
+    btn.focus();
+    await new Promise((r) => btn.addEventListener("click", () => {
+      unlockAudio();
+      applySettings();
+      play("legendary");
+      r();
+    }, { once: true }));
+    clearInterval(tipTimer);
+    $("loading").classList.add("done");
+    setTimeout(() => {
+      $("loading").hidden = true;
+      stopScene(scene);
+    }, 400);
+  }
+  var screen = $("screen");
+  var screenName = "home";
+  var homeScene = null;
+  var gemIcon = (type, tier) => `<i class="cg t${tier}" style="--c:${CRYSTALS[type].color};--l:${CRYSTALS[type].light}" title="${CRYSTALS[type].name} ${TIERS[tier]}"></i>`;
+  var sigilIcon = '<i class="sigil" title="Legend Sigil"></i>';
+  var coreIcon = '<i class="core" title="Mythic Core"></i>';
+  function costHtml(c) {
+    if (!c) return "Free";
+    const parts = [];
+    c.tiers.forEach((n, t2) => {
+      if (n) {
+        const have = profile.inv[c.type][t2] + profile.inv.prism[t2];
+        parts.push(`<span class="${have < n ? "short" : ""}">${gemIcon(c.type, t2)}${n}</span>`);
+      }
+    });
+    if (c.sigil) parts.push(`<span class="${profile.sigils < c.sigil ? "short" : ""}">${sigilIcon}${c.sigil}</span>`);
+    if (c.core) parts.push(`<span class="${profile.cores < c.core ? "short" : ""}">${coreIcon}${c.core}</span>`);
+    return `<span class="cost">${parts.join("")}</span>`;
+  }
+  function walletHtml() {
+    return `<span class="wallet">${CRYSTAL_TYPES.map((t2) => `<span>${gemIcon(t2, 1)}<b>${crystalTotal(profile, t2)}</b></span>`).join("")}<span>${sigilIcon}<b>${profile.sigils}</b></span></span>`;
+  }
+  function showScreen(name) {
+    mode = "menu";
+    screenName = name;
+    screen.hidden = false;
+    setBackdrop("menu");
+    $("mapbg").classList.remove("on");
+    const head2 = (title) => `<header class="sh"><button class="back" data-act="home" aria-label="Back">\u2039</button>
+    <h2>${title}</h2>${walletHtml()}</header>`;
+    if (name === "home") screen.innerHTML = homeHtml();
+    if (name === "roadmap") screen.innerHTML = head2("Roadmap") + roadmapHtml() + tabBar("roadmap");
+    if (name === "heroes") screen.innerHTML = head2("Heroes") + heroesHtml();
+    if (name === "forge") screen.innerHTML = head2("Forge") + forgeHtml();
+    if (name === "scores") screen.innerHTML = head2("Scoreboard") + scoresHtml();
+    if (name === "help") screen.innerHTML = head2("How to play") + helpHtml();
+    if (name === "settings") screen.innerHTML = head2("Settings") + settingsHtml(false) + tabBar("settings");
+    if (name === "bestiary") screen.innerHTML = head2("Bestiary") + bestiaryHtml() + tabBar("bestiary");
+    playMusic("menu");
+    fillPortraits(screen);
+    stopScene(homeScene);
+    homeScene = null;
+    const hs = screen.querySelector("#homescene");
+    if (hs) {
+      homeScene = makeScene(hs, 340, 230, ["squire", "sage", "phoenix", "archer"], true);
+      startScene(homeScene);
+    }
+    screen.querySelectorAll("canvas[data-map]").forEach((cv2) => {
+      const bg = getBg(cv2.dataset.map, dpr);
+      cv2.width = 180;
+      cv2.height = 200;
+      const c = cv2.getContext("2d");
+      c.drawImage(bg, 0, 0, 180, 200);
+      if (cv2.dataset.locked === "1") {
+        c.fillStyle = "rgba(18,13,36,.65)";
+        c.fillRect(0, 0, 180, 200);
+      }
+    });
+    screen.querySelectorAll("canvas[data-mon]").forEach((cv2) => {
+      const boss = cv2.dataset.boss === "1", size = boss ? 84 : 64, k2 = 2;
+      cv2.width = cv2.height = size * k2;
+      cv2.style.width = cv2.style.height = size + "px";
+      const c = cv2.getContext("2d");
+      c.scale(k2, k2);
+      c.translate(size / 2, size / 2 + 4);
+      const def = MONSTERS[cv2.dataset.mon], k = size / ((def?.size ?? 14) * (boss ? 3.1 : 3.4));
+      c.scale(k, k);
+      drawMonster(c, cv2.dataset.mon, 0, 0, 1, 1.3, false, false, false);
+      if (cv2.dataset.locked === "1") {
+        c.setTransform(k2, 0, 0, k2, 0, 0);
+        c.globalCompositeOperation = "source-atop";
+        c.fillStyle = "rgba(22,16,44,.9)";
+        c.fillRect(0, 0, size, size);
+      }
+    });
+    screen.scrollTop = 0;
+    if (name === "roadmap") {
+      const n = screen.querySelector(".node.current");
+      if (n) screen.scrollTop = Math.max(0, n.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop - screen.clientHeight * 0.55);
+    }
+  }
+  var IC = {
+    swords: '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#3a1c00" stroke-width="2" stroke-linejoin="round"><path d="M5 4l3 0 14 14-3 3L5 7z" fill="#eef2fa"/><path d="M27 4l-3 0-14 14 3 3 14-14z" fill="#dfe6f2"/><path d="M8 18l6 6M18 24l6-6" stroke-width="3.4" stroke-linecap="round"/><path d="M8 18l6 6M18 24l6-6" stroke="#c98a2a" stroke-width="1.6" stroke-linecap="round"/><circle cx="6" cy="27" r="2.6" fill="#e8463c"/><circle cx="26" cy="27" r="2.6" fill="#3f7ad8"/><path d="M9 23l-3 4M23 23l3 4" stroke-width="2.6"/></g></svg>',
+    anvil: '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#1d1530" stroke-width="1.8" stroke-linejoin="round"><path d="M4 9h20c0 3 2 5 5 5v2H20l-2 4h3v4H9v-4h3l-2-4c-4 0-6-3-6-7z" fill="#5a6070"/><path d="M5 10h18" stroke="#8a90a2"/><path d="M14 2l3 5M20 3l-1 4M24 6l-3 2" stroke="#ffb02e" stroke-linecap="round"/></g></svg>',
+    trophy: '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#3a1c00" stroke-width="1.8" stroke-linejoin="round"><path d="M9 4h14v7a7 7 0 0 1-14 0z" fill="#ffc83a"/><path d="M9 7H5c0 5 2 7 5 7M23 7h4c0 5-2 7-5 7" fill="none"/><path d="M14 18h4v5h-4z" fill="#e89a12"/><rect x="9" y="23" width="14" height="5" rx="1.5" fill="#8a5a2a"/><path d="M13 7v4" stroke="#fff4b0" stroke-linecap="round"/></g></svg>',
+    book: '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#1d1530" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7c4-2 9-2 13 1v19c-4-3-9-3-13-1z" fill="#f4e2b8"/><path d="M29 7c-4-2-9-2-13 1v19c4-3 9-3 13-1z" fill="#fff0d0"/><text x="22" y="20" font-size="10" font-weight="700" fill="#2f9a5a" stroke="none" text-anchor="middle">?</text><text x="9.5" y="20" font-size="10" font-weight="700" fill="#2f9a5a" stroke="none" text-anchor="middle">?</text></g></svg>',
+    pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12a7 7 0 0 0-14 0c0 5 7 12 7 12z" fill="#e8dcc0" stroke="#1d1530" stroke-width="1.6"/><circle cx="12" cy="10" r="2.6" fill="#4a3a6a"/></svg>',
+    home: '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#1d1530" stroke-width="1.8" stroke-linejoin="round"><path d="M4 28V13h4v3h3v-3h4v3h2v-3h4v3h3v-3h4v15z" fill="currentColor"/><path d="M13 28v-6a3 3 0 0 1 6 0v6z" fill="#4a2a0c"/><path d="M16 13V4l5 2-5 2" fill="#e8463c"/></g></svg>',
+    beast: '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#1d1530" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="3" width="22" height="26" rx="3" fill="#3f8a4a"/><rect x="5" y="3" width="5" height="26" rx="2" fill="#2f6a3a"/><circle cx="18.5" cy="15" r="6" fill="#9fe86a"/><circle cx="16.5" cy="14" r="1.4" fill="#1d1530" stroke="none"/><circle cx="20.5" cy="14" r="1.4" fill="#1d1530" stroke="none"/><path d="M14 10l1.5 2.5M23 10l-1.5 2.5"/></g></svg>',
+    tower: '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#1d1530" stroke-width="1.8" stroke-linejoin="round"><path d="M9 29V12h14v17z" fill="currentColor"/><path d="M7 12V6h3v3h3V6h6v3h3V6h3v6z" fill="currentColor"/><path d="M14 29v-6a2 2 0 0 1 4 0v6z" fill="#4a2a0c"/><rect x="14" y="14" width="4" height="4" rx="1" fill="#4a2a0c"/></g></svg>',
+    gear: '<svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="#1d1530" stroke-width="1.8" stroke-linejoin="round"><path d="M14 3h4l1 4 3 1.5 3.5-2 3 3-2 3.5L28 16l-.5 1 0 0L27 19l2 3.5-3 3-3.5-2L19 25l-1 4h-4l-1-4-3-1.5-3.5 2-3-3 2-3.5L4 16l1-3-2-3.5 3-3 3.5 2L13 7z" fill="currentColor"/><circle cx="16" cy="16" r="4.5" fill="#2a2140"/></g></svg>'
+  };
+  function tabBar(active) {
+    const t2 = (act, ic, label) => `<button class="tab ${act === active ? "on" : ""}" data-act="${act}" ${act === active ? 'aria-current="page"' : ""}>${ic}<span>${label}</span></button>`;
+    return `<nav class="tabbar" aria-label="Main">${t2("home", IC.home, "Home")}${t2("bestiary", IC.beast, "Bestiary")}${t2("roadmap", IC.tower, "Maps")}${t2("settings", IC.gear, "Settings")}</nav>`;
+  }
+  var titleHtml = (cls) => `<div class="tw"><h1 class="gtitle ${cls}" aria-label="Hero Pact Defense"><span class="ln" data-t="Hero Pact"><span class="fg">Hero Pact</span></span><span class="ln" data-t="Defense"><span class="fg">Defense</span></span></h1><i class="spk" style="left:-16px;top:18%">\u2726</i><i class="spk" style="right:-14px;top:52%;animation-delay:.8s">\u2726</i><i class="spk" style="right:-4px;top:-4%;font-size:13px;animation-delay:1.4s">\u2726</i></div>`;
+  function homeHtml() {
+    const stars = totalStars(profile), done = LEVELS.filter((l) => (l.kind === "level" || l.kind === "boss") && cleared(profile, l.id)).length;
+    const cur = currentLevel(profile), L = LEVEL_BY_ID[cur], board = BOARDS[boardFor(L.chapter, L.kind, L.num)];
+    const gems = CRYSTAL_TYPES.reduce((a, t2) => a + crystalTotal(profile, t2), 0);
+    const best = [...profile.heroes].sort((a, b) => HERO_BY_ID[b].rarity - HERO_BY_ID[a].rarity)[0] ?? "squire";
+    return `<div class="home dungeon2">
+    <header class="htop">
+      <div class="who"><span class="ava"><span data-portrait="${best}" data-size="46"></span><b>Lv ${done + 1}</b></span><span><b>Commander</b><small>${profile.heroes.length}/${HEROES.length} heroes</small></span></div>
+      <div class="cur"><span class="cpill">${gemIcon("arcane", 1)}<b>${gems}</b></span><span class="cpill">${coreIcon}<b>${profile.cores}</b></span><span class="cpill"><i class="st">\u2605</i><b>${stars}</b></span></div>
+    </header>
+    <p class="gsub hsub">Summon<i>\u2726</i>Stack<i>\u2726</i>Merge<i>\u2726</i>Defend</p>
+    ${titleHtml("htitle")}
+    <div class="oframe hframe"><canvas id="homescene" aria-hidden="true"></canvas><span class="loc">${IC.pin}Level ${cur} \xB7 ${board.name}</span></div>
+    <button class="goldbtn wide playbtn" data-act="roadmap">${IC.swords}Play \xB7 Level ${cur}</button>
+    <div class="cgrid">
+      <button class="cbtn c1" data-act="heroes"><span data-portrait="sage" data-size="34"></span>Heroes</button>
+      <button class="cbtn c2" data-act="forge">${IC.anvil}Forge</button>
+      <button class="cbtn c3" data-act="scores">${IC.trophy}Scoreboard</button>
+      <button class="cbtn c4" data-act="help">${IC.book}How to play</button>
+    </div>
+  </div>${tabBar("home")}`;
+  }
+  function bestiaryHtml() {
+    return `<div class="bestiary">${CHAPTER_BOARDS.map((pair, c) => pair.map((bid) => {
+      const open = chapterOpen(profile, c), f = BOARD_MONSTERS[bid];
+      const ids = [...f.normal, ...f.bosses];
+      return `<section class="bsec" data-board="${bid}"><h3><small>Chapter ${c + 1}</small>${BOARDS[bid].name}${open ? "" : ' <span class="lock">Locked</span>'}</h3>
+      <div class="bgrid">${ids.map((id) => {
+        const boss = MONSTERS[id]?.boss;
+        return `<div class="bcell ${boss ? "boss" : ""}"><canvas data-mon="${id}" ${boss ? 'data-boss="1"' : ""} ${open ? "" : 'data-locked="1"'}></canvas><small>${open ? MONSTERS[id]?.name ?? id : "???"}</small></div>`;
+      }).join("")}</div></section>`;
+    }).join("")).join("")}</div>`;
+  }
+  var MAIN_X = [50, 74, 50, 26, 50, 74, 50, 26];
+  var STEP = 138;
+  function nodeIcon(kind) {
+    if (kind === "treasure") return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="11" rx="2" fill="#c97a2a" stroke="#2a1f33" stroke-width="1.6"/><path d="M3 9a9 5 0 0 1 18 0" fill="#e89a3a" stroke="#2a1f33" stroke-width="1.6"/><rect x="10" y="11" width="4" height="5" rx="1" fill="#ffd35a" stroke="#2a1f33"/></svg>';
+    if (kind === "elite") return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-5 0-8 3-8 7 0 3 2 4 3 5v3h10v-3c1-1 3-2 3-5 0-4-3-7-8-7z" fill="#f4efe2" stroke="#2a1f33" stroke-width="1.6"/><circle cx="9" cy="11" r="2" fill="#c43b4e"/><circle cx="15" cy="11" r="2" fill="#c43b4e"/></svg>';
+    if (kind === "endless") return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9c-3 0-3 6 0 6s9-6 12-6 3 6 0 6-9-6-12-6z" fill="none" stroke="#fff" stroke-width="2.4"/></svg>';
+    return "";
+  }
+  function starsRow(n, max = 3) {
+    return `<span class="stars">${Array.from({ length: max }, (_, i) => `<i class="${i < n ? "on" : ""}">\u2605</i>`).join("")}</span>`;
+  }
+  function levelMonster(l) {
+    const f = BOARD_MONSTERS[boardFor(l.chapter, l.kind, l.num)];
+    if (l.kind === "boss") return { type: f.bosses[(Math.floor(l.waves / CFG.bossEvery) - 1) % f.bosses.length], boss: true };
+    return { type: f.normal[(l.num - 1) % 4 * 2 + (l.num > 4 ? 1 : 0)], boss: false };
+  }
+  function roadmapHtml() {
+    const cur = currentLevel(profile), curCh = LEVEL_BY_ID[cur]?.chapter ?? 0;
+    const lvls = chapterLevels(curCh).filter((l) => l.kind === "level" || l.kind === "boss"), doneCur = lvls.filter((l) => cleared(profile, l.id)).length;
+    const rail = `<div class="rmhead"><div class="rmtitle"><small>Chapter ${curCh + 1}</small><b>${MAPS[curCh].name}</b><span>${doneCur}/8</span></div>
+    <div class="rmprog"><i style="width:${doneCur / 8 * 100}%"></i></div>
+    <div class="rmrail">${MAPS.map((m, c) => `<button data-act="jumpch" data-ch="${c}" class="${c === curCh ? "on" : ""} ${chapterOpen(profile, c) ? "" : "lockedch"}">${c + 1}</button>`).join("")}</div></div>`;
+    return rail + `<div class="roadmap">${MAPS.map((m, c) => {
+      const open = chapterOpen(profile, c), st = chapterStars(profile, c);
+      const lv = chapterLevels(c);
+      const H2 = 8 * STEP + 150;
+      const pos = {};
+      lv.forEach((l) => {
+        if (l.kind === "level" || l.kind === "boss") pos[l.id] = [MAIN_X[l.num - 1], H2 - 75 - (l.num - 1) * STEP];
+      });
+      lv.forEach((l) => {
+        if (l.kind === "level" || l.kind === "boss") return;
+        const a = pos[l.after], next = LEVEL_BY_ID[l.after].num;
+        const nx = MAIN_X[Math.min(7, next)];
+        if (l.kind === "treasure" || l.kind === "elite") pos[l.id] = [nx < 50 ? 84 : 16, a[1] - STEP / 2];
+        if (l.kind === "endless") pos[l.id] = [a[0] < 50 ? 78 : 22, a[1] - 40];
+      });
+      const main = lv.filter((l) => l.kind === "level" || l.kind === "boss");
+      const seg = (i) => {
+        const [x, y] = pos[main[i].id], [px, py] = pos[main[i - 1].id];
+        return ` M${px} ${py} C${px} ${py - STEP / 2} ${x} ${y + STEP / 2} ${x} ${y}`;
+      };
+      let all = "", lit = "";
+      main.forEach((l, i) => {
+        if (!i) return;
+        all += seg(i);
+        if (cleared(profile, main[i - 1].id)) lit += seg(i);
+      });
+      const branches = lv.filter((l) => !(l.kind === "level" || l.kind === "boss")).map((l) => {
+        const [x, y] = pos[l.id], [ax, ay] = pos[l.after];
+        return `<path d="M${ax} ${ay} Q${(ax + x) / 2} ${ay} ${x} ${y}" class="branch ${cleared(profile, l.after) ? "lit" : ""}"/>`;
+      }).join("");
+      const doneCount = main.filter((l) => cleared(profile, l.id)).length;
+      const nodes = lv.map((l) => {
+        const [x, y] = pos[l.id], isOpen = levelOpen(profile, l.id), done = cleared(profile, l.id);
+        const state = !isOpen ? "locked" : l.id === cur ? "current" : done ? "done" : "open";
+        const main2 = l.kind === "level" || l.kind === "boss";
+        const mon = main2 ? levelMonster(l) : null;
+        return `<button class="node ${l.kind} ${state}" style="left:${x}%;top:${y}px" data-act="level" data-id="${l.id}" aria-label="${l.kind === "level" ? "Level " + l.id : l.label + " " + l.id}${isOpen ? "" : " (locked)"}">
+        ${l.id === cur ? `<span class="marker"><span data-portrait="${profile.heroes.includes("captain") ? "captain" : "squire"}" data-size="44"></span><em>You</em></span>` : ""}
+        ${l.kind === "boss" ? '<span class="ribbon">BOSS</span>' : ""}
+        <span class="disc">${mon ? `<canvas data-mon="${mon.type}" data-boss="${mon.boss ? 1 : 0}" data-locked="${isOpen ? 0 : 1}"></canvas>` : nodeIcon(l.kind)}
+          ${!isOpen ? '<i class="lock"></i>' : ""}${main2 ? `<b class="num">${l.id}</b>` : ""}</span>
+        ${main2 ? state === "current" ? '<span class="play">PLAY</span>' : starsRow(starsOf(profile, l.id)) : `<small class="nl">${l.label}</small>`}
+      </button>`;
+      }).join("");
+      const pair = CHAPTER_BOARDS[c];
+      return `<section class="chapter ${open ? "" : "locked"}" id="ch${c}" style="--bg1:url(${asset(`assets/maps/${pair[0]}.jpg`)});--bg2:url(${asset(`assets/maps/${pair[1]}.jpg`)})">
+      <header class="chead">
+        <img src="${asset(`assets/maps/${pair[0]}.jpg`)}" alt="" aria-hidden="true">
+        <div><small>Chapter ${c + 1}</small><h3>${m.name}</h3>
+          <p class="small">${m.traits}</p>
+          <p class="small">${starsRow(1, 1)} <b>${st}/${MAX_STARS_PER_CHAPTER}</b> \xB7 ${doneCount}/8 levels${open ? "" : ` \xB7 <b>Locked:</b> beat ${c}-8 and collect ${STAR_GATE[c]} \u2605 (you have ${totalStars(profile)})`}</p></div>
+      </header>
+      <div class="road" style="height:${H2}px">
+        <svg class="path" viewBox="0 0 100 ${H2}" preserveAspectRatio="none" aria-hidden="true">
+          <path d="${all}" class="bed"/><path d="${all}" class="track"/><path d="${lit}" class="litpath"/>${branches}
+        </svg>
+        ${nodes}
+      </div>
+    </section>`;
+    }).reverse().join("")}</div>`;
+  }
+  function levelSheet(id) {
+    const L = LEVEL_BY_ID[id], m = MAP_BY_ID[L.mapId], isOpen = levelOpen(profile, id), done = cleared(profile, id);
+    const w = TYPE_WEIGHTS[L.chapter], tw = w.soul + w.radiant + w.arcane, odds = TIER_ODDS[L.chapter];
+    const typeRows = ["soul", "radiant", "arcane"].map((t2) => `<span>${gemIcon(t2, 1)} ${CRYSTALS[t2].name} ${Math.round(w[t2] / tw * (100 - w.prism))}%</span>`).join("") + `<span>${gemIcon("prism", 1)} Prism ${w.prism}%</span>`;
+    const tierRows = [0, 1, 2].map((t2) => {
+      const p = Math.round((odds[Math.max(0, t2 - L.tierShift)] ?? 0) * 100);
+      return `<div class="tierbar"><span>${TIERS[t2]}</span><i style="width:${L.tierShift && t2 === 0 ? 0 : p}%"></i><b>${L.tierShift && t2 === 0 ? 0 : p}%</b></div>`;
+    }).join("");
+    const kindText = {
+      level: `Survive <b>${L.waves} waves</b>${L.waves >= 5 ? ` \xB7 ${Math.floor(L.waves / 5)} boss${L.waves >= 10 ? "es" : ""}` : ""}`,
+      boss: `Chapter boss: survive <b>${L.waves} waves</b> and <b>3 bosses</b>`,
+      treasure: `Treasure hunt: <b>${L.waves} waves</b> full of elite monsters. Every elite drops crystals`,
+      elite: `Elite challenge: <b>${L.waves} waves</b>, monsters +25% HP. Better crystals and double Legend Sigil chance`,
+      endless: "Endless: survive as long as you can. Your best score is kept"
+    };
+    const st = starsOf(profile, id);
+    const objectives2 = L.kind === "level" || L.kind === "boss" ? `<ul class="obj">
+      <li class="${st >= 1 ? "got" : ""}">\u2605 Clear the level</li>
+      <li class="${st >= 2 ? "got" : ""}">\u2605 Never more than 50 monsters on the road</li>
+      <li class="${st >= 3 ? "got" : ""}">\u2605 ${BONUS_TEXT[L.bonus]}</li></ul>` : "";
+    const best = profile.endless[id];
+    const reward = L.reward ? `<div class="reward"><span data-portrait="${L.reward}" data-size="44" data-locked="${profile.heroes.includes(L.reward) ? 0 : 1}"></span>
+      <div><small>First clear reward</small><b>${HERO_BY_ID[L.reward].name}</b> ${rarityTag(HERO_BY_ID[L.reward].rarity)}${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : L.kind === "boss" ? `<div class="reward">${sigilIcon}<div><small>First clear reward</small><b>Legend Sigil</b>${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : "";
+    openModal(`<h2>${L.kind === "level" ? `Level ${L.id}` : L.kind === "boss" ? `Boss level ${L.id}` : `${L.label} \xB7 Chapter ${L.chapter + 1}`}</h2>
+    <p class="lead">${m.name} \xB7 ${kindText[L.kind]}</p>
+    ${objectives2}
+    ${reward}
+    <h3>Drops</h3>
+    <p class="small dim">Elite monsters (golden glow) ${L.kind === "treasure" ? "always" : `${Math.round(DROP.eliteDropChance * L.dropBoost * 100)}% of the time`} drop crystals; bosses always do. ${L.kind === "endless" ? "" : "Winning opens a chest, bigger on the first clear."}</p>
+    <div class="types">${typeRows}</div>
+    ${tierRows}
+    ${best ? `<p class="small">Best: wave ${best.wave} \xB7 score ${best.score}</p>` : ""}
+    <div class="row">${isOpen ? `<button class="big" data-act="play" data-id="${id}">${done ? "Play again" : "Play"}</button>` : "<button disabled>Locked</button>"}<button data-act="close">Close</button></div>`);
+  }
+  function heroesHtml() {
+    const rows = [4, 3, 2, 1, 0].map((r) => {
+      const list = HEROES.filter((h) => h.rarity === r);
+      return `<h3>${rarityTag(r)} <span class="small dim">${list.filter((h) => isUnlocked(profile, h.id)).length}/${list.length}</span></h3>
+    <div class="hgrid">${list.map((h) => {
+        const own = isUnlocked(profile, h.id), lv = profile.heroLv[h.id] || 0;
+        const ct = crystalOf(h.id), rc = recipeFor(h.id);
+        let body2 = "";
+        if (own) {
+          const lc = levelCost(h.id, lv), ok = lv < HERO_LEVEL_MAX && canPay(profile, lc);
+          body2 = `<span class="small dim">${h.role} \xB7 Lv ${lv}/${HERO_LEVEL_MAX}</span>
+          <span class="small skl">${h.skill.name}: ${h.skill.desc}</span>
+          <button class="lvl" data-act="lvl" data-id="${h.id}" ${ok ? "" : "disabled"}>${lv >= HERO_LEVEL_MAX ? "Max level" : `Level up +${HERO_LEVEL_BONUS * 100}% \xB7 ${costHtml(lc)}`}</button>`;
+        } else if (rc && !profile.crafted.includes(h.id)) {
+          body2 = `<span class="small dim">Craft it once in a run: ${rc.needs.map((n) => HERO_BY_ID[n].name).join(" + ")}, then unlock it with a Mythic Core.</span>`;
+        } else {
+          const c = unlockCost(h.id), pn = prismNeeded(profile, c), ok = canUnlock(profile, h.id);
+          const lvlReward = LEVELS.find((l) => l.reward === h.id);
+          body2 = `<span class="small dim">${h.role} \xB7 ${CRYSTALS[ct].name} crystals${lvlReward ? ` \xB7 or clear ${lvlReward.id}` : ""}</span>
+          <button class="unlock" data-act="unlock" data-id="${h.id}" ${ok ? "" : "disabled"}>Unlock \xB7 ${costHtml(c)}</button>
+          ${ok && pn ? `<small class="dim">Uses ${pn} Prism</small>` : ""}`;
+        }
+        return `<div class="hcard ${own ? "" : "locked"}" style="--rc:${RARITIES[h.rarity].color}">
+        <span data-portrait="${h.id}" data-size="64" data-locked="${own ? 0 : 1}"></span>
+        <b>${h.name}</b> <span>${facTag(h.id)}</span>${body2}
+      </div>`;
+      }).join("")}</div>`;
+    }).join("");
+    return `<p class="small pad">Unlock heroes with crystals of their faction: ${gemIcon("soul", 1)} Soul for Necro, ${gemIcon("radiant", 1)} Radiant for Holy, ${gemIcon("arcane", 1)} Arcane for Neutral. ${gemIcon("prism", 1)} Prism covers any type. Legendaries also need a ${sigilIcon} Legend Sigil from bosses.</p>
+  <p class="small pad dim">Factions: 3+ heroes of one faction on the board switch on its bonus. ${facTag("acolyte")} ${FACTIONS.necro.bonus}. ${facTag("paladin")} ${FACTIONS.holy.bonus}.</p>${rows}`;
+  }
+  function forgeHtml() {
+    const rows = CRYSTAL_TYPES.map((t2) => `<tr><th>${gemIcon(t2, 1)} ${CRYSTALS[t2].name}<br><small class="dim">${t2 === "prism" ? "Any faction" : FACTIONS[CRYSTALS[t2].faction].name}</small></th>
+    ${[0, 1, 2].map((tier) => `<td><div class="inv">${gemIcon(t2, tier)}<b>${profile.inv[t2][tier]}</b></div>
+      ${tier < 2 ? `<button class="fuse" data-act="fuse" data-type="${t2}" data-tier="${tier}" ${profile.inv[t2][tier] >= FUSE_COST ? "" : "disabled"}>${FUSE_COST} \u2192 1 ${TIERS[tier + 1]}</button>` : ""}</td>`).join("")}</tr>`).join("");
+    return `<div class="pad">
+    <p class="small">Fuse <b>${FUSE_COST}</b> crystals of one tier into <b>1</b> of the next tier, same type.</p>
+    <table class="tbl forge"><thead><tr><th>Type</th><th>${TIERS[0]}</th><th>${TIERS[1]}</th><th>${TIERS[2]}</th></tr></thead><tbody>${rows}</tbody></table>
+    <h3>Special items</h3>
+    <div class="stats left">
+      <span>${sigilIcon} Legend Sigils <b>${profile.sigils}</b></span>
+      <span>${coreIcon} Mythic Cores <b>${profile.cores}</b></span>
+    </div>
+    <p class="small dim">Legend Sigils drop from bosses (${Math.round(DROP.sigilChance * 100)}%, guaranteed after ${DROP.sigilPity} boss kills without one: <b>${Math.max(1, DROP.sigilPity - profile.pity)}</b> to go). Every chapter boss gives one on its first clear.
+    Mythic Cores drop from Crypt & Altar bosses (${Math.round(DROP.coreChance * 100)}%, guaranteed after ${DROP.corePity}: <b>${Math.max(1, DROP.corePity - profile.corePity)}</b> to go).</p>
+    <h3>Where to farm</h3>
+    <table class="tbl"><thead><tr><th>Chapter</th><th>Mostly</th><th>Shard / Crystal / Prime</th></tr></thead><tbody>
+    ${MAPS.map((m, c) => {
+      const w = TYPE_WEIGHTS[c];
+      const top = ["soul", "radiant", "arcane"].sort((a, b) => w[b] - w[a])[0];
+      return `<tr><td>${c + 1}. ${m.name}</td><td>${gemIcon(top, 1)} ${CRYSTALS[top].name}</td><td>${TIER_ODDS[c].map((x) => Math.round(x * 100) + "%").join(" / ")}</td></tr>`;
+    }).join("")}
+    </tbody></table>
+    <p class="small dim">Treasure levels are full of elites and the best place to farm. Elite levels give one tier better crystals.</p>
+  </div>`;
+  }
+  function scoresHtml() {
+    const rows = MAPS.map((m, c) => {
+      const e = profile.endless[`${c + 1}-X`];
+      const done = chapterLevels(c).filter((l) => (l.kind === "level" || l.kind === "boss") && cleared(profile, l.id)).length;
+      return `<tr><td>${c + 1}. ${m.name}</td><td>\u2605 ${chapterStars(profile, c)}/${MAX_STARS_PER_CHAPTER}</td><td>${done}/8</td><td>${e ? `w${e.wave} \xB7 ${e.score}` : "\u2013"}</td></tr>`;
+    }).join("");
+    const runs = profile.runs.length ? profile.runs.map((r, i) => `<tr><td>${i + 1}</td><td>${LEVEL_BY_ID[r.level]?.label === r.level ? r.level : `${LEVEL_BY_ID[r.level]?.label ?? ""} ${r.level}`}</td><td>${r.wave}</td><td><b>${r.score}</b></td><td>${r.won ? "Won" : "Lost"}</td></tr>`).join("") : `<tr><td colspan="5" class="dim">No runs yet.</td></tr>`;
+    return `<div class="pad">
+    <div class="stats">
+      <span>\u2605 <b>${totalStars(profile)}</b> stars</span><span><b>${profile.totalRuns}</b> runs</span><span><b>${profile.totalKills}</b> monsters</span>
+    </div>
+    <h3>Chapters</h3>
+    <table class="tbl"><thead><tr><th>Chapter</th><th>Stars</th><th>Levels</th><th>Endless best</th></tr></thead><tbody>${rows}</tbody></table>
+    <h3>Top 10 runs</h3>
+    <table class="tbl"><thead><tr><th>#</th><th>Level</th><th>Wave</th><th>Score</th><th>Result</th></tr></thead><tbody>${runs}</tbody></table>
+    <p class="small dim">Score = (wave + level difficulty) \xD7 100 \xD7 the chapter's multiplier + monsters defeated.</p>
+  </div>`;
+  }
+  var confirmReset = false;
+  function settingsHtml(inRun) {
+    const pct = (v2) => Math.round(v2 * 100);
+    const seg = (act, cur, opts) => `<div class="seg" role="group">${opts.map(([v2, l]) => `<button data-act="${act}" data-v="${v2}" aria-pressed="${String(v2) === String(cur)}">${l}</button>`).join("")}</div>`;
+    return `<div class="settings pad">
+    <section><h3>Sound</h3>
+      <label class="srow"><span>Sound</span><input type="checkbox" id="set-sound" data-set="sound" ${settings.sound ? "checked" : ""}></label>
+      <label class="srow"><span>Music volume <b id="v-music">${pct(settings.music)}%</b></span><input type="range" id="set-music" data-set="music" min="0" max="100" value="${pct(settings.music)}"></label>
+      <label class="srow"><span>Effects volume <b id="v-sfx">${pct(settings.sfx)}%</b></span><input type="range" id="set-sfx" data-set="sfx" min="0" max="100" value="${pct(settings.sfx)}"></label>
+    </section>
+    <section><h3>Graphics</h3>
+      <div class="srow col"><span>Effects quality</span>${seg("setfx", settings.fx, [["high", "High"], ["low", "Low"]])}
+        <small class="dim">Low turns off glows and background particles. Smoother on older phones.</small></div>
+      <label class="srow"><span>Damage numbers</span><input type="checkbox" id="set-numbers" data-set="numbers" ${settings.numbers ? "checked" : ""}></label>
+      <label class="srow"><span>Cinematic moments<br><small class="dim">Summon reveals, skill cut-ins and boss entrances</small></span><input type="checkbox" id="set-cinematic" data-set="cinematic" ${settings.cinematic ? "checked" : ""}></label>
+      <label class="srow"><span>Screen shake</span><input type="checkbox" id="set-shake" data-set="shake" ${settings.shake ? "checked" : ""}></label>
+    </section>
+    <section><h3>Gameplay</h3>
+      <div class="srow col"><span>Default game speed</span>${seg("setspeed", settings.speed, [[1, "1\xD7"], [1.5, "1.5\xD7"], [2, "2\xD7"], [3, "3\xD7"]])}</div>
+      <div class="srow"><span>Tutorial ${profile.tutorialDone ? "" : '<small class="dim">(plays on level 1-1)</small>'}</span>
+        <button data-act="replaytut" ${profile.tutorialDone ? "" : "disabled"}>Replay tutorial</button></div>
+    </section>
+    ${inRun ? '<div class="row"><button class="big" data-act="close">Back to game</button></div>' : `<section class="danger-zone"><h3>Progress</h3>
+      ${confirmReset ? `<p>This deletes all heroes, maps, crystals, levels and scores. It can't be undone.</p>
+           <div class="row"><button data-act="resetno">Cancel</button><button class="danger" data-act="resetyes">Yes, delete everything</button></div>` : `<div class="srow"><span>Reset progress<br><small class="dim">Settings are kept.</small></span><button class="danger" data-act="reset">Reset\u2026</button></div>`}
+    </section>`}
+  </div>`;
+  }
+  function onSettingInput(el) {
+    const k = el.dataset.set;
+    if (k === "sound" || k === "numbers" || k === "cinematic" || k === "shake") settings[k] = el.checked;
+    if (k === "music" || k === "sfx") {
+      settings[k] = Number(el.value) / 100;
+      const lab = document.getElementById("v-" + k);
+      if (lab) lab.textContent = el.value + "%";
+    }
+    saveSettings(settings);
+    applySettings();
+    if (k === "sfx" || k === "sound") play("coin");
+  }
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    if (el.dataset?.set) onSettingInput(el);
+  });
+  document.addEventListener("change", (e) => {
+    const el = e.target;
+    if (el.dataset?.set && el.type === "checkbox") onSettingInput(el);
+  });
+  function settingsAction(act, v2, rerender) {
+    if (act === "setfx") {
+      settings.fx = v2;
+    } else if (act === "setspeed") {
+      settings.speed = Number(v2);
+    } else if (act === "replaytut") {
+      profile.tutorialDone = false;
+      saveProfile(profile);
+    } else if (act === "reset") {
+      confirmReset = true;
+    } else if (act === "resetno") {
+      confirmReset = false;
+    } else if (act === "resetyes") {
+      profile = resetProfile();
+      confirmReset = false;
+      play("fail");
+    } else return false;
+    saveSettings(settings);
+    applySettings();
+    rerender();
+    return true;
+  }
+  function helpHtml() {
+    return `<ul class="how pad">
+    <li><b>Summon</b> costs gold and gives a random hero you own. Odds: Common 70%, Rare 24.5%, Epic 5%, Legendary 0.5%.</li>
+    <li><b>3 of the same hero</b> on a tile merge into a random hero one rarity higher. Drag a hero onto the same hero to stack it.</li>
+    <li>Each hero's <b>blue bar</b> fills as it attacks. When it's full, the hero casts its own skill.</li>
+    <li>You lose when ${CFG.maxWeight} monsters are on the road (a boss counts as 20), <b>or</b> if a boss is still alive when the next one is due. Watch the boss timer.</li>
+    <li><b>Roadmap:</b> beat a level to open the next. Each chapter ends with a boss level, and opening a new chapter also needs enough stars. Side paths hold <b>Treasure</b> levels (farming), <b>Elite</b> levels (better crystals) and <b>Endless</b> mode.</li>
+    <li><b>Stars:</b> \u2605 clear the level, \u2605 never more than 50 monsters on the road, \u2605 meet the level's bonus goal.</li>
+    <li><b>Crystals</b> come in 4 types (Soul, Radiant, Arcane, Prism) and 3 tiers (Shard, Crystal, Prime). Golden elite monsters and bosses drop them, and winning opens a chest. Later chapters drop better tiers. You keep drops even if you lose.</li>
+    <li>Spend crystals in <b>Heroes</b> to unlock and level up heroes. Legendaries also need a <b>Legend Sigil</b> (bosses); Mythics need to be crafted once in a run plus a <b>Mythic Core</b> (Crypt & Altar bosses). The <b>Forge</b> fuses 5 crystals into 1 of the next tier.</li>
+    <li><b>Mythic heroes</b> can't be summoned. Put the 3 ingredients of a recipe on the board and craft it from the Mythic button.</li>
+    <li><b>Factions:</b> 3+ Necro heroes on the board make slain monsters rise as skeletons that fight for you. 3+ Holy heroes give every hero +20% damage to bosses.</li>
+  </ul>`;
+  }
+  screen.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const act = b.dataset.act;
+    if (settingsAction(act, b.dataset.v, () => showScreenKeepScroll("settings"))) return;
+    if (act === "settings") {
+      confirmReset = false;
+      showScreen("settings");
+    }
+    if (act === "home" || act === "bestiary" || act === "roadmap" || act === "heroes" || act === "forge" || act === "scores" || act === "help") showScreen(act);
+    if (act === "lvl" && levelUp(profile, b.dataset.id)) showScreenKeepScroll("heroes");
+    if (act === "unlock" && unlockHero(profile, b.dataset.id)) {
+      play("unlock");
+      showScreenKeepScroll("heroes");
+    }
+    if (act === "fuse" && fuse(profile, b.dataset.type, Number(b.dataset.tier))) {
+      play("crystal");
+      showScreenKeepScroll("forge");
+    }
+    if (act === "level") levelSheet(b.dataset.id);
+    if (act === "jumpch") {
+      const el = screen.querySelector("#ch" + b.dataset.ch);
+      if (el) screen.scrollTo({ top: el.offsetTop - 120, behavior: "smooth" });
+    }
+  });
+  function showScreenKeepScroll(name) {
+    const y = screen.scrollTop;
+    showScreen(name);
+    screen.scrollTop = y;
+  }
+  function startRun(levelId) {
+    const L = LEVEL_BY_ID[levelId];
+    s = newGame({ levelId, pool: profile.heroes, heroLv: profile.heroLv, best: profile.endless[levelId]?.wave ?? 0, pity: profile.pity, corePity: profile.corePity });
+    s.started = true;
+    queueFit();
+    mode = "run";
+    paused = false;
+    speed = settings.speed;
+    $("speed").textContent = `${speed}\xD7`;
+    playMusic(L.mapId);
+    juice.reset();
+    setBackdrop({ ruins: "meadow", flora: "meadow", aqua: "frost", celestial: "frost", sand: "ember", forge: "ember", clock: "ember", crystal: "void", shadow: "void", astral: "void" }[s.board] ?? L.mapId);
+    wtKey = "";
+    objKey = "";
+    $("mapbg").style.backgroundImage = `url(${asset(`assets/maps/${s.board}.jpg`)})`;
+    $("mapbg").classList.add("on");
+    $("board").classList.add("painted");
+    $("app").dataset.board = s.board;
+    if (levelId === "1-1" && !profile.tutorialDone) startTutorial();
+    else endTutorialUi();
+    view.selected = -1;
+    hidePanel();
+    closeModal();
+    screen.hidden = true;
+    stopScene(homeScene);
+    homeScene = null;
+    wasOver = false;
+    facKey = "";
+  }
+  var lastResult = null;
+  function endRun() {
+    lastResult = finishRun(profile, s);
+    play(s.won ? "clear" : "lose");
+    endTutorialUi();
+    resultsModal();
+  }
+  var downCell = -1;
+  var downX = 0;
+  var downY = 0;
+  var moved = false;
+  var lastTap = { cell: -1, at: 0 };
+  function toLogical(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * BW / r.width, y: (e.clientY - r.top) * BH / r.height };
+  }
+  canvas.addEventListener("pointerdown", (e) => {
+    if (juice.busy()) {
+      juice.skip();
+      downCell = -1;
+      return;
+    }
+    const p = toLogical(e);
+    downCell = cellAt(p.x, p.y);
+    downX = p.x;
+    downY = p.y;
+    moved = false;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    const p = toLogical(e);
+    if (downCell >= 0 && s.cells[downCell].units.length && !moved && Math.hypot(p.x - downX, p.y - downY) > 8) {
+      moved = true;
+      view.dragFrom = downCell;
+      view.selected = -1;
+      hidePanel();
+    }
+    if (view.dragFrom >= 0) {
+      view.dragX = p.x;
+      view.dragY = p.y;
+      view.hover = cellAt(p.x, p.y);
+    }
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    const p = toLogical(e);
+    if (view.dragFrom >= 0) {
+      const to = cellAt(p.x, p.y);
+      if (to >= 0) {
+        dropCell(s, view.dragFrom, to);
+        view.selected = to;
+        showPanel();
+      }
+      view.dragFrom = -1;
+      view.hover = -1;
+    } else if (!moved) {
+      const i = cellAt(p.x, p.y), now = performance.now();
+      if (i >= 0 && s.cells[i].units.length) {
+        if (lastTap.cell === i && now - lastTap.at < 380) {
+          lastTap = { cell: -1, at: 0 };
+          if (canMerge(s, i)) {
+            merge(s, i);
+            view.selected = -1;
+            hidePanel();
+          } else {
+            toast(s, mergeBlock(s, i));
+            showPanel();
+          }
+        } else {
+          lastTap = { cell: i, at: now };
+          view.selected = i;
+          showPanel();
+        }
+      } else {
+        lastTap = { cell: -1, at: 0 };
+        view.selected = -1;
+        hidePanel();
+      }
+    }
+    downCell = -1;
+  });
+  canvas.addEventListener("pointercancel", () => {
+    view.dragFrom = -1;
+    view.hover = -1;
+    downCell = -1;
+  });
+  var panel = $("panel");
+  var sellArm = null;
+  var panelKey = "";
+  var panelTimer = 0;
+  var PANEL_IDLE_MS = 3e3;
+  function armPanelTimer() {
+    clearTimeout(panelTimer);
+    panelTimer = window.setTimeout(() => {
+      if (tut && tut.step === 4) return armPanelTimer();
+      view.selected = -1;
+      hidePanel();
+    }, PANEL_IDLE_MS);
+  }
+  function showPanel() {
+    panel.hidden = false;
+    panelKey = "";
+    refreshPanel();
+    armPanelTimer();
+  }
+  function hidePanel() {
+    panel.hidden = true;
+    panelKey = "";
+    clearTimeout(panelTimer);
+  }
+  function refreshPanel() {
+    if (panel.hidden) return;
+    const i = view.selected;
+    const cell = s.cells[i];
+    if (i < 0 || !cell || !cell.units.length) {
+      view.selected = -1;
+      hidePanel();
+      return;
+    }
+    const d = HERO_BY_ID[cell.units[0].hero];
+    const armed = !!sellArm && sellArm.cell === i;
+    const key = `${i}:${d.id}:${cell.units.length}:${s.upg.join()}:${armed}`;
+    if (key === panelKey) return;
+    panelKey = key;
+    const mult = dmgMult(s, d);
+    panel.innerHTML = `
+    <div class="pp"></div>
+    <div class="pinfo">
+      <div class="pname">${d.name} ${rarityTag(d.rarity)} ${facTag(d.id)}</div>
+      <div class="pstats">${cell.units.length}/${MAX_STACK} \xB7 Lv ${s.heroLv[d.id] || 0} \xB7 DMG ${fmt(d.dmg * mult)} \xB7 ${d.rate}/s \xB7 ${special(d)}</div>
+      <div class="pskill"><b>${d.skill.name}</b> \xB7 ${d.skill.desc}</div>
+    </div>
+    <div class="pbtns">
+      <button data-act="merge" class="b-merge" ${canMerge(s, i) ? "" : "disabled"}>Merge<small>${cell.units.length}/${MAX_STACK}</small></button>
+      <button data-act="sell" class="b-sell ${armed ? "armed" : ""}">${armed ? "Confirm" : "Sell"} <small>+${RARITIES[d.rarity].sell}</small></button>
+    </div>`;
+    panel.querySelector(".pp").appendChild(portrait(d.id, 44));
+  }
+  panel.addEventListener("click", (e) => {
+    const act = e.target.closest("button")?.dataset.act;
+    if (act === "merge") {
+      if (merge(s, view.selected) !== null) {
+        view.selected = -1;
+        hidePanel();
+        return;
+      }
+    }
+    if (act === "sell") {
+      if (sellArm && sellArm.cell === view.selected && performance.now() < sellArm.until) {
+        sell(s, view.selected);
+        sellArm = null;
+      } else sellArm = { cell: view.selected, until: performance.now() + 2500 };
+    }
+    panelKey = "";
+    refreshPanel();
+    if (!panel.hidden) armPanelTimer();
+  });
+  var modal = $("modal");
+  var card = $("card");
+  function openModal(html) {
+    card.innerHTML = html;
+    modal.hidden = false;
+    fillPortraits(card);
+  }
+  function closeModal() {
+    modal.hidden = true;
+    card.innerHTML = "";
+  }
+  function poolModal() {
+    const own = HEROES.filter((h) => s.pool.includes(h.id));
+    openModal(`<h2>Heroes in this run</h2>
+    <p class="lead">${own.length} of ${HEROES.length} heroes can be summoned. Unlock more by surviving longer on each map.</p>
+    <div class="codex">${own.map((h) => `
+    <div class="hc" style="--rc:${RARITIES[h.rarity].color}">
+      <span data-portrait="${h.id}" data-size="52"></span>
+      <div><b>${h.name}</b> ${rarityTag(h.rarity)} ${facTag(h.id)} <span class="small dim">Lv ${s.heroLv[h.id] || 0}</span>
+      <div class="small dim">DMG ${h.dmg} \xB7 ${h.rate}/s \xB7 ${special(h)}</div>
+      <div class="small skl"><b>${h.skill.name}</b> \xB7 ${h.skill.desc}</div></div>
+    </div>`).join("")}</div>
+    <div class="row"><button class="big" data-act="close">Back</button></div>`);
+  }
+  function mythicModal() {
+    openModal(`<h2>Mythic recipes</h2>
+    <p class="lead">Put one of each ingredient on the board, then craft. One of each is used up.</p>
+    ${RECIPES.map((r) => {
+      const m = HERO_BY_ID[r.mythic], ready = recipeReady(s, r.mythic);
+      return `<div class="recipe ${ready ? "ready" : ""}">
+        <div class="rtop"><span data-portrait="${m.id}" data-size="64"></span>
+          <div><b>${m.name}</b> ${rarityTag(4)} ${facTag(m.id)}
+          <div class="small skl"><b>${m.skill.name}</b> \xB7 ${m.skill.desc}</div></div></div>
+        <div class="ings">${r.needs.map((id) => {
+        const on = s.cells.some((c) => c.units.length && c.units[0].hero === id), own = s.pool.includes(id);
+        return `<span class="ing ${on ? "on" : ""}"><span data-portrait="${id}" data-size="40" data-locked="${own ? 0 : 1}"></span>
+            <small>${own ? HERO_BY_ID[id].name : "Locked"}</small><i>${on ? "\u2713" : ""}</i></span>`;
+      }).join('<span class="plus">+</span>')}</div>
+        <button class="${ready ? "big" : ""}" data-act="craft" data-id="${r.mythic}" ${ready ? "" : "disabled"}>${ready ? "Craft" : "Missing ingredients"}</button>
+      </div>`;
+    }).join("")}
+    <div class="row"><button data-act="close">Close</button></div>`);
+  }
+  function luckyModal() {
+    openModal(`<h2>Lucky roll</h2><p class="lead">Spend luck stones for a shot at a rare hero. You have <b>${s.stones}</b> ${gem}.</p>
+    ${CFG.lucky.map((o, i) => `<button class="opt" data-act="lucky" data-i="${i}" ${s.stones < o.cost ? "disabled" : ""}>
+      ${rarityTag(o.rarity)} ${Math.round(o.chance * 100)}% chance <span class="cost">${o.cost} ${gem}</span></button>`).join("")}
+    <div class="row"><button data-act="close">Close</button></div>`);
+  }
+  function upgradeModal() {
+    const groups = [{ g: 0, name: "Common & Rare" }, { g: 1, name: "Epic & Legendary" }];
+    openModal(`<h2>Upgrades</h2><p class="lead">For this run only: each level adds +${CFG.upgradeBonus * 100}% damage to that group.</p>
+    ${groups.map((x) => `<button class="opt" data-act="upg" data-i="${x.g}" ${s.gold < CFG.upgradeCost(s.upg[x.g]) ? "disabled" : ""}>
+      ${x.name} \xB7 Lv ${s.upg[x.g]} <span class="cost">${CFG.upgradeCost(s.upg[x.g])} ${coin}</span></button>`).join("")}
+    <div class="row"><button data-act="close">Close</button></div>`);
+  }
+  function pauseModal() {
+    const sp = [1, 1.5, 2, 3].map((v2) => `<button data-act="gspeed" data-v="${v2}" aria-pressed="${v2 === speed}">${v2}\xD7</button>`).join("");
+    openModal(`<div class="gmenu"><h2>Menu</h2><p class="lead">Level ${s.levelId} \xB7 ${BOARDS[s.board].name} \xB7 wave ${s.wave}${s.maxWaves ? `/${s.maxWaves}` : ""} \xB7 game paused</p>
+    <span class="k">GAME SPEED</span><div class="mspeed" role="group" aria-label="Game speed">${sp}</div>
+    <div class="col"><button class="big" data-act="close">Resume</button><button data-act="runsettings">Settings</button><button class="quit" data-act="quit">Quit level</button></div></div>`);
+  }
+  function quitConfirm() {
+    openModal(`<h2>Quit this run?</h2><p class="lead">You keep the crystals dropped so far. The level counts as lost.</p>
+    <div class="row"><button data-act="close">Keep playing</button><button class="danger" data-act="endnow">Quit</button></div>`);
+  }
+  function resultsModal() {
+    const r = lastResult, L = LEVEL_BY_ID[s.levelId], m = MAP_BY_ID[s.mapId];
+    const why = s.loseReason === "boss" ? "A boss was still alive when the next one was due." : s.loseReason === "road" ? `${CFG.maxWeight} monsters reached the road.` : "";
+    const title = L.kind === "endless" ? "Run over" : s.won ? "Victory!" : s.loseReason === "boss" ? "Overrun by bosses" : "The road has fallen";
+    const lootList = (cr) => Object.entries(cr).sort().map(([k, n]) => {
+      const [t2, tier] = k.split(":");
+      return `<span>${gemIcon(t2, Number(tier))}<b>${n}</b></span>`;
+    }).join("");
+    const loot = lootList(s.loot.cr), chest = lootList(r.chest);
+    const objectives2 = L.kind === "level" || L.kind === "boss" ? ["Clear the level", "Never more than 50 monsters", BONUS_TEXT[L.bonus]] : [];
+    const next = LEVELS.find((l) => l.after === L.id && (l.kind === "level" || l.kind === "boss")) ?? (L.kind === "boss" ? LEVEL_BY_ID[`${L.chapter + 2}-1`] : void 0);
+    const nextOpen = next && levelOpen(profile, next.id);
+    openModal(`<h1>${title}</h1>
+    ${why && !s.won ? `<p class="small dim">${why}</p>` : ""}
+    <p class="lead">${L.kind === "level" || L.kind === "boss" ? `Level ${L.id}` : `${L.label} ${L.id}`} \xB7 ${m.name} \xB7 wave ${s.wave}${s.maxWaves ? `/${s.maxWaves}` : ""} \xB7 ${s.kills} monsters</p>
+    ${objectives2.length ? `<div class="bigstars">${r.stars.map((on, i) => `<i class="${on ? "on" : ""}" style="animation-delay:${0.15 + i * 0.25}s">\u2605</i>`).join("")}</div>
+      <ul class="obj">${objectives2.map((o, i) => `<li class="${r.stars[i] ? "got" : ""}">${o}</li>`).join("")}</ul>` : ""}
+    ${L.kind === "endless" ? `<div class="stats"><span>Score <b>${r.score}</b>${r.newBest ? ' <span class="ok">New best</span>' : ""}</span></div>` : ""}
+    ${loot || s.loot.sigil || s.loot.core ? `<h3>Drops${s.won ? "" : " (kept)"}</h3><div class="lootrow">${loot}${s.loot.sigil ? `<span>${sigilIcon}<b>${s.loot.sigil}</b></span>` : ""}${s.loot.core ? `<span>${coreIcon}<b>${s.loot.core}</b></span>` : ""}</div>` : ""}
+    ${chest ? `<h3>${r.firstClear ? "First clear chest" : "Chest"}</h3><div class="lootrow">${chest}${r.sigilReward ? `<span>${sigilIcon}<b>${r.sigilReward}</b></span>` : ""}</div>` : ""}
+    ${r.heroReward ? `<h3>New hero!</h3><div class="unl"><span class="u"><span data-portrait="${r.heroReward}" data-size="56"></span><small>${HERO_BY_ID[r.heroReward].name}</small></span></div>` : ""}
+    <div class="row">${s.won && nextOpen ? `<button class="big" data-act="next" data-id="${next.id}">Next: ${next.id}</button>` : ""}
+      <button class="${s.won && nextOpen ? "" : "big"}" data-act="retry">Retry</button><button data-act="toroad">Roadmap</button><button data-act="toheroes">Heroes</button></div>`);
+  }
+  modal.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const act = b.dataset.act, i = Number(b.dataset.i);
+    if (act === "gspeed") {
+      speed = Number(b.dataset.v);
+      $("speed").textContent = `${speed}\xD7`;
+      pauseModal();
+      return;
+    }
+    if (act === "runsettings") {
+      openModal(`<h2>Settings</h2>${settingsHtml(true)}`);
+      return;
+    }
+    if (settingsAction(act, b.dataset.v, () => openModal(`<h2>Settings</h2>${settingsHtml(true)}`))) return;
+    if (act === "close") closeModal();
+    if (act === "lucky") {
+      luckyRoll(s, i);
+      luckyModal();
+    }
+    if (act === "craft") {
+      if (craft(s, b.dataset.id)) closeModal();
+      else mythicModal();
+    }
+    if (act === "upg") {
+      upgrade(s, i);
+      upgradeModal();
+      panelKey = "";
+    }
+    if (act === "quit") quitConfirm();
+    if (act === "endnow") {
+      s.over = true;
+    }
+    if (act === "retry") startRun(s.levelId);
+    if (act === "next") startRun(b.dataset.id);
+    if (act === "play") startRun(b.dataset.id);
+    if (act === "toroad") {
+      closeModal();
+      showScreen("roadmap");
+    }
+    if (act === "toheroes") {
+      closeModal();
+      showScreen("heroes");
+    }
+  });
+  $("summon").addEventListener("click", () => {
+    if (mode !== "run") return;
+    if (tut) return tutorialSummon();
+    summon(s);
+  });
+  $("lucky").addEventListener("click", luckyModal);
+  $("upgrade").addEventListener("click", upgradeModal);
+  $("heroes").addEventListener("click", poolModal);
+  $("mythic").addEventListener("click", mythicModal);
+  $("help").addEventListener("click", pauseModal);
+  var SPEEDS = [1, 1.5, 2, 3];
+  $("speed").addEventListener("click", () => {
+    speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1.5;
+    $("speed").textContent = `${speed}\xD7`;
+  });
+  $("pause").addEventListener("click", pauseModal);
+  addEventListener("keydown", (e) => {
+    if (e.key === " " && mode === "run" && modal.hidden) {
+      e.preventDefault();
+      $("summon").click();
+    }
+  });
+  var hudT = 0;
+  var facKey = "";
+  var wtKey = "";
+  var objKey = "";
+  function objectives() {
+    const L = LEVEL_BY_ID[s.levelId], box = $("objectives"), mini = $("ministars");
+    if (L.kind !== "level" && L.kind !== "boss") {
+      const k2 = "side:" + L.id;
+      if (k2 !== objKey) {
+        objKey = k2;
+        mini.innerHTML = "";
+        box.innerHTML = `<h4>${L.label} level</h4><p class="small">${L.kind === "treasure" ? "Golden elites everywhere: every one drops crystals." : L.kind === "elite" ? "Tougher monsters, better crystals." : "Survive as long as you can."}</p>`;
+      }
+      return;
+    }
+    const bonusOk = L.bonus === "nosell" ? !s.flags.sold : L.bonus === "nolucky" ? !s.flags.lucky : !s.flags.legend;
+    const st = [s.won ? "got" : "wait", s.peakWeight <= 50 ? s.won ? "got" : "ok" : "lost", bonusOk ? s.won ? "got" : "ok" : "lost"];
+    const k = st.join() + s.peakWeight;
+    if (k === objKey) return;
+    objKey = k;
+    const txt = ["Clear the level", `Never more than 50 monsters<small>Peak so far: ${s.peakWeight}</small>`, BONUS_TEXT[L.bonus]];
+    box.innerHTML = `<h4>Stars for ${L.id}</h4><ul>${txt.map((t2, i) => `<li class="${st[i] === "lost" ? "lost" : st[i] === "wait" ? "wait" : ""}"><b>\u2605</b><span>${t2}</span></li>`).join("")}</ul>`;
+    mini.innerHTML = st.map((x) => `<i class="${x === "lost" ? "lost" : x === "wait" ? "wait" : ""}">\u2605</i>`).join("");
+  }
+  function waveTrack() {
+    const el = $("wavetrack"), endless = !s.maxWaves;
+    const first = endless ? Math.floor(Math.max(0, s.wave - 1) / CFG.bossEvery) * CFG.bossEvery + 1 : 1;
+    const last3 = endless ? first + CFG.bossEvery - 1 : s.maxWaves;
+    const key = `${first}:${last3}:${s.wave}`;
+    if (key !== wtKey) {
+      wtKey = key;
+      let html = "";
+      for (let w = first; w <= last3; w++)
+        html += `<span class="seg${w < s.wave || s.maxWaves && s.wave >= s.maxWaves && w <= s.wave ? " done" : w === s.wave ? " cur" : ""}${isBossWave(w) ? " boss" : ""}">${w === s.wave ? "<b></b>" : ""}</span>`;
+      el.innerHTML = html + (endless ? "" : '<i class="flag"></i>');
+      el.classList.toggle("endless", endless);
+    }
+    const cur = el.querySelector(".seg.cur");
+    if (cur) cur.style.setProperty("--p", `${Math.round((1 - Math.max(0, s.waveT) / CFG.waveTime) * 100)}%`);
+  }
+  function hud() {
+    const w = weight(s), m = MAP_BY_ID[s.mapId];
+    const L = LEVEL_BY_ID[s.levelId], final = s.maxWaves && s.wave >= s.maxWaves;
+    $("wave").textContent = !s.wave ? "Get ready" : final ? "Final wave!" : `Wave ${s.wave}${s.maxWaves ? `/${s.maxWaves}` : ""}${isBossWave(s.wave) ? " \xB7 Boss" : ""}`;
+    $("timer").textContent = final ? "" : `${Math.max(0, Math.ceil(s.waveT))}s`;
+    {
+      const lbl = L.kind === "level" || L.kind === "boss" ? "Level" : L.label, mn = $("mapname"), key = `${s.levelId}:${s.board}`;
+      if (mn.dataset.k !== key) {
+        mn.dataset.k = key;
+        mn.innerHTML = `<span class="lvw">${lbl}&nbsp;</span>${L.id} \xB7 ${BOARDS[s.board].name}`;
+        mn.title = `${lbl} ${L.id} \xB7 ${BOARDS[s.board].name}`;
+      }
+    }
+    const lootN = Object.values(s.loot.cr).reduce((a, n) => a + n, 0);
+    $("loot").textContent = String(lootN);
+    $("gold").textContent = String(s.gold);
+    $("stones").textContent = String(s.stones);
+    $("mcount").textContent = `${w}/${CFG.maxWeight}`;
+    const btl = bossTimeLeft(s), bt = $("bosstimer");
+    if (btl === null) bt.hidden = true;
+    else {
+      bt.hidden = false;
+      bt.textContent = `\u2620 Boss alive \xB7 defeat it in ${Math.floor(btl / 60)}:${String(Math.floor(btl % 60)).padStart(2, "0")}`;
+      bt.classList.toggle("urgent", btl < 20);
+    }
+    $("mythic").classList.toggle("ready", RECIPES.some((r) => recipeReady(s, r.mythic)));
+    if (sellArm && performance.now() > sellArm.until) {
+      sellArm = null;
+      panelKey = "";
+    }
+    const bar = $("mbar");
+    bar.style.width = `${Math.min(100, w / CFG.maxWeight * 100)}%`;
+    bar.style.background = w > 75 ? "linear-gradient(90deg,#ff8a5a,#ff3d55)" : w > 50 ? "linear-gradient(90deg,#ffd35a,#ff9a2e)" : "linear-gradient(90deg,#4fdc7a,#9dff6a)";
+    waveTrack();
+    objectives();
+    const fk = `${s.fac.necro}:${s.fac.holy}`;
+    if (fk !== facKey) {
+      facKey = fk;
+      $("facs").innerHTML = ["necro", "holy"].map((f) => {
+        const F = FACTIONS[f], n = s.fac[f], on = n >= F.need;
+        return `<span class="fchip ${on ? "on" : ""}" style="--fc:${F.color}" title="${F.bonus}" aria-label="${F.name} ${n}/${F.need}: ${F.bonus}"><i></i><span class="fn">${F.name}</span> ${on ? `<b>\xD7${n}</b>` : `<b>${n}/${F.need}</b>`}</span>`;
+      }).join("");
+    }
+    const cost = summonCost(s);
+    $("scost").textContent = String(cost);
+    if (!tut) $("summon").disabled = s.gold < cost;
+    const t2 = $("toast");
+    if (s.toast && !juice.holdsBanner()) {
+      t2.textContent = s.toast.text;
+      t2.classList.add("on");
+    } else t2.classList.remove("on");
+    panel.style.visibility = juice.busy() ? "hidden" : "";
+    refreshPanel();
+  }
+  var last2 = performance.now();
+  var wasOver = false;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last2) / 1e3);
+    last2 = now;
+    if (mode === "run") {
+      if (s.vfx.length) {
+        juice.consume(s, s.vfx);
+        s.vfx = [];
+      }
+      juice.update(paused || !modal.hidden ? 0 : dt, s);
+      const ts = juice.timeScale();
+      if (s.banner && juice.holdsBanner()) s.banner.t = 0;
+      if (!paused && modal.hidden) {
+        const n = Math.ceil(speed);
+        for (let k = 0; k < n; k++) update(s, dt * ts * speed / n);
+      }
+      s.events = [];
+      if (s.sounds.length) {
+        for (const n of s.sounds) if (n) play(n.startsWith("skill:") ? SKILL_SFX[n.slice(6)] ?? "spark" : n);
+        s.sounds = [];
+      }
+      if (tut) tutorialTick();
+      view.t += dt;
+      render(ctx3, s, view, dpr);
+      hudT -= dt;
+      if (hudT <= 0) {
+        hudT = 0.1;
+        hud();
+      }
+      if (s.over && !wasOver) endRun();
+      wasOver = s.over;
+    }
+    requestAnimationFrame(frame);
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b && !b.disabled && !["summon", "tapstart"].includes(b.id) && !["merge", "sell", "lucky", "upg", "lvl"].includes(b.dataset.act ?? "")) play("click");
+    if (b?.dataset.act === "lvl") play("upgrade");
+  }, true);
+  var TUT_STEPS = [
+    "Welcome, summoner! Tap <b>Summon</b> to call your first hero.",
+    "Nice! Tap <b>Summon</b> once more.",
+    "Two Ash Squires! <b>Drag</b> one onto the other to stack them on one tile.",
+    "A tile holds up to 3 of the same hero. <b>Summon</b> a third one.",
+    "Three of a kind! <b>Double-tap the glowing heroes</b> to merge them (or tap them and press <b>Merge</b>).",
+    "You merged them into a <b>Rare</b> hero! Each hero's blue bar fills as it attacks, then it casts a skill. Monsters are coming: don't let 100 reach the road."
+  ];
+  var tut = null;
+  var tutBox = $("tut");
+  function startTutorial() {
+    tut = { step: 0 };
+    s.tutorial = true;
+    s.gold = Math.max(s.gold, 200);
+    showTutStep();
+  }
+  function showTutStep() {
+    if (!tut) return;
+    tutBox.hidden = false;
+    $("tuttext").innerHTML = TUT_STEPS[tut.step];
+    $("tutstep").textContent = `${tut.step + 1}/${TUT_STEPS.length}`;
+    $("tutgo").hidden = tut.step !== 5;
+    if (tut.step === 5) {
+      view.selected = -1;
+      hidePanel();
+    }
+    $("summon").classList.toggle("tut-glow", [0, 1, 3].includes(tut.step));
+    $("summon").disabled = ![0, 1, 3].includes(tut.step);
+    view.tut = tut.step === 2 ? { cells: [9, 10], drag: [10, 9] } : tut.step === 4 ? { cells: [stackCell()] } : null;
+  }
+  function stackCell() {
+    return s.cells.findIndex((c) => c.units.length === 3 && c.units[0].hero === "squire");
+  }
+  function tutorialSummon() {
+    if (!tut) return;
+    if (tut.step === 0) {
+      scriptedSummon(s, "squire", 9);
+      tut.step = 1;
+    } else if (tut.step === 1) {
+      scriptedSummon(s, "squire", 10);
+      tut.step = 2;
+    } else if (tut.step === 3) {
+      scriptedSummon(s, "squire", -1);
+      tut.step = 4;
+    }
+    showTutStep();
+  }
+  function tutorialTick() {
+    if (!tut) return;
+    if (tut.step === 2 && s.cells.some((c) => c.units.length >= 2 && c.units[0].hero === "squire")) {
+      tut.step = 3;
+      showTutStep();
+    }
+    if (tut.step === 4) {
+      if (s.merges > 0) {
+        tut.step = 5;
+        showTutStep();
+      } else {
+        const i = stackCell();
+        view.tut = i >= 0 ? { cells: [i] } : null;
+        panel.querySelector(".b-merge")?.classList.toggle("tut-glow", view.selected === i);
+      }
+    }
+  }
+  function finishTutorial() {
+    if (!tut) return;
+    tut = null;
+    s.tutorial = false;
+    s.waveT = Math.min(s.waveT, 4);
+    profile.tutorialDone = true;
+    saveProfile(profile);
+    endTutorialUi();
+  }
+  function endTutorialUi() {
+    tutBox.hidden = true;
+    view.tut = null;
+    $("summon").classList.remove("tut-glow");
+    if (!tut) $("summon").disabled = false;
+  }
+  $("tutgo").addEventListener("click", finishTutorial);
+  $("tutskip").addEventListener("click", finishTutorial);
+  window.__game = () => s;
+  window.__profile = () => profile;
+  window.__juice = juice;
+  window.__start = (id) => startRun(id);
+  window.__G = game_exports;
+  window.__speed = () => speed;
+  var hot = window.claude?.hot;
+  hot?.snapshot?.(() => ({ s, mode, screenName }));
+  async function start(data) {
+    initBackdrop();
+    placePanel();
+    applySettings();
+    await boot();
+    if (data?.s?.version === STATE_VERSION && data.mode === "run" && !data.s.over) {
+      s = data.s;
+      s.tutorial = false;
+      mode = "run";
+      screen.hidden = true;
+      paused = false;
+      queueFit();
+      pauseModal();
+    } else {
+      showScreen(data?.screenName && data.mode === "menu" ? data.screenName : "home");
+    }
+    requestAnimationFrame((t2) => {
+      last2 = t2;
+      frame(t2);
+    });
+  }
+  hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+})();
