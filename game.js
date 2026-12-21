@@ -10496,8 +10496,6 @@
         c.fillRect(ux - bw / 2, by, bw * Math.min(1, (u.mana ?? 0) / 100), 3);
       });
       if (n > 1) badge(c, p.x + 26 * US, p.y - 26 * US, `${n}`, RARITIES[def.rarity].color);
-      const hlv = s2.heroLv[def.id] || 0;
-      if (hlv > 0) levelPill(c, p.x + 25 * US, p.y + 26 * US, hlv);
       const mk = RARITY_MARK[def.rarity];
       rarityMark(c, p.x - 26 * US, p.y + 26 * US, 6.5, mk.shape, mk.letter, RARITIES[def.rarity].color);
     });
@@ -10712,23 +10710,6 @@
     c.ellipse(x, y, 30 * US * grow, 12 * US * grow, 0, 0, Math.PI * 2);
     c.stroke();
     c.restore();
-  }
-  function levelPill(c, x, y, lv) {
-    const txt = `Lv${lv}`;
-    c.font = "700 9px Fredoka, system-ui, sans-serif";
-    const w = c.measureText(txt).width + 8;
-    c.beginPath();
-    c.roundRect(x - w / 2, y - 6.5, w, 13, 6.5);
-    c.fillStyle = lv >= HERO_LEVEL_MAX ? "#ff9a3a" : "#2a1f33";
-    c.fill();
-    c.lineWidth = 1.6;
-    c.strokeStyle = "#ffd34a";
-    c.stroke();
-    c.fillStyle = "#fff3c0";
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    c.fillText(txt, x, y + 0.5);
-    c.textBaseline = "alphabetic";
   }
   function badge(c, x, y, txt, col) {
     c.beginPath();
@@ -11186,7 +11167,13 @@
   var musicBus;
   var noiseBuf;
   var vol = { on: true, music: 0.5, sfx: 0.8 };
+  var audioWanted = false;
   function unlockAudio() {
+    audioWanted = true;
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback";
+    } catch {
+    }
     try {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -11203,8 +11190,15 @@
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         applyVolumes();
       }
-      if (ctx.state === "suspended") ctx.resume().catch(() => {
-      });
+      if (ctx.state !== "running") {
+        ctx.resume().catch(() => {
+        });
+        // a tiny silent buffer played inside the tap wakes Safari's audio
+        const b = ctx.createBufferSource();
+        b.buffer = ctx.createBuffer(1, 1, 22050);
+        b.connect(ctx.destination);
+        b.start(0);
+      }
     } catch {
       ctx = null;
     }
@@ -11221,6 +11215,11 @@
     master.gain.setTargetAtTime(vol.on ? 1 : 0, t2, 0.02);
     sfxBus.gain.setTargetAtTime(vol.sfx * 0.5, t2, 0.02);
     musicBus.gain.setTargetAtTime(vol.music * 0.22, t2, 0.05);
+  }
+  for (const ev of ["pointerdown", "touchend", "keydown", "click"]) {
+    document.addEventListener(ev, () => {
+      if (audioWanted && (!ctx || ctx.state !== "running")) unlockAudio();
+    }, { capture: true, passive: true });
   }
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
@@ -13176,7 +13175,8 @@
     <div class="pp"></div>
     <div class="pinfo">
       <div class="pname">${d.name} ${rarityTag(d.rarity)} ${facTag(d.id)}</div>
-      <div class="pstats">${cell.units.length}/${MAX_STACK} \xB7 Lv ${s.heroLv[d.id] || 0} \xB7 DMG ${fmt(d.dmg * mult)} \xB7 ${+rateOf(s, d).toFixed(2)}/s \xB7 ${special(d)}</div>
+      ${(s.heroLv[d.id] || 0) > 0 ? `<div class="plv">Lv ${s.heroLv[d.id]}/${HERO_LEVEL_MAX} \xB7 +${Math.round(HERO_LEVEL_BONUS * 100 * s.heroLv[d.id])}% damage \xB7 +${Math.round(HERO_LEVEL_SPEED * 100 * s.heroLv[d.id])}% speed</div>` : `<div class="plv dim">Lv 0 \xB7 level up in Heroes for more damage and speed</div>`}
+      <div class="pstats">${cell.units.length}/${MAX_STACK} \xB7 DMG ${fmt(d.dmg * mult)} \xB7 ${+rateOf(s, d).toFixed(2)}/s \xB7 ${special(d)}</div>
       <div class="pskill"><b>${d.skill.name}</b> \xB7 ${d.skill.desc}</div>
     </div>
     <div class="pbtns">
@@ -13440,7 +13440,17 @@
       bt.textContent = `\u2620 Boss alive \xB7 defeat it in ${Math.floor(btl / 60)}:${String(Math.floor(btl % 60)).padStart(2, "0")}`;
       bt.classList.toggle("urgent", btl < 20);
     }
-    $("mythic").classList.toggle("ready", RECIPES.some((r) => recipeReady(s, r.mythic)));
+    {
+      const ready = RECIPES.filter((r) => recipeReady(s, r.mythic)).map((r) => r.mythic);
+      $("mythic").classList.toggle("ready", ready.length > 0);
+      s.mythSeen ??= [];
+      const fresh = ready.filter((id) => !s.mythSeen.includes(id));
+      if (fresh.length) {
+        toast(s, `${HERO_BY_ID[fresh[0]].name} can be crafted! Tap Mythic`);
+        snd(s, "upgrade");
+      }
+      s.mythSeen = ready;
+    }
     if (sellArm && performance.now() > sellArm.until) {
       sellArm = null;
       panelKey = "";

@@ -659,8 +659,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .dock .abtn .bt{font-size:clamp(11px,calc(var(--W) * .036),16px)!important}
 .dock #summon .bt{font-size:clamp(14px,calc(var(--W) * .05),22px)!important}
 .dock .abtn small{font-size:.8em}
-#mythic.ready{animation:mythpulse 1.4s ease-in-out infinite}
-@keyframes mythpulse{50%{box-shadow:0 0 0 2.5px var(--edge),0 5px 0 var(--edge),0 0 16px 4px rgba(255,122,168,.75)}}
+#mythic.ready{animation:mythblink .8s ease-in-out infinite;z-index:2}
+#mythic.ready svg{animation:mythwobble .8s ease-in-out infinite}
+@keyframes mythblink{0%,100%{transform:scale(1);filter:brightness(1);box-shadow:0 0 0 2.5px var(--edge),0 5px 0 var(--edge),0 0 0 0 rgba(255,215,90,0)}
+50%{transform:scale(1.14);filter:brightness(1.45);box-shadow:0 0 0 3px #ffd75a,0 5px 0 var(--edge),0 0 22px 8px rgba(255,215,90,.9)}}
+@keyframes mythwobble{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+@media (prefers-reduced-motion:reduce){#mythic.ready,#mythic.ready svg{animation-duration:2.4s}}
+.plv{font-size:12px;font-weight:700;color:#ffd75a}
+.plv.dim{color:inherit;font-weight:500;opacity:.7}
 .dock #lucky svg{display:block!important;width:clamp(30px,calc(var(--W) * .09),42px);height:auto;filter:drop-shadow(0 2px 0 var(--edge))}
 .dock #lucky .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .dock #lucky{display:grid;place-items:center}
