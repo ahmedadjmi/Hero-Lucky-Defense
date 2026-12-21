@@ -169,6 +169,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .seg button{min-height:40px;font-size:15px}
 .seg button[aria-pressed=true]{background:linear-gradient(#ffd35a,var(--gold2));color:#3a2200;box-shadow:0 3px 0 #9a5a00}
 .danger-zone{border:2px solid #c43b4e}
+.tester{border:2px solid #4fc3ff}
+.tester button[data-act=settester]{min-width:72px;font-weight:700}
+.tester button[data-act=settester].on{background:linear-gradient(#7dff9a,#34b85a);color:#0d2a14;box-shadow:0 4px 0 #1f6a34}
 .maps{display:grid;gap:14px;padding:6px 12px 24px}
 .mapcard{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;background:var(--panel);border-radius:18px;padding:10px;border:2px solid color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 5px 0 #120d24}
 .mapcard canvas{width:120px;height:133px;border-radius:12px;display:block}

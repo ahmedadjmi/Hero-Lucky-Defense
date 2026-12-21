@@ -8895,6 +8895,19 @@
 
   // src/profile.ts
   var KEY = "hero-pact-defense-profile";
+  var TESTER_KEY = "hero-pact-defense-profile-tester";
+  var testerMode = false;
+  var profileKey = () => testerMode ? TESTER_KEY : KEY;
+  function testerProfile() {
+    const p = freshProfile();
+    p.tutorialDone = true;
+    for (const t2 of Object.keys(p.inv)) p.inv[t2] = [9999, 9999, 9999];
+    p.sigils = 999;
+    p.cores = 999;
+    p.heroes = HEROES.map((h) => h.id);
+    p.crafted = HEROES.filter((h) => h.rarity === 4).map((h) => h.id);
+    return p;
+  }
   var emptyInv = () => ({ soul: [0, 0, 0], radiant: [0, 0, 0], arcane: [0, 0, 0], prism: [0, 0, 0] });
   function freshProfile() {
     return {
@@ -8927,7 +8940,7 @@
   }
   function loadProfile() {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = localStorage.getItem(profileKey());
       if (raw) {
         const p = JSON.parse(raw);
         if (p?.v === 2) return { ...freshProfile(), ...p, inv: { ...emptyInv(), ...p.inv } };
@@ -8939,20 +8952,25 @@
       }
     } catch {
     }
+    if (testerMode) {
+      const t2 = testerProfile();
+      saveProfile(t2);
+      return t2;
+    }
     return freshProfile();
   }
   function saveProfile(p) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(p));
+      localStorage.setItem(profileKey(), JSON.stringify(p));
     } catch {
     }
   }
   function resetProfile() {
     try {
-      localStorage.removeItem(KEY);
+      localStorage.removeItem(profileKey());
     } catch {
     }
-    const p = freshProfile();
+    const p = testerMode ? testerProfile() : freshProfile();
     saveProfile(p);
     return p;
   }
@@ -8976,7 +8994,8 @@
     for (let t2 = 0; t2 < 3; t2++) n += Math.max(0, c.tiers[t2] - p.inv[c.type][t2]);
     return n;
   }
-  var isUnlocked = (p, id) => p.heroes.includes(id);
+  var isUnlocked = (p, id) => testerMode || p.heroes.includes(id);
+  var ownedHeroes = (p) => testerMode ? HEROES.map((h) => h.id) : p.heroes;
   function canUnlock(p, id) {
     if (isUnlocked(p, id)) return false;
     const h = HEROES.find((x) => x.id === id);
@@ -9014,11 +9033,12 @@
   var totalStars = (p) => LEVELS.reduce((a, l) => a + (l.kind === "level" || l.kind === "boss" ? starsOf(p, l.id) : 0), 0);
   var chapterStars = (p, c) => chapterLevels(c).reduce((a, l) => a + starsOf(p, l.id), 0);
   function chapterOpen(p, c) {
-    if (c === 0) return true;
+    if (c === 0 || testerMode) return true;
     return cleared(p, `${c}-8`) && totalStars(p) >= STAR_GATE[c];
   }
   function levelOpen(p, id) {
     const L = LEVEL_BY_ID[id];
+    if (testerMode) return true;
     if (!chapterOpen(p, L.chapter)) return false;
     return !L.after || cleared(p, L.after) && (L.num !== 1 || chapterOpen(p, L.chapter));
   }
@@ -9389,7 +9409,7 @@
 
   // src/settings.ts
   var KEY2 = "hero-pact-defense-settings";
-  var DEFAULT_SETTINGS = { v: 2, sound: true, music: 0.5, sfx: 0.8, fx: "high", numbers: true, speed: 1.5, cinematic: true, shake: true };
+  var DEFAULT_SETTINGS = { v: 2, sound: true, music: 0.5, sfx: 0.8, fx: "high", numbers: true, speed: 1.5, cinematic: true, shake: true, tester: false };
   function loadSettings() {
     try {
       const raw = localStorage.getItem(KEY2);
@@ -10303,8 +10323,9 @@
     else document.querySelector(".boardwrap").appendChild(p);
   }
   wideMq.addEventListener("change", placePanel);
-  var profile = loadProfile();
   var settings = loadSettings();
+  testerMode = !!settings.tester;
+  var profile = loadProfile();
   var juice = new Juice();
   juice.onCoin = () => {
     const g = $("gold").parentElement;
@@ -10551,10 +10572,10 @@
     const stars = totalStars(profile), done = LEVELS.filter((l) => (l.kind === "level" || l.kind === "boss") && cleared(profile, l.id)).length;
     const cur = currentLevel(profile), L = LEVEL_BY_ID[cur], board = BOARDS[boardFor(L.chapter, L.kind, L.num)];
     const gems = CRYSTAL_TYPES.reduce((a, t2) => a + crystalTotal(profile, t2), 0);
-    const best = [...profile.heroes].sort((a, b) => HERO_BY_ID[b].rarity - HERO_BY_ID[a].rarity)[0] ?? "squire";
+    const best = [...ownedHeroes(profile)].sort((a, b) => HERO_BY_ID[b].rarity - HERO_BY_ID[a].rarity)[0] ?? "squire";
     return `<div class="home dungeon2">
     <header class="htop">
-      <div class="who"><span class="ava"><span data-portrait="${best}" data-size="46"></span><b>Lv ${done + 1}</b></span><span><b>Commander</b><small>${profile.heroes.length}/${HEROES.length} heroes</small></span></div>
+      <div class="who"><span class="ava"><span data-portrait="${best}" data-size="46"></span><b>Lv ${done + 1}</b></span><span><b>Commander</b><small>${ownedHeroes(profile).length}/${HEROES.length} heroes${testerMode ? " \xB7 Tester mode" : ""}</small></span></div>
       <div class="cur"><span class="cpill">${gemIcon("arcane", 1)}<b>${gems}</b></span><span class="cpill">${coreIcon}<b>${profile.cores}</b></span><span class="cpill"><i class="st">\u2605</i><b>${stars}</b></span></div>
     </header>
     <p class="gsub hsub">Summon<i>\u2726</i>Stack<i>\u2726</i>Merge<i>\u2726</i>Defend</p>
@@ -10639,7 +10660,7 @@
         const main2 = l.kind === "level" || l.kind === "boss";
         const mon = main2 ? levelMonster(l) : null;
         return `<button class="node ${l.kind} ${state}" style="left:${x}%;top:${y}px" data-act="level" data-id="${l.id}" aria-label="${l.kind === "level" ? "Level " + l.id : l.label + " " + l.id}${isOpen ? "" : " (locked)"}">
-        ${l.id === cur ? `<span class="marker"><span data-portrait="${profile.heroes.includes("captain") ? "captain" : "squire"}" data-size="44"></span><em>You</em></span>` : ""}
+        ${l.id === cur ? `<span class="marker"><span data-portrait="${ownedHeroes(profile).includes("captain") ? "captain" : "squire"}" data-size="44"></span><em>You</em></span>` : ""}
         ${l.kind === "boss" ? '<span class="ribbon">BOSS</span>' : ""}
         <span class="disc">${mon ? `<canvas data-mon="${mon.type}" data-boss="${mon.boss ? 1 : 0}" data-locked="${isOpen ? 0 : 1}"></canvas>` : nodeIcon(l.kind)}
           ${!isOpen ? '<i class="lock"></i>' : ""}${main2 ? `<b class="num">${l.id}</b>` : ""}</span>
@@ -10684,7 +10705,7 @@
       <li class="${st >= 2 ? "got" : ""}">\u2605 Never more than 50 monsters on the road</li>
       <li class="${st >= 3 ? "got" : ""}">\u2605 ${BONUS_TEXT[L.bonus]}</li></ul>` : "";
     const best = profile.endless[id];
-    const reward = L.reward ? `<div class="reward"><span data-portrait="${L.reward}" data-size="44" data-locked="${profile.heroes.includes(L.reward) ? 0 : 1}"></span>
+    const reward = L.reward ? `<div class="reward"><span data-portrait="${L.reward}" data-size="44" data-locked="${ownedHeroes(profile).includes(L.reward) ? 0 : 1}"></span>
       <div><small>First clear reward</small><b>${HERO_BY_ID[L.reward].name}</b> ${rarityTag(HERO_BY_ID[L.reward].rarity)}${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : L.kind === "boss" ? `<div class="reward">${sigilIcon}<div><small>First clear reward</small><b>Legend Sigil</b>${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : "";
     openModal(`<h2>${L.kind === "level" ? `Level ${L.id}` : L.kind === "boss" ? `Boss level ${L.id}` : `${L.label} \xB7 Chapter ${L.chapter + 1}`}</h2>
     <p class="lead">${m.name} \xB7 ${kindText[L.kind]}</p>
@@ -10793,7 +10814,12 @@
       <div class="srow"><span>Tutorial ${profile.tutorialDone ? "" : '<small class="dim">(plays on level 1-1)</small>'}</span>
         <button data-act="replaytut" ${profile.tutorialDone ? "" : "disabled"}>Replay tutorial</button></div>
     </section>
-    ${inRun ? '<div class="row"><button class="big" data-act="close">Back to game</button></div>' : `<section class="danger-zone"><h3>Progress</h3>
+    ${inRun ? "" : `<section class="tester"><h3>Tester</h3>
+      <div class="srow"><span>Tester mode<br><small class="dim">Opens every level, map, hero and bestiary monster, with lots of crystals, so you can test anything. Uses a separate save: your real progress is kept and comes back when you turn it off.</small></span>
+        <button data-act="settester" aria-pressed="${testerMode}" class="${testerMode ? "on" : ""}">${testerMode ? "On" : "Off"}</button></div>
+      ${testerMode ? '<div class="srow"><span>Reset tester save<br><small class="dim">Back to everything unlocked with full crystals.</small></span><button data-act="resettester">Reset</button></div>' : ""}
+    </section>`}
+    ${inRun ? '<div class="row"><button class="big" data-act="close">Back to game</button></div>' : `<section class="danger-zone"><h3>Progress${testerMode ? " (tester save)" : ""}</h3>
       ${confirmReset ? `<p>This deletes all heroes, maps, crystals, levels and scores. It can't be undone.</p>
            <div class="row"><button data-act="resetno">Cancel</button><button class="danger" data-act="resetyes">Yes, delete everything</button></div>` : `<div class="srow"><span>Reset progress<br><small class="dim">Settings are kept.</small></span><button class="danger" data-act="reset">Reset\u2026</button></div>`}
     </section>`}
@@ -10827,6 +10853,16 @@
     } else if (act === "replaytut") {
       profile.tutorialDone = false;
       saveProfile(profile);
+    } else if (act === "settester") {
+      settings.tester = !testerMode;
+      testerMode = settings.tester;
+      profile = loadProfile();
+      confirmReset = false;
+      play("unlock");
+    } else if (act === "resettester") {
+      if (!testerMode) return false;
+      profile = resetProfile();
+      play("coin");
     } else if (act === "reset") {
       confirmReset = true;
     } else if (act === "resetno") {
@@ -10887,7 +10923,7 @@
   }
   function startRun(levelId) {
     const L = LEVEL_BY_ID[levelId];
-    s = newGame({ levelId, pool: profile.heroes, heroLv: profile.heroLv, best: profile.endless[levelId]?.wave ?? 0, pity: profile.pity, corePity: profile.corePity });
+    s = newGame({ levelId, pool: ownedHeroes(profile), heroLv: profile.heroLv, best: profile.endless[levelId]?.wave ?? 0, pity: profile.pity, corePity: profile.corePity });
     s.started = true;
     queueFit();
     mode = "run";
