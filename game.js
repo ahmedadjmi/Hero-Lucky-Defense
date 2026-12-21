@@ -858,7 +858,8 @@
   ];
   var MAP_BY_ID = Object.fromEntries(MAPS.map((m) => [m.id, m]));
   var START_HEROES = ["squire", "spark", "acolyte", "archer", "warden", "duelist", "frost", "sage"];
-  var HERO_LEVEL_BONUS = 0.08;
+  var HERO_LEVEL_BONUS = 0.05;
+  var HERO_LEVEL_SPEED = 0.03;
   var CFG = {
     startGold: 120,
     startStones: 3,
@@ -2185,6 +2186,9 @@
     snd(s2, "upgrade");
     return true;
   }
+  function rateOf(s2, def) {
+    return def.rate * (1 + HERO_LEVEL_SPEED * (s2.heroLv[def.id] || 0));
+  }
   function dmgMult(s2, def) {
     return (1 + CFG.upgradeBonus * s2.upg[def.rarity < 2 ? 0 : 1]) * (1 + HERO_LEVEL_BONUS * (s2.heroLv[def.id] || 0));
   }
@@ -2959,8 +2963,9 @@
       if (!c.units.length) return;
       const def = HERO_BY_ID[c.units[0].hero];
       const cp = cellCenter(i);
+      const spd = 1 + HERO_LEVEL_SPEED * (s2.heroLv[def.id] || 0);
       for (const u of c.units) {
-        if (u.anim > 0) u.anim -= dt;
+        if (u.anim > 0) u.anim -= dt * spd;
         if (u.pop && u.pop > 0) u.pop -= dt;
         if (u.cast > 0) u.cast -= dt;
         if (u.haste > 0) u.haste -= dt;
@@ -2971,7 +2976,7 @@
           u.cd = 0.05;
           continue;
         }
-        u.cd = 1 / (def.rate * (u.haste > 0 ? 1.5 : 1));
+        u.cd = 1 / (rateOf(s2, def) * (u.haste > 0 ? 1.5 : 1));
         u.anim = 0.18;
         {
           const dx = t2.x - cp.x, dy = t2.y - cp.y, dl = Math.hypot(dx, dy) || 1;
@@ -2980,7 +2985,7 @@
         }
         if (["slash", "cleave", "moon", "scythe", "fang", "fist", "sword"].includes(def.proj))
           vfx(s2, { k: "swipe", x: cp.x + u.ax * 14, y: cp.y + u.ay * 14, ax: u.ax, ay: u.ay, color: def.projCol ?? projColor(def.proj) });
-        u.mana += 100 / (def.rate * def.skill.every);
+        u.mana += 100 / (rateOf(s2, def) * def.skill.every);
         if (u.mana >= 100) {
           u.mana = 0;
           u.cast = 0.5;
@@ -10491,6 +10496,8 @@
         c.fillRect(ux - bw / 2, by, bw * Math.min(1, (u.mana ?? 0) / 100), 3);
       });
       if (n > 1) badge(c, p.x + 26 * US, p.y - 26 * US, `${n}`, RARITIES[def.rarity].color);
+      const hlv = s2.heroLv[def.id] || 0;
+      if (hlv > 0) levelPill(c, p.x + 25 * US, p.y + 26 * US, hlv);
       const mk = RARITY_MARK[def.rarity];
       rarityMark(c, p.x - 26 * US, p.y + 26 * US, 6.5, mk.shape, mk.letter, RARITIES[def.rarity].color);
     });
@@ -10705,6 +10712,23 @@
     c.ellipse(x, y, 30 * US * grow, 12 * US * grow, 0, 0, Math.PI * 2);
     c.stroke();
     c.restore();
+  }
+  function levelPill(c, x, y, lv) {
+    const txt = `Lv${lv}`;
+    c.font = "700 9px Fredoka, system-ui, sans-serif";
+    const w = c.measureText(txt).width + 8;
+    c.beginPath();
+    c.roundRect(x - w / 2, y - 6.5, w, 13, 6.5);
+    c.fillStyle = lv >= HERO_LEVEL_MAX ? "#ff9a3a" : "#2a1f33";
+    c.fill();
+    c.lineWidth = 1.6;
+    c.strokeStyle = "#ffd34a";
+    c.stroke();
+    c.fillStyle = "#fff3c0";
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.fillText(txt, x, y + 0.5);
+    c.textBaseline = "alphabetic";
   }
   function badge(c, x, y, txt, col) {
     c.beginPath();
@@ -12803,8 +12827,8 @@
           const lc = levelCost(h.id, lv), ok = lv < HERO_LEVEL_MAX && canPay(profile, lc);
           body2 = `<span class="small dim">${h.role} \xB7 Lv ${lv}/${HERO_LEVEL_MAX}</span>
           <span class="small skl">${h.skill.name}: ${h.skill.desc}</span>
-          <span class="small lvdmg">Damage <b>${fmt(h.dmg * (1 + HERO_LEVEL_BONUS * lv))}</b>${lv < HERO_LEVEL_MAX ? ` \u2192 ${fmt(h.dmg * (1 + HERO_LEVEL_BONUS * (lv + 1)))}` : ""} <span class="dim">(+${Math.round(HERO_LEVEL_BONUS * 100 * lv)}%)</span></span>
-          <button class="lvl" data-act="lvl" data-id="${h.id}" ${ok ? "" : "disabled"}>${lv >= HERO_LEVEL_MAX ? "Max level" : `Level up: +${HERO_LEVEL_BONUS * 100}% damage \xB7 ${costHtml(lc)}`}</button>`;
+          <span class="small lvdmg">Damage <b>${fmt(h.dmg * (1 + HERO_LEVEL_BONUS * lv))}</b>${lv < HERO_LEVEL_MAX ? ` \u2192 ${fmt(h.dmg * (1 + HERO_LEVEL_BONUS * (lv + 1)))}` : ""} \xB7 Speed <b>${+(h.rate * (1 + HERO_LEVEL_SPEED * lv)).toFixed(2)}</b>${lv < HERO_LEVEL_MAX ? ` \u2192 ${+(h.rate * (1 + HERO_LEVEL_SPEED * (lv + 1))).toFixed(2)}` : ""}/s</span>
+          <button class="lvl" data-act="lvl" data-id="${h.id}" ${ok ? "" : "disabled"}>${lv >= HERO_LEVEL_MAX ? "Max level" : `Level up: +${HERO_LEVEL_BONUS * 100}% damage, +${HERO_LEVEL_SPEED * 100}% speed \xB7 ${costHtml(lc)}`}</button>`;
         } else if (rc && !profile.crafted.includes(h.id)) {
           body2 = `<span class="small dim">Craft it once in a run: ${rc.needs.map((n) => HERO_BY_ID[n].name).join(" + ")}, then unlock it with a Mythic Core.</span>`;
         } else {
@@ -13152,7 +13176,7 @@
     <div class="pp"></div>
     <div class="pinfo">
       <div class="pname">${d.name} ${rarityTag(d.rarity)} ${facTag(d.id)}</div>
-      <div class="pstats">${cell.units.length}/${MAX_STACK} \xB7 Lv ${s.heroLv[d.id] || 0} \xB7 DMG ${fmt(d.dmg * mult)} \xB7 ${d.rate}/s \xB7 ${special(d)}</div>
+      <div class="pstats">${cell.units.length}/${MAX_STACK} \xB7 Lv ${s.heroLv[d.id] || 0} \xB7 DMG ${fmt(d.dmg * mult)} \xB7 ${+rateOf(s, d).toFixed(2)}/s \xB7 ${special(d)}</div>
       <div class="pskill"><b>${d.skill.name}</b> \xB7 ${d.skill.desc}</div>
     </div>
     <div class="pbtns">
@@ -13199,7 +13223,7 @@
     <div class="hc" style="--rc:${RARITIES[h.rarity].color}">
       <span data-portrait="${h.id}" data-size="52"></span>
       <div><b>${h.name}</b> ${rarityTag(h.rarity)} ${facTag(h.id)} <span class="small dim">Lv ${s.heroLv[h.id] || 0}</span>
-      <div class="small dim">DMG ${h.dmg} \xB7 ${h.rate}/s \xB7 ${special(h)}</div>
+      <div class="small dim">DMG ${fmt(h.dmg * (1 + HERO_LEVEL_BONUS * (s.heroLv[h.id] || 0)))} \xB7 ${+rateOf(s, h).toFixed(2)}/s \xB7 ${special(h)}</div>
       <div class="small skl"><b>${h.skill.name}</b> \xB7 ${h.skill.desc}</div></div>
     </div>`).join("")}</div>
     <div class="row"><button class="big" data-act="close">Back</button></div>`);
