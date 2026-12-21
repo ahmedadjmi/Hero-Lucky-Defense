@@ -422,6 +422,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <canvas id="board" aria-label="Game board"></canvas>
       <div id="facs" class="facs" aria-live="polite"></div>
       <div id="toast"></div>
+      <button id="pausedbadge" class="pausedbadge" hidden aria-label="Game paused: tap to resume">❚❚ Paused · tap to resume</button>
       <div id="panel" hidden></div>
       <div id="tut" hidden role="dialog" aria-live="polite">
         <div class="tuthead"><b>Tutorial</b><span id="tutstep"></span></div>
@@ -670,6 +671,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .gmenu .k{display:block;font-family:'Lilita One',Fredoka,sans-serif;letter-spacing:.08em;font-size:13px;color:#a99fd0;text-align:center;margin-top:10px}
 .gmenu .col{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .gmenu .col button{min-height:48px;font-size:17px}
+.gmenu .ptoggle{background:linear-gradient(180deg,#ffd75a 0%,#ffc83a 48%,#e89a12 52%,#d48510 100%);color:#3a1d00;border:2px solid #fff0b0;font-family:'Lilita One',Fredoka,sans-serif;letter-spacing:.04em}
+.gmenu .ptoggle[aria-pressed=true]{background:linear-gradient(180deg,#7dff9a 0%,#5ee07a 48%,#34b85a 52%,#2a9a4a 100%);color:#0d2a14;border-color:#d0ffd8}
+.pausedbadge{white-space:nowrap;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;min-height:52px;padding:0 22px;font-family:'Lilita One',Fredoka,sans-serif;font-size:20px;letter-spacing:.05em;color:#fff;background:rgba(29,22,54,.88);border:2px solid var(--gold);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.pausedbadge[hidden]{display:none}
 .gmenu .quit{background:linear-gradient(#e86a6a,#b83a4a);color:#fff;border:2px solid #ffb0b0}
 </style>
 <style>

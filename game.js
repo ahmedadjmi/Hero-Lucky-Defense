@@ -11128,9 +11128,9 @@
   }
   function pauseModal() {
     const sp = [1, 1.5, 2, 3].map((v2) => `<button data-act="gspeed" data-v="${v2}" aria-pressed="${v2 === speed}">${v2}\xD7</button>`).join("");
-    openModal(`<div class="gmenu"><h2>Menu</h2><p class="lead">Level ${s.levelId} \xB7 ${BOARDS[s.board].name} \xB7 wave ${s.wave}${s.maxWaves ? `/${s.maxWaves}` : ""} \xB7 game paused</p>
+    openModal(`<div class="gmenu"><h2>Menu</h2><p class="lead">Level ${s.levelId} \xB7 ${BOARDS[s.board].name} \xB7 wave ${s.wave}${s.maxWaves ? `/${s.maxWaves}` : ""} \xB7 ${paused ? "game paused" : "game running"}</p>
     <span class="k">GAME SPEED</span><div class="mspeed" role="group" aria-label="Game speed">${sp}</div>
-    <div class="col"><button class="big" data-act="close">Resume</button><button data-act="runsettings">Settings</button><button class="quit" data-act="quit">Quit level</button></div></div>`);
+    <div class="col"><button class="big ptoggle" data-act="togglepause" aria-pressed="${paused}">${paused ? "\u25B6 Resume" : "\u275A\u275A Pause"}</button><button data-act="close">${paused ? "Close (stay paused)" : "Back to game"}</button><button data-act="runsettings">Settings</button><button class="quit" data-act="quit">Quit level</button></div></div>`);
   }
   function quitConfirm() {
     openModal(`<h2>Quit this run?</h2><p class="lead">You keep the crystals dropped so far. The level counts as lost.</p>
@@ -11168,6 +11168,11 @@
       speed = Number(b.dataset.v);
       $("speed").textContent = `${speed}\xD7`;
       pauseModal();
+      return;
+    }
+    if (act === "togglepause") {
+      setPaused(!paused);
+      closeModal();
       return;
     }
     if (act === "runsettings") {
@@ -11221,7 +11226,16 @@
     $("speed").textContent = `${speed}\xD7`;
   });
   $("pause").addEventListener("click", pauseModal);
+  function setPaused(v2) {
+    paused = !!v2;
+    $("pausedbadge").hidden = !(paused && mode === "run");
+  }
+  $("pausedbadge").addEventListener("click", () => setPaused(false));
   addEventListener("keydown", (e) => {
+    if ((e.key === "p" || e.key === "P") && mode === "run" && modal.hidden) {
+      setPaused(!paused);
+      return;
+    }
     if (e.key === " " && mode === "run" && modal.hidden) {
       e.preventDefault();
       $("summon").click();
@@ -11326,12 +11340,14 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - last2) / 1e3);
     last2 = now;
+    if (mode !== "run") $("pausedbadge").hidden = true;
     if (mode === "run") {
       if (s.vfx.length) {
         juice.consume(s, s.vfx);
         s.vfx = [];
       }
       juice.update(paused || !modal.hidden ? 0 : dt, s);
+      $("pausedbadge").hidden = !(paused && modal.hidden);
       const ts = juice.timeScale();
       if (s.banner && juice.holdsBanner()) s.banner.t = 0;
       if (!paused && modal.hidden) {
