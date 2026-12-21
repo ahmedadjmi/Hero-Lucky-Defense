@@ -410,21 +410,6 @@
       skill: { name: "Rise", desc: "Raises 2 shadow wisps that drift down the road and chip every monster they touch.", every: 7, kind: "shadowrise", mult: 1.2, minions: { n: 2, life: 6 } }
     },
     {
-      id: "regressor",
-      name: "Regressor Blade",
-      rarity: 1,
-      role: "Returned swordsman",
-      lore: "He has lived this battle before and knows where every monster will step.",
-      dmg: 24,
-      rate: 1.3,
-      range: 155,
-      proj: "slash",
-      projSpeed: 560,
-      projCol: "#d8ecff",
-      critStack: { per: 0.05, max: 0.5, mult: 2 },
-      skill: { name: "Redo Cut", desc: "Replays his last cut twice: 2.5\xD7 damage each time.", every: 6, kind: "redo", mult: 2.5 }
-    },
-    {
       id: "architect",
       name: "Tower Architect",
       rarity: 1,
@@ -453,20 +438,6 @@
       projCol: "#ff5d73",
       dot: { dps: 10, dur: 3 },
       skill: { name: "Toxic Flask", desc: "Throws a flask of his worst recipe: 2\xD7 damage and a heavy poison on everything in the splash.", every: 7, kind: "flask", mult: 2, r: 65, burn: { mult: 1.2, dur: 4 } }
-    },
-    {
-      id: "frostsaint",
-      name: "Frost Sword Saint",
-      rarity: 1,
-      role: "Ice sword prodigy",
-      lore: "Trained on a frozen peak until the snow learned to cut.",
-      dmg: 24,
-      rate: 1.1,
-      range: 170,
-      proj: "ice",
-      projSpeed: 560,
-      slow: { pct: 0.2, dur: 1.2 },
-      skill: { name: "Crescent Frost", desc: "A frozen crescent cleaves the area: 2.8\xD7 damage and a 40% slow.", every: 7, kind: "crescent", mult: 2.8, r: 70, slow: { pct: 0.4, dur: 2 } }
     },
     // ---------- Epic (new roster) ----------
     {
@@ -498,35 +469,6 @@
       splash: 45,
       stun: { chance: 0.15, dur: 0.6 },
       skill: { name: "Aegis Slam", desc: "Slams his shield down: 2.5\xD7 damage in an area and a 1.2 s stun.", every: 8, kind: "aegis", mult: 2.5, r: 75, stun: 1.2 }
-    },
-    {
-      id: "starsword",
-      name: "Starlight Swordsman",
-      rarity: 2,
-      role: "Constellation duelist",
-      lore: "Each cut traces a star sign. The last one is always his.",
-      dmg: 44,
-      rate: 1.5,
-      range: 180,
-      proj: "slash",
-      projSpeed: 620,
-      projCol: "#ffe999",
-      twin: true,
-      skill: { name: "Starfall Slash", desc: "Dashes at the weakest foe in range: 4\xD7 damage in a star-shaped cut.", every: 6, kind: "starslash", mult: 4 }
-    },
-    {
-      id: "plaguedoc",
-      name: "Plague Doctor",
-      rarity: 2,
-      role: "Apothecary",
-      lore: "Cures nothing. Prescribes everything.",
-      dmg: 46,
-      rate: 1,
-      range: 200,
-      proj: "venom",
-      projSpeed: 480,
-      dot: { dps: 25, dur: 3 },
-      skill: { name: "Miasma Cloud", desc: "A choking cloud: 2\xD7 damage, poison, and foes inside take 25% more damage for 4 s.", every: 7, kind: "miasma", mult: 2, r: 75, burn: { mult: 0.5, dur: 3 }, shred: { pct: 0.25, dur: 4 } }
     },
     {
       id: "forgemaster",
@@ -695,19 +637,82 @@
       skill: { name: "Edict of Dawn", desc: "A beam sweeps the whole map: 4.5\xD7 damage and a 1.5 s stun on every monster.", every: 10, kind: "daybreak", mult: 4.5, stun: 1.5 }
     }
   );
+  HEROES.push(
+    {
+      id: "monkey",
+      name: "Banana Bandit",
+      rarity: 1,
+      role: "Jungle trickster",
+      lore: "Stole a whole banana cart and never looked back.",
+      creature: true,
+      dmg: 22,
+      rate: 1.4,
+      range: 170,
+      proj: "banana",
+      projSpeed: 520,
+      chain: 1,
+      skill: { name: "Banana Barrage", desc: "Throws 6 bananas for 2\xD7 damage each. Their peels stay on the road for 4 s and stun the next monster that slips on one for 0.8 s.", every: 7, kind: "bananas", mult: 2, n: 6, peel: { life: 4, stun: 0.8 } }
+    },
+    {
+      id: "frog",
+      name: "Bubblebelly",
+      rarity: 2,
+      role: "Bubble blower",
+      lore: "Has sat on the same lily pad for a hundred years. Do not pop its bubbles.",
+      creature: true,
+      dmg: 55,
+      rate: 0.9,
+      range: 200,
+      proj: "bubble",
+      projSpeed: 380,
+      splash: 35,
+      slow: { pct: 0.25, dur: 1.5 },
+      skill: { name: "Bubble Prison", desc: "Traps up to 5 monsters in a giant bubble and lifts them off the road for 2 s (1 s for bosses), then pops it for 3\xD7 damage.", every: 8, kind: "bubbletrap", mult: 3, n: 5, r: 70, dur: 2 }
+    },
+    {
+      id: "cyber",
+      name: "Cyber Vanguard",
+      rarity: 2,
+      role: "Cyborg gunner",
+      lore: "Half of him was rebuilt after the last war. The new half does the shooting.",
+      creature: true,
+      dmg: 60,
+      rate: 1.1,
+      range: 220,
+      proj: "plasma",
+      projSpeed: 620,
+      pierce: true,
+      skill: { name: "Overcharge", desc: "Charges the arm cannon, then fires a rail beam in a straight line: 3\xD7 damage and a 1 s stun on every monster it crosses. Attacks ignore armor.", every: 8, kind: "overcharge", mult: 3, stun: 1, w: 22 }
+    },
+    {
+      id: "mechrider",
+      name: "Mech Rider",
+      rarity: 3,
+      role: "Mech pilot",
+      lore: "Built this walker from scrap at nine years old. It has never lost a fight.",
+      creature: true,
+      dmg: 150,
+      rate: 1,
+      range: 230,
+      proj: "rocket",
+      projSpeed: 480,
+      splash: 45,
+      skill: { name: "Missile Storm", desc: "Fires 10 missiles that rain on the wave. Each one blasts a small area for 2.5\xD7 damage.", every: 9, kind: "missilestorm", mult: 2.5, n: 10, r: 40 }
+    }
+  );
   var RECIPES = [
     { mythic: "archon", needs: ["captain", "gravekid", "weaver"] },
     { mythic: "hollowking", needs: ["shadowhunter", "sovereign", "weaver"] },
-    { mythic: "emperor", needs: ["regressor", "chrono", "warden"] },
+    { mythic: "emperor", needs: ["chrono", "warden", "bastion"] },
     { mythic: "calamity", needs: ["tyrant", "wyvern", "ironwolf"] },
-    { mythic: "swordgod", needs: ["starsword", "frostsaint", "duelist"] },
+    { mythic: "swordgod", needs: ["duelist", "reaper", "archer"] },
     { mythic: "eternity", needs: ["phoenix", "paladin", "sage"] },
     { mythic: "seraph", needs: ["phoenix", "paladin", "warden"] },
     { mythic: "leviathan", needs: ["dragon", "wyvern", "ironwolf"] }
   ];
   var recipeFor = (id) => RECIPES.find((r) => r.mythic === id);
-  var NECRO = ["acolyte", "binder", "gravekid", "weaver", "sovereign", "reaper", "captain", "archon", "shadowhunter", "alchemist", "plaguedoc", "abyssal", "legion", "hollowking"];
-  var HOLY = ["squire", "warden", "paladin", "phoenix", "sage", "seraph", "frostsaint", "bastion", "starsword", "chrono", "emperor", "swordgod", "eternity"];
+  var NECRO = ["acolyte", "binder", "gravekid", "weaver", "sovereign", "reaper", "captain", "archon", "shadowhunter", "alchemist", "abyssal", "legion", "hollowking"];
+  var HOLY = ["squire", "warden", "paladin", "phoenix", "sage", "seraph", "bastion", "chrono", "emperor", "swordgod", "eternity"];
   var factionOf = (id) => NECRO.includes(id) ? "necro" : HOLY.includes(id) ? "holy" : "neutral";
   var FACTIONS = {
     necro: { name: "Necro", color: "#7dff9a", need: 3, bonus: "Slain monsters may rise as skeletons that fight for you (20%)" },
@@ -2604,6 +2609,59 @@
         s2.fx.push({ kind: "skill", sub: "swords", x: cp.x, y: cp.y - 10, t: 0, life: 0.55 + sk.n * 0.06 + 0.25, pts, color: "#c8d8ff" });
         break;
       }
+      case "bananas": {
+        const ts = pickN(sk.n, true);
+        const pts = ts.map((m, k) => {
+          const delay = 0.35 + k * 0.07;
+          later(delay, m.x, m.y, 0, m.id, k % 2 ? void 0 : "#ffd83a");
+          return [m.x, m.y, delay];
+        });
+        s2.fx.push({ kind: "skill", sub: "bananas", x: cp.x, y: cp.y - 12, t: 0, life: 0.35 + sk.n * 0.07 + 0.15, pts, color: "#ffd83a" });
+        s2.peels ??= [];
+        const seen = /* @__PURE__ */ new Set();
+        for (const m of ts) {
+          if (seen.has(m.id) || seen.size >= 3) continue;
+          seen.add(m.id);
+          const d = m.dist + 22, p = pathPos(d);
+          s2.peels.push({ id: s2.nextId++, dist: d, x: p.x, y: p.y, life: sk.peel.life, stun: sk.peel.stun, rot: Math.random() * 6, delay: 0.5 });
+        }
+        if (s2.peels.length > 9) s2.peels.splice(0, s2.peels.length - 9);
+        break;
+      }
+      case "bubbletrap": {
+        const pack = foes.reduce((best, m) => {
+          const n = foes.filter((o) => (o.x - m.x) ** 2 + (o.y - m.y) ** 2 < sk.r * sk.r).length;
+          return n > best.n ? { m, n } : best;
+        }, { m: t2, n: 0 }).m;
+        const ts = inRange(s2, pack.x, pack.y, sk.r).sort((p, q) => q.dist - p.dist).slice(0, sk.n);
+        ts.forEach((m, k) => {
+          const d = MONSTERS[m.type].boss ? sk.dur / 2 : sk.dur;
+          m.liftT = d;
+          m.liftMax = d;
+          later(d, m.x, m.y, 0, m.id, k === 0 ? "#bfe8ff" : void 0);
+        });
+        fx("bubbletrap", pack.x, pack.y, sk.dur + 0.35, { r: sk.r, ids: ts.map((m) => m.id), color: "#bfe8ff" });
+        break;
+      }
+      case "overcharge": {
+        const ang = Math.atan2(t2.y - cp.y, t2.x - cp.x), L = 720;
+        const ex = cp.x + Math.cos(ang) * L, ey = cp.y + Math.sin(ang) * L;
+        s2.fx.push({ kind: "skill", sub: "overcharge", x: cp.x + Math.cos(ang) * 14, y: cp.y - 4 + Math.sin(ang) * 14, ex, ey, t: 0, life: 1.05, r: sk.w, color: "#6ff7ff" });
+        s2.strikes.push({ t: 0.5, x: cp.x, y: cp.y, r: 0, dmg: D, hero: def.id, eff, line: { x2: ex, y2: ey, w: sk.w }, boom: "#bff" });
+        s2.shake = Math.max(s2.shake, 0.2);
+        break;
+      }
+      case "missilestorm": {
+        const ts = pickN(sk.n, true);
+        const pts = ts.map((m, k) => {
+          const delay = 0.55 + k * 0.07;
+          s2.strikes.push({ t: delay, x: m.x, y: m.y, r: sk.r, dmg: D, hero: def.id, eff, target: m.id, boom: "#ff9a3a" });
+          return [m.x, m.y, delay];
+        });
+        s2.fx.push({ kind: "skill", sub: "missiles", x: cp.x + 8, y: cp.y - 14, t: 0, life: 0.55 + sk.n * 0.07 + 0.1, pts, color: "#ff9a3a" });
+        s2.shake = Math.max(s2.shake, 0.25);
+        break;
+      }
       case "daybreak": {
         s2.flash = { color: "rgba(255,240,190,", t: 0.45 };
         s2.shake = Math.max(s2.shake, 0.3);
@@ -2692,6 +2750,25 @@
       return false;
     });
   }
+  function updatePeels(s2, dt) {
+    if (!s2.peels?.length) return;
+    for (const pl of s2.peels) {
+      if (pl.delay > 0) {
+        pl.delay -= dt;
+        continue;
+      }
+      pl.life -= dt;
+      if (pl.life <= 0) continue;
+      const m = s2.monsters.find((mm) => mm.hp > 0 && !(mm.stunT > 0) && !(mm.liftT > 0) && Math.abs(mm.dist - pl.dist) < 10);
+      if (!m) continue;
+      m.stunT = Math.max(m.stunT, MONSTERS[m.type].boss ? pl.stun / 2 : pl.stun);
+      m.slipT = 0.5;
+      pl.life = 0;
+      s2.fx.push({ kind: "text", x: m.x, y: m.y - 26, t: 0, life: 0.8, text: "slip!", color: "#ffd83a" });
+      s2.fx.push({ kind: "spark", x: m.x, y: m.y, t: 0, life: 0.3, color: "#ffd83a" });
+    }
+    s2.peels = s2.peels.filter((p) => p.life > 0);
+  }
   function countFactions(s2) {
     let necro = 0, holy = 0;
     for (const c of s2.cells) for (const u of c.units) {
@@ -2723,8 +2800,21 @@
       if (k.target !== void 0) {
         const m = s2.monsters.find((mm) => mm.id === k.target);
         if (m) {
-          damage(s2, m, k.dmg, def, true, true, k.eff);
-          if (k.boom) s2.fx.push({ kind: "boom", x: m.x, y: m.y, t: 0, life: 0.4, r: 40, color: k.boom });
+          if (k.r) area(s2, m.x, m.y, k.r, k.dmg, def, k.eff);
+          else damage(s2, m, k.dmg, def, true, true, k.eff);
+          if (k.boom) s2.fx.push({ kind: "boom", x: m.x, y: m.y, t: 0, life: 0.4, r: k.r || 40, color: k.boom });
+        }
+      } else if (k.line) {
+        const { x2, y2, w } = k.line, vx = x2 - k.x, vy = y2 - k.y, L2 = vx * vx + vy * vy || 1;
+        let shown = 0;
+        for (const m of [...s2.monsters]) {
+          if (m.hp <= 0) continue;
+          const q = Math.max(0, Math.min(1, ((m.x - k.x) * vx + (m.y - k.y) * vy) / L2));
+          const dx = m.x - (k.x + vx * q), dy = m.y - (k.y + vy * q);
+          if (dx * dx + dy * dy > (w + (MONSTERS[m.type].size ?? 10)) ** 2) continue;
+          damage(s2, m, k.dmg, def, shown < 4, true, k.eff);
+          shown++;
+          if (k.boom) s2.fx.push({ kind: "spark", x: m.x, y: m.y, t: 0, life: 0.3, color: k.boom });
         }
       } else {
         area(s2, k.x, k.y, k.r, k.dmg, def, k.eff);
@@ -2795,6 +2885,10 @@
       venom: "#7dff9a",
       flask: "#ff5d73",
       fist: "#ffd84a",
+      banana: "#ffd83a",
+      bubble: "#bfe8ff",
+      plasma: "#6ff7ff",
+      rocket: "#ff9a3a",
       sword: "#c8d8ff"
     }[kind] ?? "#fff";
   }
@@ -2839,7 +2933,11 @@
       let sp = m.speed;
       if (m.shredT > 0) m.shredT -= dt;
       if (m.sealT > 0) m.sealT -= dt;
-      if (m.fearT > 0) {
+      if (m.slipT > 0) m.slipT -= dt;
+      if (m.liftT > 0) {
+        m.liftT -= dt;
+        sp = 0;
+      } else if (m.fearT > 0) {
         m.fearT -= dt;
         sp = -m.speed * 0.8;
         if (m.dist + sp * dt < 0) sp = 0;
@@ -2927,6 +3025,7 @@
     runStrikes(s2, dt);
     updateAllies(s2, dt);
     updateTurrets(s2, dt);
+    updatePeels(s2, dt);
     const byId = new Map(s2.monsters.map((m) => [m.id, m]));
     s2.projs = s2.projs.filter((p) => {
       const t2 = byId.get(p.target);
@@ -5066,14 +5165,10 @@
     gravekid: { skin: "#f3e9da", hair: "#3f5a34", outfit: "#6a7a4a", trim: "#c9e08a", eye: "#3a2a20", hair_style: "spiky" },
     reaper: { skin: "#f1e7f7", hair: "#cfc6ff", outfit: "#262040", trim: "#e2d4ff", eye: "#b9a8ff", hair_style: "long", hood: "#332a55", glowEyes: true },
     shadowhunter: { skin: "#f1e4f0", hair: "#1a1430", outfit: "#1f1a2e", trim: "#9b6bff", eye: "#b48cff", hair_style: "spiky", glowEyes: true },
-    regressor: { skin: "#ffe0c8", hair: "#1c2030", outfit: "#2a3550", trim: "#d8ecff", eye: "#203050", hair_style: "spiky" },
     architect: { skin: "#ffd9b8", hair: "#7a4a2a", outfit: "#8a6a3a", trim: "#ffd86b", eye: "#3a2a20", hair_style: "bob" },
     alchemist: { skin: "#f6dcd0", hair: "#9a1f2e", outfit: "#7a1f2a", trim: "#ffb0a0", eye: "#5a1020", hair_style: "spiky" },
-    frostsaint: { skin: "#fff0ea", hair: "#eef8ff", outfit: "#e6f4ff", trim: "#6fc8ff", eye: "#2f8fe0", hair_style: "spiky" },
     foxshaman: { skin: "#fff0e6", hair: "#f4f2ff", outfit: "#fff6f0", trim: "#e2384e", eye: "#e24a5e", hair_style: "long" },
     bastion: { skin: "#f2d2b6", hair: "#6a6f80", outfit: "#8a93a8", trim: "#dfe8f5", eye: "#20304a", hair_style: "none" },
-    starsword: { skin: "#ffe6cf", hair: "#ffe08a", outfit: "#2b2f7a", trim: "#ffe999", eye: "#3a4ab0", hair_style: "spiky" },
-    plaguedoc: { skin: "#e8e2d6", hair: "#1e1e24", outfit: "#26262e", trim: "#7dff9a", eye: "#7dff9a", hair_style: "none", hood: "#1c1c22", glowEyes: true },
     forgemaster: { skin: "#f0c8a8", hair: "#ff7a2a", outfit: "#6a4a32", trim: "#ffb04a", eye: "#3a2010", hair_style: "spiky" },
     abyssal: { skin: "#d8c8e8", hair: "#140c22", outfit: "#2a1640", trim: "#b46bff", eye: "#d08bff", hair_style: "none", hood: "#24123a", glowEyes: true },
     tyrant: { skin: "#ffd2b8", hair: "#c8281e", outfit: "#7a1f1a", trim: "#ffb03a", eye: "#ff7a1a", hair_style: "spiky", glowEyes: true },
@@ -5581,14 +5676,6 @@
         c.shadowBlur = 0;
       }
     },
-    regressor: {
-      front(c, t2, a) {
-        c.globalAlpha = 0.35;
-        gBlade(c, Math.max(0, a - 0.3), 12, 8, 21, "#d8ecff", "#5a6a8a");
-        c.globalAlpha = 1;
-        gBlade(c, a, 12, 8, 21, "#eef6ff", "#3a4a6a");
-      }
-    },
     architect: {
       front(c, t2, a) {
         ell(c, -5, -11, 4.2, 3.4, "#ffd86b");
@@ -5619,15 +5706,6 @@
         ell(c, -12, 9, 3.5, 4, "#7dff9a");
         poly2(c, [-13.2, 5, -10.8, 5, -10.8, 1, -13.2, 1], "#f4efe2", OUT);
         line(c, -9, 3, 9, 3, "#5a1a24", 2);
-      }
-    },
-    frostsaint: {
-      front(c, t2, a) {
-        c.shadowColor = "#9ff0ff";
-        c.shadowBlur = 8;
-        gBlade(c, a, 12, 8, 22, "#c8f4ff", "#6fc8ff", 1.6);
-        c.shadowBlur = 0;
-        poly2(c, [-6, -22, -3, -27, 0, -22, 3, -27, 6, -22], "#bff6ff", OUT);
       }
     },
     foxshaman: {
@@ -5677,29 +5755,6 @@
         c.rotate(-0.5 + a * 1.8);
         line(c, 0, 4, 0, -14, "#6a4a32", 2.4);
         poly2(c, [-5, -13, 5, -13, 5, -21, -5, -21], "#b8c2d0", OUT);
-        c.restore();
-      }
-    },
-    starsword: {
-      front(c, t2, a) {
-        gBlade(c, a, 12, 8, 20, "#fff3c0", "#ffe999", 1.6);
-        gBlade(c, a * 0.8, -12, 8, 16, "#fff3c0", "#ffe999", 1.4, 0.6, -1.8);
-        star(c, 0, -24, 3.2, "#ffe999");
-      }
-    },
-    plaguedoc: {
-      front(c, t2, a) {
-        poly2(c, [-4, -7, 4, -7, 0, 6], "#e8e2d6", OUT);
-        ell(c, -5, -9, 2.8, 2.8, "#7dff9a");
-        ell(c, 5, -9, 2.8, 2.8, "#7dff9a");
-        ell(c, 0, -22, 16, 3.4, "#1c1c22");
-        poly2(c, [-8, -22, 8, -22, 6, -32, -6, -32], "#1c1c22", OUT);
-        c.save();
-        c.translate(13, 10 - a * 4);
-        line(c, 0, 0, 0, 6, OUT, 1.6);
-        poly2(c, [-3, 6, 3, 6, 4, 12, -4, 12], "#3a3a2a", OUT);
-        c.globalAlpha = 0.6 + Math.sin(t2 * 6) * 0.2;
-        circ(c, 0, 9, 2, "#7dff9a");
         c.restore();
       }
     },
@@ -6528,6 +6583,533 @@
     else skelSoldier(c, t2, kind === "soldier");
     c.restore();
   }
+  function eo(c, x, y, rx, ry, fill, w = 1.6) {
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, TAU3);
+    c.fillStyle = fill;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = w;
+    c.stroke();
+  }
+  function bananaShape(c, s, col = "#ffd83a") {
+    c.beginPath();
+    c.moveTo(-7 * s, -2 * s);
+    c.quadraticCurveTo(0, 9 * s, 7 * s, -2 * s);
+    c.quadraticCurveTo(0, 1 * s, -7 * s, -2 * s);
+    c.closePath();
+    c.fillStyle = col;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.2;
+    c.stroke();
+    line(c, 7 * s, -2 * s, 8.5 * s, -3.5 * s, "#6a4a1a", 1.6 * s);
+  }
+  function limb(c, x1, y1, x2, y2, col, w) {
+    line(c, x1, y1, x2, y2, OUT, w + 2.4);
+    line(c, x1, y1, x2, y2, col, w);
+  }
+  function limb3(c, x1, y1, x2, y2, x3, y3, col, w) {
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    for (const [cc, ww] of [[OUT, w + 2.4], [col, w]]) {
+      c.beginPath();
+      c.moveTo(x1, y1);
+      c.lineTo(x2, y2);
+      c.lineTo(x3, y3);
+      c.strokeStyle = cc;
+      c.lineWidth = ww;
+      c.stroke();
+    }
+  }
+  function spikeCuff(c, x, y, ang) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(ang);
+    poly2(c, [-3, -2.2, 3, -2.2, 3, 2.2, -3, 2.2], "#2c2530", OUT);
+    for (const dx of [-1.8, 0, 1.8]) poly2(c, [dx - 0.8, -2.2, dx + 0.8, -2.2, dx, -4], "#dfe4ec");
+    c.restore();
+  }
+  function heldBanana(c, x, y, ang, s = 1) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(ang);
+    // half-peeled banana: fruit + two peel flaps
+    eo(c, 0, -5.5 * s, 1.8 * s, 3.2 * s, "#fff3c4", 1);
+    poly2(c, [-2.8 * s, -1 * s, -5.5 * s, -5 * s, -3.5 * s, -6.5 * s, -0.8 * s, -3 * s], "#ffd83a", OUT);
+    poly2(c, [2.8 * s, -1 * s, 5.5 * s, -5 * s, 3.5 * s, -6.5 * s, 0.8 * s, -3 * s], "#ffd83a", OUT);
+    poly2(c, [-2.8 * s, -1.5 * s, 2.8 * s, -1.5 * s, 1.8 * s, 3 * s, -1.8 * s, 3 * s], "#ffd83a", OUT);
+    line(c, 0, 3 * s, 0, 4.5 * s, "#6a4a1a", 1.4);
+    c.restore();
+  }
+  Object.assign(CREATURES, {
+    monkey(c, t2, a) {
+      const BR = "#9a5f34", BD = "#7a4524", FACE = "#f2c9a0", VEST = "#c8392e";
+      // tail curling behind
+      c.beginPath();
+      c.moveTo(-6, 12);
+      c.bezierCurveTo(-22, 14, -25, -2, -18, -4);
+      c.bezierCurveTo(-12, -5, -12, 2, -17, 1);
+      c.lineCap = "round";
+      c.strokeStyle = OUT;
+      c.lineWidth = 5;
+      c.stroke();
+      c.strokeStyle = BR;
+      c.lineWidth = 2.8;
+      c.stroke();
+      // legs + feet
+      const st = a * 2;
+      limb(c, -3.5, 11, -5 - st, 16, BR, 3.8);
+      limb(c, 3.5, 11, 5 + st, 16, BR, 3.8);
+      eo(c, -6 - st, 17.8, 3.6, 2, FACE, 1.2);
+      eo(c, 6 + st, 17.8, 3.6, 2, FACE, 1.2);
+      // body
+      eo(c, 0, 7, 8, 7, BR, 1.8);
+      ell(c, 0, 8, 4.8, 4.6, FACE);
+      // red vest with torn hem
+      poly2(c, [-8, 2, -3, 1, -3.5, 12, -5, 10.5, -6, 12.5, -7.5, 10.5, -8.5, 6], VEST, OUT);
+      poly2(c, [8, 2, 3, 1, 3.5, 12, 5, 10.5, 6, 12.5, 7.5, 10.5, 8.5, 6], VEST, OUT);
+      // head
+      const hy = -9;
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 13.5, hy + 1, 4.2, 4.2, BR, 1.6);
+        ell(c, sd * 13.5, hy + 1, 2.3, 2.3, FACE);
+      }
+      eo(c, 0, hy, 13, 12, BR, 1.9);
+      // hair tuft
+      const sw = Math.sin(t2 * 3) * 0.6;
+      poly2(c, [-7, hy - 9, -4, hy - 17 + sw, -1, hy - 11, 3, hy - 18 - sw, 4, hy - 11, 9, hy - 14 + sw, 8, hy - 8], BD, OUT);
+      // face
+      c.beginPath();
+      c.moveTo(0, hy - 3);
+      c.bezierCurveTo(-5, hy - 8, -12, hy - 4, -10, hy + 2);
+      c.quadraticCurveTo(-8, hy + 10, 0, hy + 10);
+      c.quadraticCurveTo(8, hy + 10, 10, hy + 2);
+      c.bezierCurveTo(12, hy - 4, 5, hy - 8, 0, hy - 3);
+      c.fillStyle = FACE;
+      c.fill();
+      // headband with tails
+      const fl = Math.sin(t2 * 6) * 1.6;
+      c.beginPath();
+      c.moveTo(-12.6, hy - 6);
+      c.quadraticCurveTo(0, hy - 10, 12.6, hy - 6);
+      c.lineTo(12.4, hy - 2.5);
+      c.quadraticCurveTo(0, hy - 6.5, -12.4, hy - 2.5);
+      c.closePath();
+      c.fillStyle = VEST;
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      circ(c, -12.5, hy - 4, 2, VEST);
+      poly2(c, [-13, hy - 5, -22, hy - 9 + fl, -20, hy - 3 + fl], VEST, OUT);
+      poly2(c, [-13, hy - 3, -20, hy + 1 - fl, -16, hy + 2.5 - fl], "#a82b22", OUT);
+      // cheeks
+      c.globalAlpha = 0.55;
+      ell(c, -7.2, hy + 4, 2.4, 1.5, "#ff8a8a");
+      ell(c, 7.2, hy + 4, 2.4, 1.5, "#ff8a8a");
+      c.globalAlpha = 1;
+      // determined eyes + brows
+      for (const sd of [-1, 1]) {
+        ell(c, sd * 4, hy + 0.5, 2.2, 2.6, OUT);
+        circ(c, sd * 4 + 0.7, hy - 0.4, 0.8, "#fff");
+        line(c, sd * 1.6, hy - 1.8, sd * 6.6, hy - 3.2, OUT, 1.8);
+      }
+      // mouth: smirk idle, gritted teeth when throwing
+      if (a > 0.2) {
+        poly2(c, [-3.4, hy + 5.4, 3.4, hy + 5.4, 3, hy + 7.8, -3, hy + 7.8], "#fff", OUT);
+        line(c, -3, hy + 6.6, 3, hy + 6.6, OUT, 0.7);
+      } else {
+        c.beginPath();
+        c.moveTo(-2.6, hy + 6);
+        c.quadraticCurveTo(0.5, hy + 7.8, 3, hy + 5.4);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.3;
+        c.stroke();
+      }
+      // arms
+      if (a > 0.2) {
+        // throwing: right arm thrust forward, banana gone
+        limb(c, -7, 5, -10, 10, BR, 3.2);
+        circ(c, -10.5, 10.8, 2.2, FACE);
+        limb(c, 7, 4, 15 + a * 3, 1, BR, 3.2);
+        circ(c, 16 + a * 3, 1, 2.3, FACE);
+        c.globalAlpha = 0.6;
+        for (let i = 0; i < 3; i++) {
+          c.beginPath();
+          c.arc(16 + a * 3, 1, 5 + i * 2.2, -0.9, -0.1);
+          c.strokeStyle = "#e9e4f2";
+          c.lineWidth = 0.9;
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+      } else {
+        // idle: hugging a banana in front
+        limb(c, -7, 4, -4, 9, BR, 3.2);
+        limb(c, 7, 4, 8, 9, BR, 3.2);
+        c.save();
+        c.translate(2, 7);
+        c.rotate(-0.35);
+        bananaShape(c, 1.35);
+        c.restore();
+        eo(c, -3.5, 9.5, 2.3, 2.3, FACE, 1.1);
+        eo(c, 8.5, 9.2, 2.3, 2.3, FACE, 1.1);
+      }
+    },
+    frog(c, t2, a) {
+      const G = "#8fd16a", GD = "#5fa845", BEL = "#f6f0c4";
+      const puff = a;
+      // splayed back feet
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 14, 11, 6.5, 7, G, 1.8);
+        poly2(c, [sd * 11, 16.5, sd * 22, 15, sd * 23.5, 18.4, sd * 20, 17.6, sd * 19, 19.2, sd * 15.5, 18, sd * 11, 19], GD, OUT);
+      }
+      // round body
+      c.beginPath();
+      c.moveTo(0, -20);
+      c.bezierCurveTo(16, -20, 19, 2, 15.5, 12);
+      c.quadraticCurveTo(0, 21, -15.5, 12);
+      c.bezierCurveTo(-19, 2, -16, -20, 0, -20);
+      c.fillStyle = G;
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 2;
+      c.stroke();
+      // belly
+      ell(c, 0, 8, 11.5, 9.5, BEL);
+      // little arms resting on belly sides
+      for (const sd of [-1, 1]) {
+        limb(c, sd * 13, 2, sd * 10, 10, G, 3.4);
+        eo(c, sd * 9.6, 11, 2.6, 1.8, G, 1.2);
+      }
+      // cheeks: blush, or puffed when blowing
+      if (puff > 0.15) {
+        eo(c, -10, -5, 3 + puff * 3, 3 + puff * 2.5, "#9fdc7a", 1.3);
+        eo(c, 10, -5, 3 + puff * 3, 3 + puff * 2.5, "#9fdc7a", 1.3);
+      }
+      c.globalAlpha = 0.55;
+      ell(c, -10, -4, 2.6, 1.6, "#ff8aa0");
+      ell(c, 10, -4, 2.6, 1.6, "#ff8aa0");
+      c.globalAlpha = 1;
+      // big eyes on top
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 7.5, -18, 6, 6, G, 1.8);
+        ell(c, sd * 7.5, -18, 4.6, 4.6, "#fff");
+        const bl = t2 % 4 < 0.12 ? 0.25 : 1;
+        c.save();
+        c.translate(sd * 7.5 + (puff > 0.15 ? -0.6 : 0.4), -17.6);
+        c.scale(1, bl);
+        circ(c, 0, 0, 2.4, OUT);
+        circ(c, 0.8, -0.9, 0.9, "#fff");
+        c.restore();
+      }
+      // lotus on top
+      c.save();
+      c.translate(0, -23);
+      for (const [r, s] of [[-1.1, 0.8], [1.1, 0.8], [-0.55, 1], [0.55, 1], [0, 1.15]]) {
+        c.save();
+        c.rotate(r);
+        c.beginPath();
+        c.ellipse(0, -3 * s, 1.9, 3.6 * s, 0, 0, TAU3);
+        c.fillStyle = "#ff9fcf";
+        c.fill();
+        c.strokeStyle = "#c85a95";
+        c.lineWidth = 0.7;
+        c.stroke();
+        c.restore();
+      }
+      circ(c, 0, -1, 1.1, "#ffe07a");
+      c.restore();
+      if (puff > 0.15) {
+        // pursed lips + big bubble + sweat
+        eo(c, 7, -6, 2, 1.8, "#e86b8a", 1.1);
+        const R = 3 + puff * 10;
+        c.beginPath();
+        c.arc(9 + R, -6, R, 0, TAU3);
+        c.fillStyle = "rgba(180,228,255,.28)";
+        c.fill();
+        c.strokeStyle = "#cfefff";
+        c.lineWidth = 1.2;
+        c.stroke();
+        c.beginPath();
+        c.arc(9 + R, -6, R * 0.72, 3.5, 4.6);
+        c.strokeStyle = "rgba(255,255,255,.95)";
+        c.lineWidth = 1.4;
+        c.stroke();
+        poly2(c, [-15, -22, -16.6, -18.4, -13.4, -18.4], "#8fd8ff");
+        ell(c, -15, -18, 1.6, 1.4, "#8fd8ff");
+      } else {
+        // open happy mouth with tongue out
+        c.beginPath();
+        c.moveTo(-6, -8);
+        c.quadraticCurveTo(0, -1, 6, -8);
+        c.closePath();
+        c.fillStyle = "#b8324a";
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+        eo(c, 1.5, -4.2, 2.4, 2, "#ff8aa0", 1);
+        // small idle bubble
+        const k = (t2 * 0.8) % 1;
+        c.globalAlpha = 0.9 - k * 0.6;
+        c.beginPath();
+        c.arc(8 + k * 3, -6 - k * 6, 1.8 + k * 2, 0, TAU3);
+        c.fillStyle = "rgba(170,225,255,.35)";
+        c.fill();
+        c.strokeStyle = "#cfefff";
+        c.lineWidth = 0.9;
+        c.stroke();
+        c.globalAlpha = 1;
+      }
+    },
+    cyber(c, t2, a) {
+      const S = "#c3cad4", SD = "#8a94a2", SK = "#4f5866", CY = "#6ff7ff", OR = "#ff9a3a", SKIN = "#f0c8a2", HAIR = "#3fa8ff";
+      // cables trailing from left arm
+      c.beginPath();
+      c.moveTo(-10, 4);
+      c.bezierCurveTo(-16, 10, -12, 16, -19, 17);
+      c.moveTo(-9, 6);
+      c.bezierCurveTo(-13, 13, -8, 15, -14, 18);
+      c.strokeStyle = OUT;
+      c.lineWidth = 2.4;
+      c.stroke();
+      c.strokeStyle = "#5d6673";
+      c.lineWidth = 1.2;
+      c.stroke();
+      // legs
+      const st = a * 1.5;
+      for (const sd of [-1, 1]) {
+        poly2(c, [sd * 1.5, 7, sd * 6.5, 7, sd * (7 + st), 13, sd * (2 + st), 13], SD, OUT);
+        eo(c, sd * (4.5 + st), 12.5, 2.6, 2.1, S, 1.2);
+        poly2(c, [sd * (1 + st), 14, sd * (7.5 + st), 14, sd * (9 + st), 19, sd * (0.5 + st), 19], S, OUT);
+        circ(c, sd * (4.5 + st), 12.5, 0.9, OR);
+      }
+      // torso armor
+      poly2(c, [-7.5, -3, 7.5, -3, 8, 4, 5, 8, -5, 8, -8, 4], S, OUT);
+      line(c, -5, 6, 5, 6, SD, 1.3);
+      c.save();
+      c.shadowColor = CY;
+      c.shadowBlur = 8 + Math.sin(t2 * 5) * 3;
+      eo(c, 0, 1.5, 3, 3, SK, 1.1);
+      circ(c, 0, 1.5, 1.9, CY);
+      c.restore();
+      // shoulders
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 9, -2, 3.6, 3.2, S, 1.4);
+        circ(c, sd * 9, -2, 1.1, OR);
+      }
+      // left arm: fist
+      poly2(c, [-12, 0, -8, 0, -8.5, 7, -12, 7], SD, OUT);
+      eo(c, -10.2, 8.6, 2.6, 2.4, S, 1.2);
+      // head
+      const hy = -11;
+      // spiky blue hair (behind)
+      const sw = Math.sin(t2 * 3) * 0.5;
+      poly2(c, [-10, hy, -13, hy - 8, -8, hy - 8, -10, hy - 15 + sw, -3, hy - 11, -1, hy - 19 - sw, 3, hy - 12, 8, hy - 18 + sw, 8, hy - 11, 13, hy - 12 - sw, 10, hy - 3], HAIR, OUT);
+      // face
+      c.beginPath();
+      c.moveTo(-8.5, hy - 5);
+      c.lineTo(8.5, hy - 5);
+      c.lineTo(8.5, hy + 3);
+      c.quadraticCurveTo(7, hy + 9, 0, hy + 9.5);
+      c.quadraticCurveTo(-7, hy + 9, -8.5, hy + 3);
+      c.closePath();
+      c.fillStyle = SKIN;
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.7;
+      c.stroke();
+      // stubble
+      c.beginPath();
+      c.moveTo(-7.5, hy + 4);
+      c.quadraticCurveTo(0, hy + 11, 7.5, hy + 4);
+      c.quadraticCurveTo(0, hy + 7.5, -7.5, hy + 4);
+      c.fillStyle = "rgba(120,90,80,.3)";
+      c.fill();
+      // hair fringe over forehead
+      poly2(c, [-9, hy - 4, -6, hy - 8, -3, hy - 4, 0, hy - 9, 3, hy - 4.5, 6, hy - 8.5, 9, hy - 4, 9, hy - 7, -9, hy - 7], HAIR, OUT);
+      // forehead seam
+      line(c, -3, hy - 3.4, -1.5, hy - 0.8, "#c0907a", 0.8);
+      // cyber headset + eyepiece on the left eye
+      eo(c, -9.5, hy + 0.5, 2.6, 4, SD, 1.4);
+      circ(c, -9.5, hy + 0.5, 1.2, OR);
+      line(c, -9.5, hy - 3.5, -9, hy - 6, SK, 1.4);
+      poly2(c, [-8.8, hy - 2, -1, hy - 2, -1, hy + 2.6, -8.8, hy + 3], SK, OUT);
+      c.save();
+      c.shadowColor = a > 0.2 ? CY : OR;
+      c.shadowBlur = 8;
+      ell(c, -4.6, hy + 0.4, 2.8, 1.8, a > 0.2 ? CY : OR);
+      c.restore();
+      circ(c, -5.4, hy - 0.2, 0.6, "#fff");
+      // right eye + brow
+      if (a > 0.2) {
+        line(c, 2.5, hy + 0.2, 6, hy - 0.8, OUT, 1.6);
+        line(c, 2.5, hy + 0.2, 6, hy + 1.4, OUT, 1.2);
+      } else {
+        ell(c, 4.3, hy + 0.6, 1.6, 2, OUT);
+        circ(c, 4.8, hy, 0.6, "#fff");
+      }
+      line(c, 1.8, hy - 2.2, 6.8, hy - 3.2, OUT, 1.7);
+      // mouth
+      if (a > 0.2) {
+        poly2(c, [-2.5, hy + 5, 3, hy + 5, 2.6, hy + 7, -2.2, hy + 7], "#fff", OUT);
+        line(c, -2.2, hy + 6, 2.8, hy + 6, OUT, 0.6);
+      } else line(c, -1.5, hy + 6, 2.5, hy + 5.4, OUT, 1.2);
+      // right arm cannon
+      c.save();
+      c.translate(8.5, 1.5);
+      c.rotate(a > 0.2 ? -0.05 : 0.5);
+      poly2(c, [-2, -2.4, 4, -2.4, 4, 2.4, -2, 2.4], SD, OUT);
+      poly2(c, [3, -3.6, 15, -3.6, 15, 3.6, 3, 3.6], S, OUT);
+      c.save();
+      c.shadowColor = CY;
+      c.shadowBlur = 6;
+      for (let i = 0; i < 2; i++) poly2(c, [6 + i * 4, -1.4, 8.5 + i * 4, -1.4, 8.5 + i * 4, 1.4, 6 + i * 4, 1.4], CY);
+      c.shadowBlur = 8;
+      poly2(c, [15, -2.6, 18, -2.6, 18, 2.6, 15, 2.6], CY, OUT);
+      if (a > 0.2) {
+        c.shadowBlur = 16;
+        poly2(c, [18, -4 - a * 3, 25 + a * 8, 0, 18, 4 + a * 3, 21, 0], "#c8ffff");
+        circ(c, 19.5, 0, 2.2 + a * 2, "#fff");
+        line(c, 20, -3, 23, -8 - a * 2, "#bff", 0.9);
+        line(c, 20, 3, 23, 8 + a * 2, "#bff", 0.9);
+      }
+      c.restore();
+      c.restore();
+    },
+    mechrider(c, t2, a) {
+      const M = "#8e97a4", MD = "#646d7a", ML = "#b3bbc6", LT = "#ffe27a", SKIN = "#f2c9a0", LEA = "#8a5a32";
+      const shake = a > 0.2 ? Math.sin(t2 * 60) * 0.5 : 0;
+      c.save();
+      c.translate(shake, 0);
+      // exhaust stack + smoke
+      poly2(c, [-13, -6, -9, -6, -9, -17, -13, -17], MD, OUT);
+      poly2(c, [-14, -18, -8, -18, -8, -16, -14, -16], ML, OUT);
+      for (let i = 0; i < 3; i++) {
+        const k = (t2 * 0.7 + i / 3) % 1;
+        c.globalAlpha = 0.5 * (1 - k);
+        circ(c, -11 - k * 6, -20 - k * 12, 2 + k * 3.5, "#a9a4b4");
+      }
+      c.globalAlpha = 1;
+      // legs: chunky bent walker legs
+      for (const sd of [-1, 1]) {
+        const lift = Math.max(0, Math.sin(t2 * 3 + (sd > 0 ? Math.PI : 0))) * 0.8;
+        poly2(c, [sd * 4, 8, sd * 12, 8, sd * 14, 13 - lift, sd * 7, 14 - lift], MD, OUT);
+        eo(c, sd * 11.5, 13 - lift, 3, 2.6, ML, 1.3);
+        poly2(c, [sd * 6.5, 14.5 - lift, sd * 15.5, 14.5 - lift, sd * 17, 19, sd * 5, 19], M, OUT);
+        line(c, sd * 6.5, 17, sd * 16, 17, MD, 1.2);
+      }
+      // pilot (behind cockpit rim)
+      const py = -12;
+      // shoulders + arms on levers
+      eo(c, 0, py + 9, 7, 4, "#7a5a3a", 1.4);
+      // head with leather aviator cap
+      eo(c, 0, py, 8.6, 8, SKIN, 1.6);
+      c.beginPath();
+      c.moveTo(-8.3, py + 2);
+      c.quadraticCurveTo(-9, py - 9, 0, py - 9);
+      c.quadraticCurveTo(9, py - 9, 8.3, py + 2);
+      c.lineTo(6.5, py - 2);
+      c.quadraticCurveTo(0, py - 5, -6.5, py - 2);
+      c.closePath();
+      c.fillStyle = LEA;
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.5;
+      c.stroke();
+      eo(c, -8.2, py + 2.5, 2, 3, LEA, 1.2);
+      eo(c, 8.2, py + 2.5, 2, 3, LEA, 1.2);
+      // goggles on forehead
+      line(c, -7.5, py - 4, 7.5, py - 4, "#4a2e1a", 1.6);
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 3, py - 5, 2.8, 2.6, "#5d6673", 1.2);
+        circ(c, sd * 3, py - 5, 1.7, "#9fe8ff");
+        circ(c, sd * 3 - 0.6, py - 5.6, 0.6, "#fff");
+      }
+      // face
+      c.globalAlpha = 0.5;
+      ell(c, -4.6, py + 2.6, 1.8, 1.1, "#ff8a8a");
+      ell(c, 4.6, py + 2.6, 1.8, 1.1, "#ff8a8a");
+      c.globalAlpha = 1;
+      for (const sd of [-1, 1]) {
+        ell(c, sd * 2.8, py + 0.4, 1.2, 1.6, OUT);
+        circ(c, sd * 2.8 + 0.4, py - 0.1, 0.45, "#fff");
+      }
+      if (a > 0.2) {
+        poly2(c, [-2, py + 3.6, 2, py + 3.6, 1.8, py + 5, -1.8, py + 5], "#fff", OUT);
+      } else {
+        c.beginPath();
+        c.arc(0, py + 3.4, 1.8, 0.1, Math.PI - 0.1);
+        c.fillStyle = "#b8324a";
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1;
+        c.stroke();
+      }
+      // levers + hands
+      line(c, -4, py + 13, -5, py + 8, "#3a3f4a", 1.6);
+      line(c, 4, py + 13, 5, py + 8, "#3a3f4a", 1.6);
+      circ(c, -5, py + 7.5, 1.3, "#d8302a");
+      circ(c, 5, py + 7.5, 1.3, "#d8302a");
+      eo(c, -5, py + 9, 1.8, 1.6, "#6e4526", 1);
+      eo(c, 5, py + 9, 1.8, 1.6, "#6e4526", 1);
+      // round mech pod
+      c.beginPath();
+      c.moveTo(-15, -3);
+      c.bezierCurveTo(-20, 6, -14, 14, -6, 14);
+      c.lineTo(6, 14);
+      c.bezierCurveTo(14, 14, 20, 6, 15, -3);
+      c.quadraticCurveTo(0, 1, -15, -3);
+      c.closePath();
+      c.fillStyle = M;
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.9;
+      c.stroke();
+      // cockpit rim
+      c.beginPath();
+      c.moveTo(-15, -3);
+      c.quadraticCurveTo(0, 1, 15, -3);
+      c.strokeStyle = MD;
+      c.lineWidth = 3;
+      c.stroke();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1;
+      c.stroke();
+      // rivets + grille + headlights
+      for (const x of [-12, -6, 6, 12]) circ(c, x, 1.5 + Math.abs(x) * 0.05, 0.7, MD);
+      poly2(c, [-4, 5, 4, 5, 3.5, 9.5, -3.5, 9.5], MD, OUT);
+      for (let i = 0; i < 3; i++) line(c, -3, 6.3 + i * 1.3, 3, 6.3 + i * 1.3, "#3a3f4a", 0.7);
+      c.save();
+      c.shadowColor = LT;
+      c.shadowBlur = 10;
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 9, 5, 2.8, 2.8, "#fff6c8", 1.2);
+        circ(c, sd * 9, 5, 1.5, LT);
+      }
+      c.restore();
+      // twin rocket cannons on the right side
+      const rc = a * 2.5;
+      for (const [cy, w] of [[1, 1], [8, 1.1]]) {
+        c.save();
+        c.translate(13 - rc, cy);
+        eo(c, 0, 0, 3.6 * w, 3.6 * w, MD, 1.3);
+        poly2(c, [1, -2.6 * w, 13, -2.6 * w, 13, 2.6 * w, 1, 2.6 * w], ML, OUT);
+        poly2(c, [13, -3.2 * w, 16, -3.2 * w, 16, 3.2 * w, 13, 3.2 * w], MD, OUT);
+        circ(c, 16, 0, 1.6 * w, "#2a2530");
+        if (a > 0.2) {
+          c.shadowColor = "#ff8a1a";
+          c.shadowBlur = 14;
+          poly2(c, [16, -4 - a * 3, 23 + a * 7, 0, 16, 4 + a * 3, 19, 0], "#ffb347");
+          circ(c, 17.5, 0, 2 + a * 1.5, "#fff3c4");
+          c.shadowBlur = 0;
+        }
+        c.restore();
+      }
+      c.restore();
+    }
+  });
   function drawHero(c, id, x, y, s2, t2, anim = 0, aura = true, cast = 0, haste = 0) {
     const def = HERO_BY_ID[id];
     const L = LOOKS2[id];
@@ -7068,6 +7650,71 @@
     c.shadowColor = col;
     c.shadowBlur = 8;
     switch (kind) {
+      case "banana":
+        c.globalAlpha = 0.45;
+        for (let i = 0; i < 4; i++) line(c, -6 - i * 2, -4 + i * 2.6, -16 - i * 3, -4 + i * 2.6, "#e9e4f2", 1.2);
+        c.globalAlpha = 1;
+        c.rotate(t2 * 16);
+        bananaShape(c, 0.9);
+        break;
+      case "bubble":
+        c.globalAlpha = 0.75;
+        for (const [bx, by, br] of [[-9, 2, 1.4], [-13, -2, 1], [-16, 3, 0.8]]) {
+          c.beginPath();
+          c.arc(bx, by, br, 0, TAU3);
+          c.strokeStyle = "#cfefff";
+          c.lineWidth = 0.8;
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+        c.rotate(-ang);
+        c.shadowColor = "#9fe4ff";
+        c.shadowBlur = 8;
+        ell(c, 0, 0, 6.5, 6.5, "rgba(150,220,255,.35)");
+        c.shadowBlur = 0;
+        c.beginPath();
+        c.arc(0, 0, 6.5, 0, TAU3);
+        c.strokeStyle = "#cfefff";
+        c.lineWidth = 1.3;
+        c.stroke();
+        c.beginPath();
+        c.arc(0, 0, 4.5, 3.6, 4.6);
+        c.strokeStyle = "rgba(255,255,255,.9)";
+        c.lineWidth = 1.4;
+        c.stroke();
+        circ(c, 2.5, 2.5, 1, "rgba(255,180,255,.8)");
+        break;
+      case "rocket":
+        for (const oy of [-4, 4]) {
+          c.globalAlpha = 0.5;
+          for (let i = 0; i < 3; i++) circ(c, -11 - i * 4, oy + Math.sin(i * 2 + t2 * 9) * 0.8, 1.6 + i * 0.9, "#b8b2c4");
+          c.globalAlpha = 1;
+          c.shadowColor = "#ff8a1a";
+          c.shadowBlur = 10;
+          poly2(c, [-10, oy, -6, oy - 2, -6, oy + 2], "#ffb347");
+          c.shadowBlur = 0;
+          poly2(c, [-6, oy - 1.8, 4, oy - 1.8, 4, oy + 1.8, -6, oy + 1.8], "#c3cad4", OUT);
+          poly2(c, [4, oy - 1.8, 8, oy, 4, oy + 1.8], "#ff8a1a", OUT);
+          poly2(c, [-6, oy - 1.8, -8, oy - 3.6, -4, oy - 1.8], "#8e97a4", OUT);
+          poly2(c, [-6, oy + 1.8, -8, oy + 3.6, -4, oy + 1.8], "#8e97a4", OUT);
+        }
+        break;
+      case "plasma":
+        c.shadowColor = "#6ff7ff";
+        c.shadowBlur = 14;
+        c.globalAlpha = 0.4;
+        poly2(c, [-22, 0, -4, -4, 0, 0, -4, 4], "#6ff7ff");
+        c.globalAlpha = 1;
+        // lightning crackle
+        c.beginPath();
+        c.moveTo(-3, 0);
+        for (let i = 1; i < 6; i++) c.lineTo(-3 - i * 3, Math.sin(t2 * 40 + i * 2) * 3);
+        c.strokeStyle = "#bff";
+        c.lineWidth = 0.9;
+        c.stroke();
+        circ(c, 0, 0, 5, "#6ff7ff");
+        circ(c, 0.5, 0, 3, "#ffffff");
+        break;
       case "flask":
         c.rotate(t2 * 14);
         ell(c, 0, 1, 5, 5.5, col);
@@ -9028,6 +9675,123 @@
         }
         break;
       }
+      case "bananas": {
+        const el = f.t;
+        f.pts.forEach(([tx, ty, delay], i) => {
+          if (el > delay) return;
+          const q = Math.max(0, el / delay);
+          const x = f.x + (tx - f.x) * q, y = f.y + (ty - f.y) * q - Math.sin(Math.PI * q) * 70;
+          c.save();
+          c.translate(x, y);
+          c.rotate(el * 16 + i);
+          c.scale(1.5, 1.5);
+          bananaShape(c, 1);
+          c.restore();
+        });
+        break;
+      }
+      case "bubbletrap": {
+        const hold = f.life - 0.35, el = f.t;
+        let cx = f.x, cy = f.y, n = 0, sx = 0, sy = 0;
+        for (const m of S_CUR?.monsters ?? []) if (f.ids.includes(m.id)) {
+          sx += m.x;
+          sy += m.y;
+          n++;
+        }
+        if (n) {
+          cx = sx / n;
+          cy = sy / n;
+        }
+        if (el < hold) {
+          const g = ease(Math.min(1, el * 4)), lift = Math.min(1, el * 4, (hold - el) * 5) * 18;
+          const R = r * 0.85 * g * (1 + Math.sin(el * 9) * 0.03);
+          cy -= lift;
+          c.globalAlpha = 0.22;
+          disc(c, cx, cy, R, "#9fe4ff");
+          c.globalAlpha = 0.9;
+          ring(c, cx, cy, R, "#dff6ff", 2.5);
+          c.beginPath();
+          c.arc(cx, cy, R * 0.75, 3.5, 4.6);
+          c.strokeStyle = "rgba(255,255,255,.95)";
+          c.lineWidth = 3;
+          c.stroke();
+          c.globalAlpha = 0.6;
+          disc(c, cx + R * 0.5, cy + R * 0.45, 3, "#ffc8ff");
+          for (let i = 0; i < 5; i++) {
+            const a = el * 1.5 + i * 1.3;
+            ring(c, cx + Math.cos(a) * R * 0.6, cy + R * 0.7 - (el * 30 + i * 9) % (R * 1.4), 2 + i % 2, "#dff6ff", 1);
+          }
+        } else {
+          const q = (el - hold) / 0.35;
+          c.globalAlpha = 1 - q;
+          ring(c, cx, cy, r * (0.85 + q * 0.5), "#ffffff", 3 * (1 - q) + 1);
+          for (let i = 0; i < 12; i++) {
+            const a = i * TAU4 / 12, d = r * (0.6 + q * 0.8);
+            disc(c, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, 3 * (1 - q) + 1, "#bfe8ff");
+          }
+        }
+        break;
+      }
+      case "overcharge": {
+        const el = f.t, ang = Math.atan2(f.ey - f.y, f.ex - f.x);
+        if (el < 0.5) {
+          const g = el / 0.5;
+          c.globalAlpha = 0.9;
+          disc(c, f.x, f.y, 4 + g * 10, "#6ff7ff");
+          disc(c, f.x, f.y, 2 + g * 6, "#ffffff");
+          for (let i = 0; i < 8; i++) {
+            const a = i * TAU4 / 8 + el * 6, d = 34 * (1 - g) + 8;
+            line(c, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, f.x + Math.cos(a) * (d - 6), f.y + Math.sin(a) * (d - 6), "#bff", 2);
+          }
+        } else {
+          const q = (el - 0.5) / 0.55, w = r * (1 - q * 0.8);
+          c.save();
+          c.translate(f.x, f.y);
+          c.rotate(ang);
+          const L = Math.hypot(f.ex - f.x, f.ey - f.y);
+          c.globalAlpha = (1 - q) * 0.5;
+          c.fillStyle = "#6ff7ff";
+          c.fillRect(0, -w, L, w * 2);
+          c.globalAlpha = 1 - q;
+          c.fillStyle = "#ffffff";
+          c.fillRect(0, -w * 0.35, L, w * 0.7);
+          disc(c, 0, 0, w * 1.1, "#ffffff");
+          c.restore();
+          c.globalAlpha = 1 - q;
+          zigzag(c, f.x, f.y, f.ex, f.ey, 40, 10, el * 40);
+          c.strokeStyle = "#bff";
+          c.lineWidth = 1.6;
+          c.stroke();
+        }
+        break;
+      }
+      case "missiles": {
+        const el = f.t;
+        f.pts.forEach(([tx, ty, delay], i) => {
+          const start = delay - 0.55;
+          if (el < start || el > delay) return;
+          const q = (el - start) / 0.55;
+          const side = i % 2 ? -1 : 1;
+          const ax = f.x + side * 30, ay = f.y - 120;
+          const pt = (u) => [(1 - u) ** 2 * f.x + 2 * (1 - u) * u * ax + u * u * tx, (1 - u) ** 2 * f.y + 2 * (1 - u) * u * ay + u * u * ty];
+          const [x, y] = pt(q), [px, py] = pt(Math.max(0, q - 0.06));
+          c.globalAlpha = 0.45;
+          for (let j = 1; j <= 4; j++) {
+            const [sx, sy] = pt(Math.max(0, q - j * 0.05));
+            disc(c, sx, sy, 2 + j * 1.2, "#b8b2c4");
+          }
+          c.globalAlpha = 1;
+          c.save();
+          c.translate(x, y);
+          c.rotate(Math.atan2(y - py, x - px));
+          c.scale(1.4, 1.4);
+          poly2(c, [-9, 0, -6, -2, -6, 2], "#ffb347");
+          poly2(c, [-6, -1.8, 4, -1.8, 4, 1.8, -6, 1.8], "#c3cad4", "#2a1f33");
+          poly2(c, [4, -1.8, 8, 0, 4, 1.8], "#ff8a1a", "#2a1f33");
+          c.restore();
+        });
+        break;
+      }
       case "stasis": {
         const g = ease(Math.min(1, k * 4));
         c.globalAlpha = (1 - k) * 0.3;
@@ -9748,7 +10512,13 @@
         c.fill();
         c.restore();
       }
-      drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, m.hitFlash > 0, m.slowT > 0, m.stunT > 0);
+      if (m.liftT > 0) c.translate(0, -Math.min(1, (m.liftMax - m.liftT) * 4, m.liftT * 5) * 18);
+      if (m.slipT > 0) {
+        c.translate(m.x, m.y);
+        c.rotate(Math.sin(m.slipT * 18) * 0.5);
+        c.translate(-m.x, -m.y);
+      }
+      drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, m.hitFlash > 0, m.slowT > 0, m.stunT > 0 || m.liftT > 0);
       if (m.elite) {
         for (let k = 0; k < 3; k++) {
           const a = t2 * 3 + k * 2.1 + m.id;
@@ -9794,6 +10564,30 @@
       c.scale(US, US);
       c.translate(-a.x, -a.y);
       drawAlly(c, a.kind, a.x, a.y - 4, a.dir, t2 + a.id, a.life);
+      c.restore();
+    }
+    for (const pl of s2.peels ?? []) {
+      if (pl.delay > 0) continue;
+      c.save();
+      c.globalAlpha = Math.min(1, pl.life * 2);
+      c.translate(pl.x, pl.y + 6);
+      c.scale(US, US);
+      ell(c, 0, 3, 8, 2.6, "rgba(0,0,0,.25)");
+      c.rotate(pl.rot);
+      for (const r of [-1, 0, 1]) {
+        c.save();
+        c.rotate(r * 1.05);
+        c.beginPath();
+        c.ellipse(0, -5, 2.6, 5.6, 0, 0, Math.PI * 2);
+        c.fillStyle = "#ffd83a";
+        c.fill();
+        c.strokeStyle = "#2a1f33";
+        c.lineWidth = 1.1;
+        c.stroke();
+        circ(c, 0, -10, 0.9, "#6a4a1a");
+        c.restore();
+      }
+      circ(c, 0, 0, 2.8, "#f6e08a");
       c.restore();
     }
     for (const tu of s2.turrets ?? []) {
@@ -10189,12 +10983,18 @@
     n.inv.arcane[0] = Math.round(p.crystals ?? 0);
     return n;
   }
+  function cleanProfile(p) {
+    p.heroes = (p.heroes ?? []).filter((id) => HERO_BY_ID[id]);
+    p.crafted = (p.crafted ?? []).filter((id) => HERO_BY_ID[id]);
+    for (const id of Object.keys(p.heroLv ?? {})) if (!HERO_BY_ID[id]) delete p.heroLv[id];
+    return p;
+  }
   function loadProfile() {
     try {
       const raw = localStorage.getItem(profileKey());
       if (raw) {
         const p = JSON.parse(raw);
-        if (p?.v === 2) return { ...freshProfile(), ...p, inv: { ...emptyInv(), ...p.inv } };
+        if (p?.v === 2) return cleanProfile({ ...freshProfile(), ...p, inv: { ...emptyInv(), ...p.inv } });
         if (p?.v === 1) {
           const m = migrate(p);
           saveProfile(m);
@@ -10606,7 +11406,11 @@
     fist: "meteor",
     rewind: "holy",
     claw: "meteor",
-    swords: "slash"
+    swords: "slash",
+    bananas: "slash",
+    bubbletrap: "ice",
+    overcharge: "thunder",
+    missilestorm: "fire"
   };
   var lastPlayed = {};
   var MIN_GAP = { crystal: 0.08, coin: 0.07, slash: 0.05, spark: 0.05, rise: 0.1 };
@@ -11999,7 +12803,8 @@
           const lc = levelCost(h.id, lv), ok = lv < HERO_LEVEL_MAX && canPay(profile, lc);
           body2 = `<span class="small dim">${h.role} \xB7 Lv ${lv}/${HERO_LEVEL_MAX}</span>
           <span class="small skl">${h.skill.name}: ${h.skill.desc}</span>
-          <button class="lvl" data-act="lvl" data-id="${h.id}" ${ok ? "" : "disabled"}>${lv >= HERO_LEVEL_MAX ? "Max level" : `Level up +${HERO_LEVEL_BONUS * 100}% \xB7 ${costHtml(lc)}`}</button>`;
+          <span class="small lvdmg">Damage <b>${fmt(h.dmg * (1 + HERO_LEVEL_BONUS * lv))}</b>${lv < HERO_LEVEL_MAX ? ` \u2192 ${fmt(h.dmg * (1 + HERO_LEVEL_BONUS * (lv + 1)))}` : ""} <span class="dim">(+${Math.round(HERO_LEVEL_BONUS * 100 * lv)}%)</span></span>
+          <button class="lvl" data-act="lvl" data-id="${h.id}" ${ok ? "" : "disabled"}>${lv >= HERO_LEVEL_MAX ? "Max level" : `Level up: +${HERO_LEVEL_BONUS * 100}% damage \xB7 ${costHtml(lc)}`}</button>`;
         } else if (rc && !profile.crafted.includes(h.id)) {
           body2 = `<span class="small dim">Craft it once in a run: ${rc.needs.map((n) => HERO_BY_ID[n].name).join(" + ")}, then unlock it with a Mythic Core.</span>`;
         } else {
