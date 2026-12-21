@@ -391,14 +391,323 @@
       skill: { name: "Cataclysm", desc: "12 lightning strikes for 3\xD7 damage, and every monster is slowed by 40%.", every: 9, kind: "cataclysm", mult: 3, n: 12, stun: 0.4 }
     }
   );
+
+  HEROES.push(
+    // ---------- Rare (new roster) ----------
+    {
+      id: "shadowhunter",
+      name: "Umbral Hunter",
+      rarity: 1,
+      role: "Shade hunter",
+      lore: "Once the weakest hunter in town. Now his shadow hunts with him.",
+      dmg: 22,
+      rate: 1,
+      range: 180,
+      proj: "shade",
+      projSpeed: 520,
+      projCol: "#9b6bff",
+      slow: { pct: 0.15, dur: 1 },
+      skill: { name: "Rise", desc: "Raises 2 shadow wisps that drift down the road and chip every monster they touch.", every: 7, kind: "shadowrise", mult: 1.2, minions: { n: 2, life: 6 } }
+    },
+    {
+      id: "regressor",
+      name: "Regressor Blade",
+      rarity: 1,
+      role: "Returned swordsman",
+      lore: "He has lived this battle before and knows where every monster will step.",
+      dmg: 24,
+      rate: 1.3,
+      range: 155,
+      proj: "slash",
+      projSpeed: 560,
+      projCol: "#d8ecff",
+      critStack: { per: 0.05, max: 0.5, mult: 2 },
+      skill: { name: "Redo Cut", desc: "Replays his last cut twice: 2.5\xD7 damage each time.", every: 6, kind: "redo", mult: 2.5 }
+    },
+    {
+      id: "architect",
+      name: "Tower Architect",
+      rarity: 1,
+      role: "Dungeon tinkerer",
+      lore: "Builds a tower before breakfast and a trap before lunch.",
+      dmg: 20,
+      rate: 0.9,
+      range: 190,
+      proj: "bolt",
+      projSpeed: 760,
+      projCol: "#ffd86b",
+      splash: 35,
+      skill: { name: "Pylon Drop", desc: "Drops a shock pylon by the road that zaps nearby monsters for 6 s.", every: 8, kind: "pylon", mult: 0.8, r: 95, life: 6 }
+    },
+    {
+      id: "alchemist",
+      name: "Blood Alchemist",
+      rarity: 1,
+      role: "Poison brewer",
+      lore: "Every flask is a recipe. Most of his recipes are poison.",
+      dmg: 20,
+      rate: 1,
+      range: 175,
+      proj: "flask",
+      projSpeed: 440,
+      projCol: "#ff5d73",
+      dot: { dps: 10, dur: 3 },
+      skill: { name: "Toxic Flask", desc: "Throws a flask of his worst recipe: 2\xD7 damage and a heavy poison on everything in the splash.", every: 7, kind: "flask", mult: 2, r: 65, burn: { mult: 1.2, dur: 4 } }
+    },
+    {
+      id: "frostsaint",
+      name: "Frost Sword Saint",
+      rarity: 1,
+      role: "Ice sword prodigy",
+      lore: "Trained on a frozen peak until the snow learned to cut.",
+      dmg: 24,
+      rate: 1.1,
+      range: 170,
+      proj: "ice",
+      projSpeed: 560,
+      slow: { pct: 0.2, dur: 1.2 },
+      skill: { name: "Crescent Frost", desc: "A frozen crescent cleaves the area: 2.8\xD7 damage and a 40% slow.", every: 7, kind: "crescent", mult: 2.8, r: 70, slow: { pct: 0.4, dur: 2 } }
+    },
+    // ---------- Epic (new roster) ----------
+    {
+      id: "foxshaman",
+      name: "Spirit Fox Shaman",
+      rarity: 2,
+      role: "Talisman summoner",
+      lore: "Her paper seals bind foes together, so one's pain is everyone's.",
+      dmg: 52,
+      rate: 1.2,
+      range: 220,
+      proj: "spirit",
+      projSpeed: 560,
+      chain: 1,
+      skill: { name: "Charm Seals", desc: "Seals 3 foes together for 4 s: 2\xD7 damage now, and half of any damage one takes is shared with the others.", every: 7, kind: "seals", mult: 2, n: 3, dur: 4 }
+    },
+    {
+      id: "bastion",
+      name: "Iron Bastion",
+      rarity: 2,
+      role: "Shield vanguard",
+      lore: "His shield has never been lowered. Not once.",
+      dmg: 62,
+      rate: 0.85,
+      range: 155,
+      proj: "rune",
+      projSpeed: 520,
+      projCol: "#9bb8ff",
+      splash: 45,
+      stun: { chance: 0.15, dur: 0.6 },
+      skill: { name: "Aegis Slam", desc: "Slams his shield down: 2.5\xD7 damage in an area and a 1.2 s stun.", every: 8, kind: "aegis", mult: 2.5, r: 75, stun: 1.2 }
+    },
+    {
+      id: "starsword",
+      name: "Starlight Swordsman",
+      rarity: 2,
+      role: "Constellation duelist",
+      lore: "Each cut traces a star sign. The last one is always his.",
+      dmg: 44,
+      rate: 1.5,
+      range: 180,
+      proj: "slash",
+      projSpeed: 620,
+      projCol: "#ffe999",
+      twin: true,
+      skill: { name: "Starfall Slash", desc: "Dashes at the weakest foe in range: 4\xD7 damage in a star-shaped cut.", every: 6, kind: "starslash", mult: 4 }
+    },
+    {
+      id: "plaguedoc",
+      name: "Plague Doctor",
+      rarity: 2,
+      role: "Apothecary",
+      lore: "Cures nothing. Prescribes everything.",
+      dmg: 46,
+      rate: 1,
+      range: 200,
+      proj: "venom",
+      projSpeed: 480,
+      dot: { dps: 25, dur: 3 },
+      skill: { name: "Miasma Cloud", desc: "A choking cloud: 2\xD7 damage, poison, and foes inside take 25% more damage for 4 s.", every: 7, kind: "miasma", mult: 2, r: 75, burn: { mult: 0.5, dur: 3 }, shred: { pct: 0.25, dur: 4 } }
+    },
+    {
+      id: "forgemaster",
+      name: "Rune Forgemaster",
+      rarity: 2,
+      role: "Relic smith",
+      lore: "Hammers runes into anything that stands still long enough.",
+      dmg: 58,
+      rate: 0.95,
+      range: 175,
+      proj: "fire",
+      projSpeed: 520,
+      splash: 50,
+      skill: { name: "Temper Anvil", desc: "Tempers nearby heroes' weapons: they attack 50% faster for 5 s.", every: 8, kind: "anvil", mult: 0, r: 120, haste: { pct: 0.5, dur: 5 } }
+    },
+    // ---------- Legendary (new roster) ----------
+    {
+      id: "abyssal",
+      name: "Abyssal Sovereign",
+      rarity: 3,
+      role: "Rift cult lord",
+      lore: "Something older than the dead answers when he calls.",
+      dmg: 150,
+      rate: 1,
+      range: 240,
+      proj: "shade",
+      projSpeed: 560,
+      chain: 3,
+      dot: { dps: 70, dur: 3 },
+      skill: { name: "Rift Maw", desc: "Opens a rift that drags monsters back along the road, then bites: 3.2\xD7 damage in an area.", every: 9, kind: "maw", mult: 3.2, r: 95, pull: 70 }
+    },
+    {
+      id: "tyrant",
+      name: "Dragonic Tyrant",
+      rarity: 3,
+      role: "Dragon-blood heir",
+      lore: "Half king, half dragon, fully out of patience.",
+      dmg: 165,
+      rate: 1.1,
+      range: 230,
+      proj: "fire",
+      projSpeed: 560,
+      projCol: "#ff6b2b",
+      splash: 65,
+      dot: { dps: 45, dur: 2 },
+      skill: { name: "Tyrant Roar", desc: "A fiery roar: 3.5\xD7 damage in a cone, and monsters flee backward for 1.2 s.", every: 8, kind: "roar", mult: 3.5, r: 85, fear: 1.2 }
+    },
+    {
+      id: "chrono",
+      name: "Chrono Knight",
+      rarity: 3,
+      role: "Time-loop paladin",
+      lore: "He has fallen at this gate a thousand times. Never again.",
+      dmg: 160,
+      rate: 1.2,
+      range: 210,
+      proj: "bolt",
+      projSpeed: 820,
+      eliteBonus: 0.5,
+      skill: { name: "Stasis Loop", desc: "Stops time in an area: a 1.5 s freeze, then 3\xD7 damage. +50% damage to elite monsters.", every: 9, kind: "stasis", mult: 3, r: 85, stun: 1.5 }
+    },
+    {
+      id: "heavenfist",
+      name: "Heaven's Fist",
+      rarity: 3,
+      role: "Martial arts master",
+      lore: "Trained until his punch could be seen from the sky.",
+      dmg: 140,
+      rate: 1.6,
+      range: 160,
+      proj: "fist",
+      projSpeed: 600,
+      projCol: "#ffd84a",
+      pierce: true,
+      skill: { name: "Heaven Crushing Fist", desc: "A giant golden fist falls on the wave for 3\xD7 damage in a wide area, then a second fist smashes the strongest boss for 6\xD7. Attacks ignore armor.", every: 8, kind: "fist", mult: 3, r: 100, bossMult: 6, stun: 0.5 }
+    },
+    {
+      id: "legion",
+      name: "Shadow Legion",
+      rarity: 3,
+      role: "Ashen commander",
+      lore: "Leads from the front. His knights never stopped marching.",
+      dmg: 170,
+      rate: 1.05,
+      range: 215,
+      proj: "cleave",
+      projSpeed: 560,
+      splash: 55,
+      skill: { name: "March of Ash", desc: "Three ash knights march down the road, cutting everything they meet.", every: 8, kind: "legion", mult: 1.5, minions: { n: 3, life: 6 } }
+    },
+    // ---------- Mythic (new roster) ----------
+    {
+      id: "hollowking",
+      name: "King of the Hollow Host",
+      rarity: 4,
+      role: "Shadow army lord",
+      lore: "Every shadow he ever defeated still follows him.",
+      dmg: 540,
+      rate: 1.1,
+      range: 260,
+      proj: "shade",
+      projSpeed: 640,
+      chain: 4,
+      dot: { dps: 240, dur: 3 },
+      skill: { name: "Domain of Shadows", desc: "Raises 5 shadow soldiers and sends a curse wave through everything in range: 3.5\xD7 damage.", every: 9, kind: "domain", mult: 3.5, minions: { n: 5, life: 6 } }
+    },
+    {
+      id: "emperor",
+      name: "Emperor of Regression",
+      rarity: 4,
+      role: "Timeline ruler",
+      lore: "He rewrote the ending. Twice.",
+      dmg: 560,
+      rate: 1,
+      range: 250,
+      proj: "slash",
+      projSpeed: 680,
+      projCol: "#ffe7a0",
+      splash: 50,
+      skill: { name: "Final Timeline", desc: "Rewinds time: every monster is pushed back along the road, the next wave and boss come 3 s later, then a 4\xD7 cleave hits the area.", every: 10, kind: "rewind", mult: 4, r: 115, push: 80, delay: 3 }
+    },
+    {
+      id: "calamity",
+      name: "Calamity Beast",
+      rarity: 4,
+      role: "World-ending monster",
+      lore: "When it wakes, the sky goes red and the ground forgets its shape.",
+      creature: true,
+      dmg: 580,
+      rate: 1.1,
+      range: 250,
+      proj: "fire",
+      projSpeed: 600,
+      projCol: "#ff4a3a",
+      splash: 70,
+      dot: { dps: 150, dur: 2 },
+      skill: { name: "Cataclysmic Roar", desc: "A meteor claw slams the wave for 3.5\xD7 damage, and every monster is slowed by 40%.", every: 9, kind: "claw", mult: 3.5, r: 115 }
+    },
+    {
+      id: "swordgod",
+      name: "Astral Sword God",
+      rarity: 4,
+      role: "Sword-realm sovereign",
+      lore: "A thousand swords answer him. None has ever missed.",
+      dmg: 560,
+      rate: 1.3,
+      range: 260,
+      proj: "sword",
+      projSpeed: 760,
+      projCol: "#c8d8ff",
+      crit: { chance: 0.25, mult: 2 },
+      skill: { name: "Thousand Blades", desc: "A flock of flying swords rises around him and dives into the wave: 12 swords, 3\xD7 damage each.", every: 8, kind: "swords", mult: 3, n: 12 }
+    },
+    {
+      id: "eternity",
+      name: "Sovereign of Eternity",
+      rarity: 4,
+      role: "Celestial arbiter",
+      lore: "The dawn does not end while she watches.",
+      dmg: 600,
+      rate: 1,
+      range: 270,
+      proj: "holy",
+      projSpeed: 640,
+      splash: 60,
+      skill: { name: "Edict of Dawn", desc: "A beam sweeps the whole map: 4.5\xD7 damage and a 1.5 s stun on every monster.", every: 10, kind: "daybreak", mult: 4.5, stun: 1.5 }
+    }
+  );
   var RECIPES = [
     { mythic: "archon", needs: ["captain", "gravekid", "weaver"] },
+    { mythic: "hollowking", needs: ["shadowhunter", "sovereign", "weaver"] },
+    { mythic: "emperor", needs: ["regressor", "chrono", "warden"] },
+    { mythic: "calamity", needs: ["tyrant", "wyvern", "ironwolf"] },
+    { mythic: "swordgod", needs: ["starsword", "frostsaint", "duelist"] },
+    { mythic: "eternity", needs: ["phoenix", "paladin", "sage"] },
     { mythic: "seraph", needs: ["phoenix", "paladin", "warden"] },
     { mythic: "leviathan", needs: ["dragon", "wyvern", "ironwolf"] }
   ];
   var recipeFor = (id) => RECIPES.find((r) => r.mythic === id);
-  var NECRO = ["acolyte", "binder", "gravekid", "weaver", "sovereign", "reaper", "captain", "archon"];
-  var HOLY = ["squire", "warden", "paladin", "phoenix", "sage", "seraph"];
+  var NECRO = ["acolyte", "binder", "gravekid", "weaver", "sovereign", "reaper", "captain", "archon", "shadowhunter", "alchemist", "plaguedoc", "abyssal", "legion", "hollowking"];
+  var HOLY = ["squire", "warden", "paladin", "phoenix", "sage", "seraph", "frostsaint", "bastion", "starsword", "chrono", "emperor", "swordgod", "eternity"];
   var factionOf = (id) => NECRO.includes(id) ? "necro" : HOLY.includes(id) ? "holy" : "neutral";
   var FACTIONS = {
     necro: { name: "Necro", color: "#7dff9a", need: 3, bonus: "Slain monsters may rise as skeletons that fight for you (20%)" },
@@ -1959,9 +2268,16 @@
   function damage(s2, m, d, def, showNum, crit = false, eff) {
     if (m.hp <= 0) return;
     const mdef = MONSTERS[m.type];
-    if (mdef.armor) d *= 1 - mdef.armor;
+    if (mdef.armor && !def.pierce) d *= 1 - mdef.armor;
     if (mdef.boss && s2.fac.holy >= FACTIONS.holy.need) d *= 1.2;
+    if (def.eliteBonus && m.elite) d *= 1 + def.eliteBonus;
+    if (m.shredT > 0) d *= 1 + m.shredPct;
     m.hp -= d;
+    if (m.sealT > 0 && !s2.sharing) {
+      s2.sharing = true;
+      for (const o of s2.monsters) if (o !== m && o.sealT > 0 && o.sealId === m.sealId && o.hp > 0) damage(s2, o, d * 0.5, ALLY_EFF_DEF, false, false, {});
+      s2.sharing = false;
+    }
     m.hitFlash = 0.12;
     const boss = !!MONSTERS[m.type].boss;
     const slow = eff ? eff.slow : def.slow;
@@ -2142,6 +2458,152 @@
         s2.shake = Math.max(s2.shake, 0.3);
         break;
       }
+
+      case "shadowrise":
+      case "domain": {
+        const mn = sk.minions;
+        for (let k = 0; k < mn.n; k++) {
+          const d0 = t2.dist + 36 + k * 22;
+          spawnAlly(s2, sk.kind === "domain" ? "shadow" : "wisp", d0, mn.life, sk.kind === "domain" ? D * 0.5 : D);
+          const p = pathPos(d0);
+          s2.fx.push({ kind: "skill", sub: "rise", x: p.x, y: p.y, t: -k * 0.1, life: 0.7, color: "#9b6bff" });
+        }
+        if (sk.kind === "domain") {
+          fx("tide", cp.x, cp.y, 0.9, { r: def.range });
+          later(0.35, cp.x, cp.y, def.range);
+          s2.shake = Math.max(s2.shake, 0.3);
+        }
+        break;
+      }
+      case "redo":
+        fx("redo", t2.x, t2.y, 0.8);
+        later(0.15, t2.x, t2.y, 0, t2.id);
+        later(0.45, t2.x, t2.y, 0, t2.id, "#d8ecff");
+        break;
+      case "pylon": {
+        s2.turrets ??= [];
+        if (s2.turrets.length >= 6) s2.turrets.shift();
+        const p = pathPos(Math.max(0, t2.dist - 30));
+        const ox = p.x + (cp.x > p.x ? 26 : -26), oy = p.y + 10;
+        s2.turrets.push({ id: s2.nextId++, x: ox, y: oy, life: sk.life, maxLife: sk.life, dmg: D, r: sk.r, hitT: 0.3, hero: def.id, zap: null });
+        fx("ring", ox, oy, 0.5, { r: 30, color: "#ffd86b" });
+        break;
+      }
+      case "flask": {
+        s2.fx.push({ kind: "skill", sub: "flask", x: t2.x, y: t2.y, sx: cp.x, sy: cp.y - 12, t: 0, life: 1.4, r: sk.r, color: "#ff5d73" });
+        later(0.45, t2.x, t2.y, sk.r, void 0, "#7dff9a");
+        break;
+      }
+      case "crescent":
+        fx("crescent", t2.x, t2.y, 0.7, { color: "#bff6ff" });
+        later(0.2, t2.x, t2.y, sk.r);
+        break;
+      case "seals": {
+        const ts = pickN(sk.n);
+        const sid = s2.nextId++;
+        for (const m of ts) {
+          m.sealT = sk.dur;
+          m.sealId = sid;
+        }
+        fx("seals", cp.x, cp.y, sk.dur, { ids: ts.map((m) => m.id) });
+        ts.forEach((m, k) => damage(s2, m, D, def, k === 0, k === 0, eff));
+        break;
+      }
+      case "aegis":
+        fx("quake", t2.x, t2.y, 0.8);
+        fx("ring", t2.x, t2.y, 0.6, { r: sk.r, color: "#9bb8ff" });
+        later(0.1, t2.x, t2.y, sk.r, void 0, "#dfe8f5");
+        s2.shake = Math.max(s2.shake, 0.3);
+        break;
+      case "starslash": {
+        const weak = foes.reduce((a, m) => m.hp < a.hp ? m : a, t2);
+        fx("starslash", weak.x, weak.y, 0.8);
+        later(0.35, weak.x, weak.y, 0, weak.id, "#ffe999");
+        break;
+      }
+      case "miasma":
+        fx("miasma", t2.x, t2.y, 1.6);
+        later(0.25, t2.x, t2.y, sk.r);
+        for (const m of inRange(s2, t2.x, t2.y, sk.r)) {
+          m.shredT = sk.shred.dur;
+          m.shredPct = sk.shred.pct;
+        }
+        break;
+      case "anvil": {
+        fx("anvil", cp.x, cp.y, 1);
+        s2.cells.forEach((c, j) => {
+          const q = cellCenter(j);
+          if ((q.x - cp.x) ** 2 + (q.y - cp.y) ** 2 > sk.r ** 2) return;
+          c.units.forEach((u) => u.haste = sk.haste.dur);
+        });
+        break;
+      }
+      case "maw": {
+        fx("maw", t2.x, t2.y, 1.1);
+        for (const m of inRange(s2, t2.x, t2.y, sk.r)) m.dist = Math.max(0, m.dist - (MONSTERS[m.type].boss ? sk.pull / 2 : sk.pull));
+        later(0.5, t2.x, t2.y, sk.r, void 0, "#b46bff");
+        s2.shake = Math.max(s2.shake, 0.3);
+        break;
+      }
+      case "roar": {
+        fx("breath", t2.x, t2.y, 0.8);
+        fx("howl", cp.x, cp.y, 0.8, { color: "#ff6b2b" });
+        later(0.3, t2.x, t2.y, sk.r);
+        for (const m of inRange(s2, t2.x, t2.y, sk.r + 20)) m.fearT = MONSTERS[m.type].boss ? sk.fear / 2 : sk.fear;
+        s2.shake = Math.max(s2.shake, 0.35);
+        break;
+      }
+      case "stasis":
+        fx("stasis", t2.x, t2.y, 1.6);
+        for (const m of inRange(s2, t2.x, t2.y, sk.r)) m.stunT = Math.max(m.stunT, MONSTERS[m.type].boss ? sk.stun / 2 : sk.stun);
+        s2.strikes.push({ t: 1.2, x: t2.x, y: t2.y, r: sk.r, dmg: D, hero: def.id, eff: {}, boom: "#bfe8ff" });
+        break;
+      case "fist": {
+        const pack = foes.reduce((best, m) => {
+          const n = foes.filter((o) => (o.x - m.x) ** 2 + (o.y - m.y) ** 2 < sk.r * sk.r).length;
+          return n > best.n ? { m, n } : best;
+        }, { m: t2, n: 0 }).m;
+        s2.fx.push({ kind: "skill", sub: "fist", x: pack.x, y: pack.y, t: 0, life: 1, r: sk.r, color: "#ffd84a" });
+        later(0.45, pack.x, pack.y, sk.r, void 0, "#ffd84a");
+        const bosses = s2.monsters.filter((m) => m.hp > 0 && MONSTERS[m.type].boss);
+        const big = bosses.length ? bosses.reduce((a, m) => m.hp > a.hp ? m : a) : foes.reduce((a, m) => m.hp > a.hp ? m : a, t2);
+        if (big && big !== pack) {
+          s2.fx.push({ kind: "skill", sub: "fist", x: big.x, y: big.y, t: -0.45, life: 1, r: 45, color: "#ffb03a" });
+          s2.strikes.push({ t: 0.9, x: big.x, y: big.y, r: 0, dmg: base * sk.bossMult, hero: def.id, eff: { stun: sk.stun }, target: big.id, boom: "#ffb03a" });
+        }
+        s2.shake = Math.max(s2.shake, 0.5);
+        break;
+      }
+      case "rewind": {
+        s2.flash = { color: "rgba(255,231,160,", t: 0.35 };
+        for (const m of s2.monsters) m.dist = Math.max(0, m.dist - (MONSTERS[m.type].boss ? sk.push / 2 : sk.push));
+        s2.waveT += sk.delay;
+        fx("rewind", cp.x, cp.y, 1.2, { r: def.range });
+        later(0.4, t2.x, t2.y, sk.r, void 0, "#ffe7a0");
+        s2.fx.push({ kind: "text", x: cp.x, y: cp.y - 52, t: 0, life: 1.2, text: `+${sk.delay}s`, color: "#ffe7a0" });
+        break;
+      }
+      case "claw": {
+        fx("claw", t2.x, t2.y, 0.9);
+        later(0.4, t2.x, t2.y, sk.r, void 0, "#ff4a3a");
+        for (const m of s2.monsters) {
+          m.slowPct = Math.max(m.slowPct, MONSTERS[m.type].boss ? 0.2 : 0.4);
+          m.slowT = Math.max(m.slowT, 2.5);
+        }
+        s2.flash = { color: "rgba(255,90,60,", t: 0.3 };
+        s2.shake = Math.max(s2.shake, 0.6);
+        break;
+      }
+      case "swords": {
+        const ts = pickN(sk.n, true);
+        const pts = ts.map((m, k) => {
+          const delay = 0.55 + k * 0.06;
+          later(delay, m.x, m.y, 0, m.id, k % 3 === 0 ? "#c8d8ff" : void 0);
+          return [m.x, m.y, delay];
+        });
+        s2.fx.push({ kind: "skill", sub: "swords", x: cp.x, y: cp.y - 10, t: 0, life: 0.55 + sk.n * 0.06 + 0.25, pts, color: "#c8d8ff" });
+        break;
+      }
       case "daybreak": {
         s2.flash = { color: "rgba(255,240,190,", t: 0.45 };
         s2.shake = Math.max(s2.shake, 0.3);
@@ -2182,7 +2644,7 @@
     if (!s2.allies.length) return;
     for (const a of s2.allies) {
       a.life -= dt;
-      a.dist -= (a.kind === "zombie" ? 28 : 46) * dt;
+      a.dist -= (a.kind === "zombie" ? 28 : a.kind === "wisp" ? 40 : 46) * dt;
       const p = pathPos(a.dist);
       a.x = p.x;
       a.y = p.y;
@@ -2201,11 +2663,32 @@
         false,
         { slow: a.slow ? { pct: a.slow, dur: 0.6 } : void 0 }
       ));
-      s2.fx.push({ kind: "spark", x: a.x, y: a.y - 6, t: 0, life: 0.25, color: a.kind === "zombie" ? "#9dff7a" : "#6ff0e0" });
+      s2.fx.push({ kind: "spark", x: a.x, y: a.y - 6, t: 0, life: 0.25, color: a.kind === "zombie" ? "#9dff7a" : a.kind === "wisp" || a.kind === "shadow" ? "#b48cff" : "#6ff0e0" });
     }
     s2.allies = s2.allies.filter((a) => {
       if (a.life > 0) return true;
       s2.fx.push({ kind: "boom", x: a.x, y: a.y, t: 0, life: 0.35, r: 14, color: "#d8ffe8" });
+      return false;
+    });
+  }
+  function updateTurrets(s2, dt) {
+    if (!s2.turrets?.length) return;
+    for (const tu of s2.turrets) {
+      tu.life -= dt;
+      tu.hitT -= dt;
+      if (tu.zap) tu.zap.t -= dt;
+      if (tu.hitT > 0) continue;
+      const near = inRange(s2, tu.x, tu.y, tu.r);
+      if (!near.length) continue;
+      const m = near.reduce((a, b) => b.dist > a.dist ? b : a);
+      tu.hitT = 0.5;
+      tu.zap = { x: m.x, y: m.y, t: 0.15 };
+      damage(s2, m, tu.dmg, HERO_BY_ID[tu.hero], true, false, {});
+      s2.fx.push({ kind: "spark", x: m.x, y: m.y, t: 0, life: 0.25, color: "#ffd86b" });
+    }
+    s2.turrets = s2.turrets.filter((tu) => {
+      if (tu.life > 0) return true;
+      s2.fx.push({ kind: "boom", x: tu.x, y: tu.y, t: 0, life: 0.35, r: 16, color: "#ffd86b" });
       return false;
     });
   }
@@ -2309,7 +2792,10 @@
       bolt: "#bfe8ff",
       cleave: "#6ff0e0",
       rot: "#9dff7a",
-      venom: "#7dff9a"
+      venom: "#7dff9a",
+      flask: "#ff5d73",
+      fist: "#ffd84a",
+      sword: "#c8d8ff"
     }[kind] ?? "#fff";
   }
   function fmt(n) {
@@ -2351,7 +2837,13 @@
       if (rg && m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + m.maxHp * rg * dt);
       if (m.hitFlash > 0) m.hitFlash -= dt;
       let sp = m.speed;
-      if (m.stunT > 0) {
+      if (m.shredT > 0) m.shredT -= dt;
+      if (m.sealT > 0) m.sealT -= dt;
+      if (m.fearT > 0) {
+        m.fearT -= dt;
+        sp = -m.speed * 0.8;
+        if (m.dist + sp * dt < 0) sp = 0;
+      } else if (m.stunT > 0) {
         m.stunT -= dt;
         sp = 0;
       } else if (m.slowT > 0) {
@@ -2388,8 +2880,8 @@
           u.ax = dx / dl;
           u.ay = dy / dl;
         }
-        if (["slash", "cleave", "moon", "scythe", "fang"].includes(def.proj))
-          vfx(s2, { k: "swipe", x: cp.x + u.ax * 14, y: cp.y + u.ay * 14, ax: u.ax, ay: u.ay, color: projColor(def.proj) });
+        if (["slash", "cleave", "moon", "scythe", "fang", "fist", "sword"].includes(def.proj))
+          vfx(s2, { k: "swipe", x: cp.x + u.ax * 14, y: cp.y + u.ay * 14, ax: u.ax, ay: u.ay, color: def.projCol ?? projColor(def.proj) });
         u.mana += 100 / (def.rate * def.skill.every);
         if (u.mana >= 100) {
           u.mana = 0;
@@ -2405,10 +2897,22 @@
           d *= def.crit.mult;
           crit = true;
         }
+        if (def.critStack) {
+          if (Math.random() < (u.critBuild ?? 0)) {
+            d *= def.critStack.mult;
+            crit = true;
+            u.critBuild = 0;
+          } else u.critBuild = Math.min(def.critStack.max, (u.critBuild ?? 0) + def.critStack.per);
+        }
+        if (def.twin) {
+          d *= 0.6;
+          s2.projs.push({ id: s2.nextId++, kind: def.proj, col: def.projCol, x: cp.x + 8, y: cp.y - 4, target: t2.id, hero: def.id, dmg: d, crit, speed: def.projSpeed * 0.92, age: 0 });
+        }
         const sx = def.proj === "star" ? t2.x - 40 : cp.x, sy = def.proj === "star" ? t2.y - 260 : cp.y - 10;
         s2.projs.push({
           id: s2.nextId++,
           kind: def.proj,
+          col: def.projCol,
           x: sx,
           y: sy,
           target: t2.id,
@@ -2422,6 +2926,7 @@
     });
     runStrikes(s2, dt);
     updateAllies(s2, dt);
+    updateTurrets(s2, dt);
     const byId = new Map(s2.monsters.map((m) => [m.id, m]));
     s2.projs = s2.projs.filter((p) => {
       const t2 = byId.get(p.target);
@@ -4559,7 +5064,26 @@
     sage: { skin: "#ffe0c8", hair: "#f4f4ff", outfit: "#2b3a8a", trim: "#ffe07a", eye: "#2a3a80", hair_style: "none" },
     seraph: { skin: "#ffeede", hair: "#ffd86a", outfit: "#f6f2ff", trim: "#ffcf4a", eye: "#3a6ad9", hair_style: "long" },
     gravekid: { skin: "#f3e9da", hair: "#3f5a34", outfit: "#6a7a4a", trim: "#c9e08a", eye: "#3a2a20", hair_style: "spiky" },
-    reaper: { skin: "#f1e7f7", hair: "#cfc6ff", outfit: "#262040", trim: "#e2d4ff", eye: "#b9a8ff", hair_style: "long", hood: "#332a55", glowEyes: true }
+    reaper: { skin: "#f1e7f7", hair: "#cfc6ff", outfit: "#262040", trim: "#e2d4ff", eye: "#b9a8ff", hair_style: "long", hood: "#332a55", glowEyes: true },
+    shadowhunter: { skin: "#f1e4f0", hair: "#1a1430", outfit: "#1f1a2e", trim: "#9b6bff", eye: "#b48cff", hair_style: "spiky", glowEyes: true },
+    regressor: { skin: "#ffe0c8", hair: "#1c2030", outfit: "#2a3550", trim: "#d8ecff", eye: "#203050", hair_style: "spiky" },
+    architect: { skin: "#ffd9b8", hair: "#7a4a2a", outfit: "#8a6a3a", trim: "#ffd86b", eye: "#3a2a20", hair_style: "bob" },
+    alchemist: { skin: "#f6dcd0", hair: "#9a1f2e", outfit: "#7a1f2a", trim: "#ffb0a0", eye: "#5a1020", hair_style: "spiky" },
+    frostsaint: { skin: "#fff0ea", hair: "#eef8ff", outfit: "#e6f4ff", trim: "#6fc8ff", eye: "#2f8fe0", hair_style: "spiky" },
+    foxshaman: { skin: "#fff0e6", hair: "#f4f2ff", outfit: "#fff6f0", trim: "#e2384e", eye: "#e24a5e", hair_style: "long" },
+    bastion: { skin: "#f2d2b6", hair: "#6a6f80", outfit: "#8a93a8", trim: "#dfe8f5", eye: "#20304a", hair_style: "none" },
+    starsword: { skin: "#ffe6cf", hair: "#ffe08a", outfit: "#2b2f7a", trim: "#ffe999", eye: "#3a4ab0", hair_style: "spiky" },
+    plaguedoc: { skin: "#e8e2d6", hair: "#1e1e24", outfit: "#26262e", trim: "#7dff9a", eye: "#7dff9a", hair_style: "none", hood: "#1c1c22", glowEyes: true },
+    forgemaster: { skin: "#f0c8a8", hair: "#ff7a2a", outfit: "#6a4a32", trim: "#ffb04a", eye: "#3a2010", hair_style: "spiky" },
+    abyssal: { skin: "#d8c8e8", hair: "#140c22", outfit: "#2a1640", trim: "#b46bff", eye: "#d08bff", hair_style: "none", hood: "#24123a", glowEyes: true },
+    tyrant: { skin: "#ffd2b8", hair: "#c8281e", outfit: "#7a1f1a", trim: "#ffb03a", eye: "#ff7a1a", hair_style: "spiky", glowEyes: true },
+    chrono: { skin: "#f6dcc4", hair: "#8fd0ff", outfit: "#c8d4e8", trim: "#4fb8ff", eye: "#2060b0", hair_style: "none" },
+    heavenfist: { skin: "#f3c9a4", hair: "#1c1410", outfit: "#e0772a", trim: "#d8282e", eye: "#2a1a10", hair_style: "spiky" },
+    legion: { skin: "#d8d4e4", hair: "#20202a", outfit: "#1e2230", trim: "#6ff0e0", eye: "#9a6bff", hair_style: "spiky", glowEyes: true },
+    hollowking: { skin: "#ece0f2", hair: "#0e0a1a", outfit: "#140f22", trim: "#a35cff", eye: "#c99bff", hair_style: "spiky", glowEyes: true },
+    emperor: { skin: "#ffe0c8", hair: "#2a1a10", outfit: "#8a1f2a", trim: "#ffcf4a", eye: "#3a2010", hair_style: "spiky" },
+    swordgod: { skin: "#ffe6d8", hair: "#3a4ad0", outfit: "#1e2a6a", trim: "#c8d8ff", eye: "#7ab8ff", hair_style: "spiky", glowEyes: true },
+    eternity: { skin: "#fff0e2", hair: "#ffe8a0", outfit: "#fbf6ff", trim: "#ffcf4a", eye: "#3a6ad9", hair_style: "long" }
   };
   function body(c, L, t2) {
     ell(c, -5, 17, 4, 3.2, OUT);
@@ -5015,7 +5539,407 @@
       }
     }
   };
+
+  function gBlade(c, a, x, y, len, col, hilt, w = 1.8, rest = -0.6, swing = 2.2) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(rest + a * swing);
+    poly2(c, [-w, 0, w, 0, w, -len, 0, -len - 4, -w, -len], col, OUT);
+    line(c, -5, 0, 5, 0, hilt, 3);
+    line(c, 0, 0, 0, 5, OUT, 3);
+    c.restore();
+  }
+  function gHelm(c, col, plume) {
+    c.beginPath();
+    c.arc(0, -11, 14.2, Math.PI * 1.02, Math.PI * 1.98);
+    c.lineTo(14, -12);
+    c.lineTo(-14, -12);
+    c.closePath();
+    c.fillStyle = col;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.6;
+    c.stroke();
+    line(c, -13, -13, 13, -13, "#dfe8f5", 2.4);
+    if (plume) poly2(c, [-2, -23, 2, -23, 6, -31, 0, -28, -6, -31], plume, OUT);
+  }
+  Object.assign(GEAR, {
+    shadowhunter: {
+      back(c, t2) {
+        c.globalAlpha = 0.55;
+        for (let i = 0; i < 3; i++) {
+          const k = (t2 * 0.8 + i / 3) % 1;
+          ell(c, -10 + i * 10, 14 - k * 26, 4 * (1 - k) + 1, 6 * (1 - k) + 1, "#7a4ad8");
+        }
+        c.globalAlpha = 1;
+      },
+      front(c, t2, a) {
+        gBlade(c, a, 12, 8, 14, "#3a2a5a", "#9b6bff", 1.6);
+        c.shadowColor = "#9b6bff";
+        c.shadowBlur = 8;
+        circ(c, -11, 6, 2.5 + Math.sin(t2 * 5), "#b48cff");
+        c.shadowBlur = 0;
+      }
+    },
+    regressor: {
+      front(c, t2, a) {
+        c.globalAlpha = 0.35;
+        gBlade(c, Math.max(0, a - 0.3), 12, 8, 21, "#d8ecff", "#5a6a8a");
+        c.globalAlpha = 1;
+        gBlade(c, a, 12, 8, 21, "#eef6ff", "#3a4a6a");
+      }
+    },
+    architect: {
+      front(c, t2, a) {
+        ell(c, -5, -11, 4.2, 3.4, "#ffd86b");
+        ell(c, 5, -11, 4.2, 3.4, "#ffd86b");
+        ell(c, -5, -11, 2.6, 2.1, "#7ad0ff");
+        ell(c, 5, -11, 2.6, 2.1, "#7ad0ff");
+        line(c, -13, -12, 13, -12, "#5a3a1a", 1.6);
+        c.save();
+        c.translate(12, 8);
+        c.rotate(-0.4 + a * 1.8);
+        line(c, 0, 4, 0, -14, "#8a5a32", 2.4);
+        poly2(c, [-5, -14, 5, -14, 5, -19, -5, -19], "#b8c2d0", OUT);
+        c.restore();
+        poly2(c, [-16, 2, -8, 2, -8, 12, -16, 12], "#f2e6c8", OUT);
+        line(c, -14, 5, -10, 5, "#4a7ad0", 1);
+        line(c, -14, 8, -10, 8, "#4a7ad0", 1);
+      }
+    },
+    alchemist: {
+      front(c, t2, a) {
+        c.save();
+        c.translate(13 + a * 3, 6 - a * 8);
+        c.rotate(-0.3 + a * 1.5);
+        ell(c, 0, 0, 5, 5.5, "#ff5d73");
+        poly2(c, [-2, -5, 2, -5, 2, -10, -2, -10], "#f4efe2", OUT);
+        circ(c, -1.5, -1.5, 1.4, "#ffd0d8");
+        c.restore();
+        ell(c, -12, 9, 3.5, 4, "#7dff9a");
+        poly2(c, [-13.2, 5, -10.8, 5, -10.8, 1, -13.2, 1], "#f4efe2", OUT);
+        line(c, -9, 3, 9, 3, "#5a1a24", 2);
+      }
+    },
+    frostsaint: {
+      front(c, t2, a) {
+        c.shadowColor = "#9ff0ff";
+        c.shadowBlur = 8;
+        gBlade(c, a, 12, 8, 22, "#c8f4ff", "#6fc8ff", 1.6);
+        c.shadowBlur = 0;
+        poly2(c, [-6, -22, -3, -27, 0, -22, 3, -27, 6, -22], "#bff6ff", OUT);
+      }
+    },
+    foxshaman: {
+      back(c, t2) {
+        for (let i = 0; i < 3; i++) {
+          c.save();
+          c.translate(-6 + i * 6, 12);
+          c.rotate(-0.9 + i * 0.9 + Math.sin(t2 * 3 + i) * 0.15);
+          ell(c, 0, 10, 4, 10, "#ffffff");
+          ell(c, 0, 18, 2.4, 3, "#ffb0b8");
+          c.restore();
+        }
+      },
+      front(c, t2, a) {
+        poly2(c, [-12, -16, -9, -28, -4, -19], "#ffffff", OUT);
+        poly2(c, [12, -16, 9, -28, 4, -19], "#ffffff", OUT);
+        poly2(c, [-10, -18, -9, -24, -6, -19], "#ffb0b8");
+        poly2(c, [10, -18, 9, -24, 6, -19], "#ffb0b8");
+        c.save();
+        c.translate(13, 4 - a * 6);
+        c.rotate(0.2 - a * 0.6);
+        poly2(c, [-3, -8, 3, -8, 3, 8, -3, 8], "#ffe9b0", OUT);
+        line(c, -1.5, -4, 1.5, -4, "#e2384e", 1.2);
+        line(c, 0, -6, 0, 5, "#e2384e", 1.2);
+        c.restore();
+        c.shadowColor = "#7ab8ff";
+        c.shadowBlur = 8;
+        circ(c, -14, -2 + Math.sin(t2 * 4) * 2, 2.6, "#9fd0ff");
+        c.shadowBlur = 0;
+      }
+    },
+    bastion: {
+      front(c, t2, a) {
+        gHelm(c, "#a8b2c4", null);
+        c.save();
+        c.translate(-10 + a * 4, 7);
+        ell(c, 0, 0, 8, 10, "#9bb8ff");
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.ellipse(0, 0, 8, 10, 0, 0, TAU3);
+        c.stroke();
+        circ(c, 0, 0, 2.6, "#dfe8f5");
+        c.restore();
+        c.save();
+        c.translate(13, 8);
+        c.rotate(-0.5 + a * 1.8);
+        line(c, 0, 4, 0, -14, "#6a4a32", 2.4);
+        poly2(c, [-5, -13, 5, -13, 5, -21, -5, -21], "#b8c2d0", OUT);
+        c.restore();
+      }
+    },
+    starsword: {
+      front(c, t2, a) {
+        gBlade(c, a, 12, 8, 20, "#fff3c0", "#ffe999", 1.6);
+        gBlade(c, a * 0.8, -12, 8, 16, "#fff3c0", "#ffe999", 1.4, 0.6, -1.8);
+        star(c, 0, -24, 3.2, "#ffe999");
+      }
+    },
+    plaguedoc: {
+      front(c, t2, a) {
+        poly2(c, [-4, -7, 4, -7, 0, 6], "#e8e2d6", OUT);
+        ell(c, -5, -9, 2.8, 2.8, "#7dff9a");
+        ell(c, 5, -9, 2.8, 2.8, "#7dff9a");
+        ell(c, 0, -22, 16, 3.4, "#1c1c22");
+        poly2(c, [-8, -22, 8, -22, 6, -32, -6, -32], "#1c1c22", OUT);
+        c.save();
+        c.translate(13, 10 - a * 4);
+        line(c, 0, 0, 0, 6, OUT, 1.6);
+        poly2(c, [-3, 6, 3, 6, 4, 12, -4, 12], "#3a3a2a", OUT);
+        c.globalAlpha = 0.6 + Math.sin(t2 * 6) * 0.2;
+        circ(c, 0, 9, 2, "#7dff9a");
+        c.restore();
+      }
+    },
+    forgemaster: {
+      front(c, t2, a) {
+        line(c, -10, -1, 10, -1, "#3a2a1a", 1.4);
+        poly2(c, [-8, 2, 8, 2, 7, 15, -7, 15], "#4a3424", OUT);
+        c.save();
+        c.translate(12, 8);
+        c.rotate(-0.7 + a * 2.2);
+        line(c, 0, 4, 0, -16, "#6a4a32", 2.6);
+        poly2(c, [-6, -15, 6, -15, 6, -23, -6, -23], "#8a93a8", OUT);
+        circ(c, 0, -19, 1.6, "#ff8a2a");
+        c.restore();
+      }
+    },
+    abyssal: {
+      back(c, t2) {
+        for (let i = 0; i < 4; i++) {
+          const sd = i < 2 ? -1 : 1, k = i % 2;
+          c.beginPath();
+          c.moveTo(sd * 8, 8);
+          c.quadraticCurveTo(sd * (20 + k * 6), 4 + Math.sin(t2 * 3 + i) * 5, sd * (24 + k * 4), 18 + k * 4);
+          c.strokeStyle = "#5a2a8a";
+          c.lineWidth = 3.4 - k;
+          c.lineCap = "round";
+          c.stroke();
+        }
+      },
+      front(c, t2, a) {
+        for (const sd of [-1, 1]) {
+          c.shadowColor = "#b46bff";
+          c.shadowBlur = 10;
+          circ(c, sd * 16, -4 + Math.sin(t2 * 3 + sd) * 2, 4 + a * 2, "#2a1640");
+          ring(c, sd * 16, -4 + Math.sin(t2 * 3 + sd) * 2, 4.5 + a * 2, "#b46bff", 1.6);
+          c.shadowBlur = 0;
+        }
+        poly2(c, [-6, -22, -3, -30, 0, -24, 3, -30, 6, -22], "#b46bff", OUT);
+      }
+    },
+    tyrant: {
+      back(c, t2) {
+        const f = Math.sin(t2 * 4) * 0.1;
+        for (const sd of [-1, 1]) {
+          c.save();
+          c.translate(sd * 6, 0);
+          c.scale(sd, 1);
+          c.rotate(-0.2 + f);
+          poly2(c, [0, 0, 22, -16, 26, -4, 18, 0, 22, 8, 10, 6], "#9a1f1a", OUT);
+          c.restore();
+        }
+      },
+      front(c, t2, a) {
+        poly2(c, [-9, -18, -14, -30, -5, -20], "#3a1a10", OUT);
+        poly2(c, [9, -18, 14, -30, 5, -20], "#3a1a10", OUT);
+        c.shadowColor = "#ff6b2b";
+        c.shadowBlur = 10;
+        gBlade(c, a, 12, 8, 22, "#ff9a4a", "#3a1a10", 2.2);
+        c.shadowBlur = 0;
+      }
+    },
+    chrono: {
+      front(c, t2, a) {
+        gHelm(c, "#dfe8f5", "#4fb8ff");
+        gBlade(c, a, 12, 8, 21, "#eef6ff", "#4fb8ff");
+        c.save();
+        c.translate(-11, 7);
+        circ(c, 0, 0, 6, "#fff8e0");
+        ring(c, 0, 0, 6, "#4fb8ff", 1.6);
+        line(c, 0, 0, Math.cos(t2 * 3) * 4, Math.sin(t2 * 3) * 4, OUT, 1.2);
+        line(c, 0, 0, Math.cos(t2 * 0.5) * 2.8, Math.sin(t2 * 0.5) * 2.8, OUT, 1.2);
+        c.restore();
+      }
+    },
+    heavenfist: {
+      front(c, t2, a) {
+        line(c, -13, -15, 13, -15, "#d8282e", 3);
+        poly2(c, [-13, -15, -19, -10 + Math.sin(t2 * 5) * 2, -17, -16], "#d8282e");
+        c.shadowColor = "#ffd84a";
+        c.shadowBlur = 6 + a * 14;
+        ell(c, 12 + a * 8, 6, 5 + a * 2, 4.5 + a * 2, "#ffd84a");
+        ell(c, -12, 7, 4.5, 4, "#f3c9a4");
+        c.shadowBlur = 0;
+        line(c, -9, 3, 9, 3, OUT, 2.2);
+      }
+    },
+    legion: {
+      back(c, t2) {
+        for (const sd of [-1, 1]) {
+          line(c, sd * 12, 16, sd * 14, -20, "#3a3a4a", 2);
+          poly2(c, [sd * 14, -20, sd * 24, -16 + Math.sin(t2 * 3) * 2, sd * 24, -8 + Math.sin(t2 * 3) * 2, sd * 14, -10], "#2a2240", OUT);
+        }
+      },
+      front(c, t2, a) {
+        gBlade(c, a, 12, 8, 20, "#b8c2d0", "#6ff0e0", 2);
+      }
+    },
+    hollowking: {
+      back(c, t2) {
+        c.globalAlpha = 0.6;
+        for (let i = 0; i < 5; i++) {
+          const ang = t2 * 1.2 + i * 1.26;
+          ell(c, Math.cos(ang) * 22, 6 + Math.sin(ang) * 8, 4, 7, "#3a1a6a");
+        }
+        c.globalAlpha = 1;
+      },
+      front(c, t2, a) {
+        poly2(c, [-9, -21, -7, -29, -4, -23, 0, -31, 4, -23, 7, -29, 9, -21], "#2a1a4a", "#a35cff");
+        c.shadowColor = "#a35cff";
+        c.shadowBlur = 12;
+        gBlade(c, a, 12, 8, 22, "#4a2a7a", "#a35cff", 2);
+        c.shadowBlur = 0;
+      }
+    },
+    emperor: {
+      back(c, t2) {
+        poly2(c, [-10, 0, 10, 0, 14, 18, -14, 18], "#5a0f1a", OUT);
+      },
+      front(c, t2, a) {
+        poly2(c, [-9, -20, -9, -27, -5, -23, 0, -30, 5, -23, 9, -27, 9, -20], "#ffcf4a", OUT);
+        circ(c, 0, -24, 1.4, "#ff4f7b");
+        gBlade(c, a, 12, 8, 24, "#fff3c0", "#ffcf4a", 2);
+        c.globalAlpha = 0.3;
+        ring(c, 0, -2, 20 + Math.sin(t2 * 2) * 2, "#ffe7a0", 1.4);
+        c.globalAlpha = 1;
+      }
+    },
+    swordgod: {
+      back(c, t2) {
+        for (let i = 0; i < 6; i++) {
+          const ang = t2 * 1.6 + i * TAU3 / 6;
+          c.save();
+          c.translate(Math.cos(ang) * 24, -2 + Math.sin(ang) * 9);
+          c.rotate(Math.sin(ang) * 0.3);
+          c.shadowColor = "#7ab8ff";
+          c.shadowBlur = 6;
+          poly2(c, [-1.2, 6, 1.2, 6, 1.2, -6, 0, -9, -1.2, -6], "#dfe8ff", OUT);
+          line(c, -3, 6, 3, 6, "#c8a040", 1.6);
+          c.restore();
+        }
+        c.shadowBlur = 0;
+      },
+      front(c, t2, a) {
+        c.shadowColor = "#7ab8ff";
+        c.shadowBlur = 10;
+        gBlade(c, a, 12, 8, 24, "#eef4ff", "#c8a040", 2);
+        c.shadowBlur = 0;
+      }
+    },
+    eternity: {
+      back(c, t2) {
+        const f = Math.sin(t2 * 2.5) * 0.1;
+        for (const sd of [-1, 1]) {
+          c.save();
+          c.translate(sd * 6, -2);
+          c.scale(sd, 1);
+          c.rotate(-0.4 + f);
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(20, -26, 32, -14);
+          c.quadraticCurveTo(24, -4, 26, 4);
+          c.quadraticCurveTo(14, 2, 0, 8);
+          c.closePath();
+          c.fillStyle = "#fff6d8";
+          c.fill();
+          c.strokeStyle = "#e0c878";
+          c.lineWidth = 1.4;
+          c.stroke();
+          c.restore();
+        }
+      },
+      front(c, t2, a) {
+        c.shadowColor = "#ffe07a";
+        c.shadowBlur = 12;
+        ring(c, 0, -25, 9, "#ffe07a", 2.4);
+        c.shadowBlur = 0;
+        c.save();
+        c.translate(13, 10);
+        c.rotate(-0.1 + a * 1.2);
+        line(c, 0, 8, 0, -28, "#ffcf4a", 2.4);
+        c.shadowColor = "#bfe8ff";
+        c.shadowBlur = 10 + a * 20;
+        circ(c, 0, -31, 4.2, "#dff4ff");
+        c.restore();
+      }
+    }
+  });
   var CREATURES = {
+    calamity(c, t2, a) {
+      const br = Math.sin(t2 * 3) * 1.2;
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.scale(sd, 1);
+        poly2(c, [8, -4, 30, -22 + br, 30, -6, 22, 2], "#4a0f12", OUT);
+        c.restore();
+      }
+      ell(c, -11, 17, 6, 4, "#2a0a0c");
+      ell(c, 11, 17, 6, 4, "#2a0a0c");
+      c.beginPath();
+      c.moveTo(-16, 16);
+      c.quadraticCurveTo(-20, -2, -12, -8);
+      c.lineTo(12, -8);
+      c.quadraticCurveTo(20, -2, 16, 16);
+      c.closePath();
+      c.fillStyle = "#6a1416";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.8;
+      c.stroke();
+      c.shadowColor = "#ff4a1a";
+      c.shadowBlur = 8;
+      for (let i = 0; i < 3; i++) line(c, -6 + i * 6, -2 + i * 2, -3 + i * 6, 8 + i * 2, "#ff7a2a", 1.6);
+      c.shadowBlur = 0;
+      ell(c, 0, -14, 15, 12, "#7a1a1a");
+      c.strokeStyle = OUT;
+      c.beginPath();
+      c.ellipse(0, -14, 15, 12, 0, 0, TAU3);
+      c.stroke();
+      poly2(c, [-10, -22, -20, -38, -6, -25], "#2a1410", OUT);
+      poly2(c, [10, -22, 20, -38, 6, -25], "#2a1410", OUT);
+      c.shadowColor = "#ffd23a";
+      c.shadowBlur = 10;
+      poly2(c, [-9, -16, -3, -14, -8, -12], "#ffd23a");
+      poly2(c, [9, -16, 3, -14, 8, -12], "#ffd23a");
+      c.shadowBlur = 0;
+      c.beginPath();
+      c.moveTo(-7, -7);
+      c.quadraticCurveTo(0, -3 + a * 4, 7, -7);
+      c.strokeStyle = OUT;
+      c.lineWidth = 2;
+      c.stroke();
+      poly2(c, [-4, -7, -2, -3, 0, -7], "#f4efe2");
+      poly2(c, [0, -7, 2, -3, 4, -7], "#f4efe2");
+      c.save();
+      c.translate(17 + a * 6, 6 - a * 4);
+      c.rotate(-0.4 + a * 1.4);
+      ell(c, 0, 0, 6, 5, "#5a1214");
+      for (let i = 0; i < 3; i++) poly2(c, [-3 + i * 3, -3, -1 + i * 3, -3, -2 + i * 3, -10], "#f4efe2", OUT);
+      c.restore();
+    },
     ironwolf(c, t2, a) {
       c.save();
       c.translate(-14, 4);
@@ -5574,12 +6498,33 @@
     c.globalAlpha = Math.min(1, life * 2);
     c.beginPath();
     c.ellipse(0, 12, 11, 3.5, 0, 0, TAU3);
-    c.strokeStyle = kind === "zombie" ? "#9dff7a" : "#6ff0e0";
+    c.strokeStyle = kind === "zombie" ? "#9dff7a" : kind === "wisp" || kind === "shadow" ? "#9b6bff" : "#6ff0e0";
     c.lineWidth = 2;
     c.stroke();
     c.translate(0, -Math.abs(Math.sin(t2 * 8)) * 2);
     c.scale(dir, 1);
-    if (kind === "zombie") zombie(c, t2, 1.05);
+    if (kind === "wisp") {
+      c.shadowColor = "#9b6bff";
+      c.shadowBlur = 10;
+      c.beginPath();
+      c.moveTo(-8, 8);
+      c.quadraticCurveTo(-10, -12, 0, -14);
+      c.quadraticCurveTo(10, -12, 8, 8);
+      for (let i = 0; i < 4; i++) c.lineTo(8 - (i + 1) * 4, 8 + (i % 2 ? -3 : 3) + Math.sin(t2 * 9 + i) * 1.5);
+      c.closePath();
+      c.fillStyle = "rgba(40,20,70,.92)";
+      c.fill();
+      c.shadowBlur = 0;
+      ell(c, -3, -5, 1.8, 2.4, "#c99bff");
+      ell(c, 3, -5, 1.8, 2.4, "#c99bff");
+    } else if (kind === "shadow") {
+      c.globalAlpha *= 0.85;
+      skelSoldier(c, t2, true);
+      c.globalCompositeOperation = "source-atop";
+      c.fillStyle = "rgba(60,20,110,.6)";
+      c.fillRect(-20, -30, 40, 50);
+      c.globalCompositeOperation = "source-over";
+    } else if (kind === "zombie") zombie(c, t2, 1.05);
     else skelSoldier(c, t2, kind === "soldier");
     c.restore();
   }
@@ -6123,6 +7068,24 @@
     c.shadowColor = col;
     c.shadowBlur = 8;
     switch (kind) {
+      case "flask":
+        c.rotate(t2 * 14);
+        ell(c, 0, 1, 5, 5.5, col);
+        poly2(c, [-2, -4, 2, -4, 2, -8, -2, -8], "#f4efe2");
+        circ(c, -1.5, -0.5, 1.4, "rgba(255,255,255,.7)");
+        break;
+      case "fist":
+        ell(c, 0, 0, 7, 6, col);
+        for (let i = 0; i < 3; i++) line(c, 2, -3 + i * 3, 6, -3 + i * 3, "rgba(120,70,0,.6)", 1);
+        c.globalAlpha = 0.45;
+        ell(c, -9, 0, 6, 3, col);
+        c.globalAlpha = 1;
+        break;
+      case "sword":
+        poly2(c, [-10, -1.6, 8, -1.6, 13, 0, 8, 1.6, -10, 1.6], col);
+        line(c, -10, -5, -10, 5, "#c8a040", 2.2);
+        line(c, -14, 0, -10, 0, "#5a3a1a", 2.4);
+        break;
       case "arrow":
         line(c, -9, 0, 5, 0, "#d9c49a", 2);
         poly2(c, [5, -3, 10, 0, 5, 3], col);
@@ -7651,6 +8614,8 @@
     }
     c.lineTo(x2, y2);
   }
+  var S_CUR = null;
+  var S_MON = (id) => S_CUR?.monsters.find((m) => m.id === id && m.hp > 0);
   function drawSkill(c, f, t2) {
     if (f.t < 0) return;
     const k = f.t / f.life, r = f.r ?? 50, col = f.color ?? "#fff";
@@ -7922,11 +8887,279 @@
         disc(c, f.x, f.y, r * g, "#7dff9a");
         break;
       }
+
+      case "redo": {
+        for (let i = 0; i < 2; i++) {
+          const q = Math.min(1, Math.max(0, (k - i * 0.35) * 2.2));
+          if (q <= 0) continue;
+          c.globalAlpha = (1 - q) * (i ? 1 : 0.55);
+          c.save();
+          c.translate(f.x, f.y);
+          c.rotate(-0.8 + i * 0.5);
+          c.beginPath();
+          c.moveTo(-34 + q * 10, -6);
+          c.quadraticCurveTo(0, 14, 34 - q * 10, -6);
+          c.strokeStyle = i ? "#ffffff" : "#9fc8ff";
+          c.lineWidth = 6 * (1 - q) + 2;
+          c.lineCap = "round";
+          c.stroke();
+          c.restore();
+        }
+        break;
+      }
+      case "crescent": {
+        c.globalAlpha = (1 - k) * 0.6;
+        c.translate(f.x, f.y);
+        c.rotate(-2 + ease(k) * 4.4);
+        c.beginPath();
+        c.arc(0, 0, r, -1.1, 1.1);
+        c.arc(-r * 0.2, 0, r * 0.9, 0.95, -0.95, true);
+        c.closePath();
+        c.fillStyle = col;
+        c.fill();
+        c.globalAlpha = 1 - k;
+        c.strokeStyle = "#ffffff";
+        c.lineWidth = 2;
+        c.stroke();
+        break;
+      }
+      case "flask": {
+        const fly = Math.min(1, k / 0.32);
+        if (fly < 1) {
+          const x = f.sx + (f.x - f.sx) * fly, y = f.sy + (f.y - f.sy) * fly - Math.sin(fly * Math.PI) * 70;
+          c.save();
+          c.translate(x, y);
+          c.rotate(fly * 12);
+          c.scale(1.6, 1.6);
+          ell(c, 0, 1, 5, 5.5, "#ff5d73");
+          poly2(c, [-2, -4, 2, -4, 2, -8, -2, -8], "#f4efe2", "#2a1f33");
+          c.restore();
+        } else {
+          const q = (k - 0.32) / 0.68;
+          c.globalAlpha = (1 - q) * 0.5;
+          disc(c, f.x, f.y, r * (0.6 + 0.4 * ease(Math.min(1, q * 4))), "#3fae5a");
+          c.globalAlpha = 1 - q;
+          for (let i = 0; i < 9; i++) {
+            const a = i * 0.7, rr3 = r * (0.25 + (i * 31 % 70) / 100);
+            const by = f.y + Math.sin(a) * rr3 * 0.7 - q * 26 * (0.5 + (i % 3) / 3);
+            ring(c, f.x + Math.cos(a) * rr3, by, 3 + (i % 3) * 1.5, i % 2 ? "#7dff9a" : "#ff8aa0", 1.6);
+          }
+          if (q < 0.25) {
+            c.globalAlpha = 1 - q * 4;
+            for (let i = 0; i < 6; i++) {
+              const a = i * 1.05;
+              line(c, f.x + Math.cos(a) * 6, f.y + Math.sin(a) * 6, f.x + Math.cos(a) * (14 + q * 60), f.y + Math.sin(a) * (14 + q * 60), "#f4efe2", 2);
+            }
+          }
+        }
+        break;
+      }
+      case "seals": {
+        const ms = (f.ids ?? []).map((id) => S_MON(id)).filter(Boolean);
+        c.globalAlpha = Math.min(1, (1 - k) * 4);
+        for (let i = 0; i < ms.length; i++) {
+          const m = ms[i], n = ms[(i + 1) % ms.length];
+          if (ms.length > 1) {
+            c.setLineDash([5, 4]);
+            line(c, m.x, m.y - 6, n.x, n.y - 6, "#ff8aa0", 2);
+            c.setLineDash([]);
+          }
+          c.save();
+          c.translate(m.x, m.y - 26);
+          c.rotate(Math.sin(t2 * 4 + i) * 0.2);
+          poly2(c, [-5, -8, 5, -8, 5, 8, -5, 8], "#ffe9b0", "#2a1f33");
+          line(c, 0, -5, 0, 5, "#e2384e", 1.4);
+          line(c, -3, -2, 3, -2, "#e2384e", 1.4);
+          c.restore();
+        }
+        break;
+      }
+      case "starslash": {
+        c.globalAlpha = 1 - k;
+        const g = ease(Math.min(1, k * 2.5));
+        for (let i = 0; i < 5; i++) {
+          const a1 = -Math.PI / 2 + i * TAU4 * 2 / 5, a2 = -Math.PI / 2 + (i + 1) * TAU4 * 2 / 5;
+          line(c, f.x + Math.cos(a1) * 34 * g, f.y + Math.sin(a1) * 34 * g, f.x + Math.cos(a2) * 34 * g, f.y + Math.sin(a2) * 34 * g, "#ffe999", 3.4);
+        }
+        c.globalAlpha = (1 - k) * 0.4;
+        disc(c, f.x, f.y, 18 * g, "#fff3c0");
+        break;
+      }
+      case "miasma": {
+        for (let i = 0; i < 8; i++) {
+          const a = i * 0.8 + k * 1.5, rr3 = r * (0.3 + (i * 37 % 60) / 100);
+          c.globalAlpha = (1 - k) * 0.35;
+          disc(c, f.x + Math.cos(a) * rr3, f.y + Math.sin(a) * rr3 * 0.7, r * 0.42 * ease(Math.min(1, k * 4)), i % 2 ? "#5fd07a" : "#3a8a4a");
+        }
+        c.globalAlpha = (1 - k) * 0.8;
+        ring(c, f.x, f.y, r * ease(Math.min(1, k * 3)), "#7dff9a", 2);
+        break;
+      }
+      case "anvil": {
+        for (let i = 0; i < 3; i++) {
+          const q = (k + i / 3) % 1;
+          c.globalAlpha = (1 - q) * (1 - k * 0.5);
+          ring(c, f.x, f.y - 6, r * q, "#ff9a3c", 3);
+        }
+        c.globalAlpha = 1 - k;
+        for (let i = 0; i < 8; i++) {
+          const a = i * 0.785 + 0.3, d = 10 + k * 40;
+          circ(c, f.x + Math.cos(a) * d, f.y - 8 + Math.sin(a) * d - k * 10, 2.2, "#ffd36a");
+        }
+        break;
+      }
+      case "maw": {
+        const g = ease(Math.min(1, k * 2.5));
+        c.globalAlpha = (1 - k) * 0.85;
+        disc(c, f.x, f.y, r * 0.75 * g, "#140820");
+        for (let i = 0; i < 3; i++) {
+          c.beginPath();
+          c.arc(f.x, f.y, r * (0.3 + i * 0.22) * g, k * 9 + i * 2, k * 9 + i * 2 + 4);
+          c.strokeStyle = i === 1 ? "#d08bff" : "#7a3ad8";
+          c.lineWidth = 3;
+          c.stroke();
+        }
+        if (k > 0.4) {
+          const bite = Math.min(1, (k - 0.4) * 4);
+          for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) {
+            const x = f.x - r * 0.6 + i * r * 0.3, y = f.y + sd * r * 0.55 * (1 - bite);
+            poly2(c, [x - 6, y, x + 6, y, x, y - sd * 14], "#f0e6ff", "#2a1f33");
+          }
+        }
+        break;
+      }
+      case "stasis": {
+        const g = ease(Math.min(1, k * 4));
+        c.globalAlpha = (1 - k) * 0.3;
+        disc(c, f.x, f.y, r * g, "#bfe8ff");
+        c.globalAlpha = 1 - k * 0.7;
+        ring(c, f.x, f.y, r * g, "#e6f6ff", 3);
+        for (let i = 0; i < 12; i++) {
+          const a = i * TAU4 / 12;
+          line(c, f.x + Math.cos(a) * r * g * 0.85, f.y + Math.sin(a) * r * g * 0.85, f.x + Math.cos(a) * r * g, f.y + Math.sin(a) * r * g, "#e6f6ff", i % 3 ? 1.4 : 3);
+        }
+        const ha = -k * TAU4 * 1.5;
+        line(c, f.x, f.y, f.x + Math.cos(ha) * r * 0.7 * g, f.y + Math.sin(ha) * r * 0.7 * g, "#4fb8ff", 3.4);
+        line(c, f.x, f.y, f.x + Math.cos(ha / 12) * r * 0.45 * g, f.y + Math.sin(ha / 12) * r * 0.45 * g, "#4fb8ff", 4);
+        break;
+      }
+      case "fist": {
+        const drop = Math.min(1, k / 0.45), size = r / 46;
+        if (drop < 1) {
+          const y = f.y - 260 * (1 - ease(drop)) - 20 * size;
+          c.globalAlpha = 0.35 * drop;
+          ell(c, f.x, f.y + 6, r * 0.7 * drop, r * 0.22 * drop, "#000000");
+          c.globalAlpha = 1;
+          c.save();
+          c.translate(f.x, y);
+          c.scale(size * 1.6, size * 1.6);
+          c.shadowColor = col;
+          c.shadowBlur = 24;
+          for (let i = 0; i < 4; i++) {
+            c.globalAlpha = 0.25;
+            ell(c, 0, -26 - i * 14, 13 - i * 2, 8, col);
+          }
+          c.globalAlpha = 1;
+          line(c, -11, -30, 11, -30, "#d8282e", 7);
+          c.beginPath();
+          c.moveTo(-15, -26);
+          c.quadraticCurveTo(-19, 6, -6, 13);
+          c.lineTo(10, 13);
+          c.quadraticCurveTo(19, 4, 15, -26);
+          c.closePath();
+          c.fillStyle = col;
+          c.fill();
+          c.strokeStyle = "#7a4a00";
+          c.lineWidth = 2;
+          c.stroke();
+          for (let i = 0; i < 4; i++) {
+            c.beginPath();
+            c.moveTo(-12 + i * 7.5, 4);
+            c.quadraticCurveTo(-8.5 + i * 7.5, 15, -5 + i * 7.5, 4);
+            c.stroke();
+          }
+          ell(c, -16, -6, 5, 9, col);
+          c.restore();
+        } else {
+          const q = (k - 0.45) / 0.55;
+          c.globalAlpha = 1 - q;
+          ring(c, f.x, f.y, r * (0.4 + q * 0.9), col, 8 * (1 - q) + 2);
+          ring(c, f.x, f.y, r * (0.2 + q * 0.6), "#ffffff", 3);
+          for (let i = 0; i < 10; i++) {
+            const a = i * 0.628, d = r * (0.3 + q * 0.9);
+            poly2(c, [f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.6, f.x + Math.cos(a + 0.08) * (d - 14), f.y + Math.sin(a + 0.08) * (d - 14) * 0.6, f.x + Math.cos(a - 0.08) * (d - 14), f.y + Math.sin(a - 0.08) * (d - 14) * 0.6], "#9a7a4a");
+          }
+          c.globalAlpha = (1 - q) * 0.5;
+          disc(c, f.x, f.y, r * 0.5 * (1 - q), "#fff3c0");
+        }
+        break;
+      }
+      case "rewind": {
+        c.globalAlpha = (1 - k) * 0.8;
+        for (let i = 0; i < 3; i++) {
+          c.beginPath();
+          c.arc(f.x, f.y, r * (0.4 + i * 0.25) * (1 - k * 0.3), -k * 8 - i, -k * 8 - i + 4.5);
+          c.strokeStyle = i === 1 ? "#ffffff" : "#ffe7a0";
+          c.lineWidth = 3;
+          c.stroke();
+        }
+        break;
+      }
+      case "claw": {
+        const drop = Math.min(1, k / 0.4);
+        if (drop < 1) {
+          const y = f.y - 200 * (1 - ease(drop));
+          c.save();
+          c.translate(f.x + 60 * (1 - drop), y);
+          c.shadowColor = "#ff4a1a";
+          c.shadowBlur = 20;
+          disc(c, 0, 0, 22, "#5a1214");
+          for (let i = 0; i < 3; i++) poly2(c, [-14 + i * 12, 10, -6 + i * 12, 10, -10 + i * 12, 34], "#fff0e0", "#2a1f33");
+          c.restore();
+        } else {
+          const q = (k - 0.4) / 0.6;
+          c.globalAlpha = 1 - q;
+          for (let i = 0; i < 3; i++) line(c, f.x - 40 + i * 30, f.y - 40, f.x - 10 + i * 30, f.y + 40, "#ff6a3a", 7 * (1 - q) + 2);
+          ring(c, f.x, f.y, r * (0.3 + q), "#ff4a3a", 5);
+        }
+        break;
+      }
+      case "swords": {
+        const n = f.pts.length, el = f.t;
+        f.pts.forEach(([tx, ty, delay], i) => {
+          const rise = 0.35, ang0 = i / n * TAU4 + el * 3;
+          const ox = f.x + Math.cos(ang0) * 34, oy = f.y - 24 + Math.sin(ang0) * 12;
+          let x, y, a;
+          if (el < delay - 0.2) {
+            const g = ease(Math.min(1, el / rise));
+            x = f.x + (ox - f.x) * g;
+            y = f.y + (oy - f.y) * g - 10 * g;
+            a = -Math.PI / 2;
+          } else if (el < delay) {
+            const q = (el - (delay - 0.2)) / 0.2;
+            x = ox + (tx - ox) * q * q;
+            y = oy + (ty - oy) * q * q;
+            a = Math.atan2(ty - oy, tx - ox);
+            c.globalAlpha = 0.4;
+            line(c, ox + (tx - ox) * Math.max(0, q * q - 0.25), oy + (ty - oy) * Math.max(0, q * q - 0.25), x, y, "#c8d8ff", 2);
+          } else return;
+          c.globalAlpha = 1;
+          c.save();
+          c.translate(x, y);
+          c.rotate(a);
+          c.scale(1.5, 1.5);
+          poly2(c, [-10, -1.6, 8, -1.6, 13, 0, 8, 1.6, -10, 1.6], "#eef4ff", "#5a6a9a");
+          line(c, -10, -5, -10, 5, "#c8a040", 2.2);
+          line(c, -14, 0, -10, 0, "#5a3a1a", 2.4);
+          c.restore();
+        });
+        break;
+      }
       case "howl": {
         for (let i = 0; i < 3; i++) {
           const q = (k + i / 3) % 1;
           c.globalAlpha = (1 - q) * (1 - k * 0.5);
-          ring(c, f.x, f.y - 6, r * q, "#9fd0ff", 3);
+          ring(c, f.x, f.y - 6, r * q, f.color === "#ff6b2b" ? "#ff6b2b" : "#9fd0ff", 3);
         }
         break;
       }
@@ -8563,6 +9796,23 @@
       drawAlly(c, a.kind, a.x, a.y - 4, a.dir, t2 + a.id, a.life);
       c.restore();
     }
+    for (const tu of s2.turrets ?? []) {
+      c.save();
+      c.globalAlpha = Math.min(1, tu.life * 2);
+      ell(c, tu.x, tu.y + 10, 10, 3.5, "rgba(0,0,0,.3)");
+      poly2(c, [tu.x - 7, tu.y + 10, tu.x + 7, tu.y + 10, tu.x + 3, tu.y - 14, tu.x - 3, tu.y - 14], "#6a5a3a", "#2a1f33");
+      line(c, tu.x - 5, tu.y, tu.x + 5, tu.y, "#ffd86b", 1.6);
+      c.shadowColor = "#ffd86b";
+      c.shadowBlur = 12;
+      circ(c, tu.x, tu.y - 17, 4 + Math.sin(t2 * 12) * 0.8, "#fff3a0");
+      if (tu.zap && tu.zap.t > 0) {
+        zigzag(c, tu.x, tu.y - 17, tu.zap.x, tu.zap.y, 6, 5, t2 * 30);
+        c.strokeStyle = "#fff3a0";
+        c.lineWidth = 2.2;
+        c.stroke();
+      }
+      c.restore();
+    }
     for (const p of s2.projs) {
       const m = s2.monsters.find((mm) => mm.id === p.target);
       const ang = m ? Math.atan2(m.y - p.y, m.x - p.x) : 0;
@@ -8570,10 +9820,11 @@
         c.save();
         c.translate(p.x, p.y);
         c.scale(1.6, 1.6);
-        drawProj(c, p.kind, 0, 0, ang, t2, projColor(p.kind));
+        drawProj(c, p.kind, 0, 0, ang, t2, p.col ?? projColor(p.kind));
         c.restore();
-      } else drawProj(c, p.kind, p.x, p.y, ang, t2, projColor(p.kind));
+      } else drawProj(c, p.kind, p.x, p.y, ang, t2, p.col ?? projColor(p.kind));
     }
+    S_CUR = s2;
     for (const f of s2.fx) {
       if (f.kind === "skill") {
         drawSkill(c, f, t2);
@@ -9337,7 +10588,25 @@
     web: "web",
     archon: "dark",
     daybreak: "holy",
-    cataclysm: "thunder"
+    cataclysm: "thunder",
+    shadowrise: "rise",
+    domain: "dark",
+    redo: "slash",
+    pylon: "thunder",
+    flask: "web",
+    crescent: "ice",
+    seals: "fire",
+    aegis: "quake",
+    starslash: "slash",
+    miasma: "web",
+    anvil: "howl",
+    maw: "dark",
+    roar: "fire",
+    stasis: "ice",
+    fist: "meteor",
+    rewind: "holy",
+    claw: "meteor",
+    swords: "slash"
   };
   var lastPlayed = {};
   var MIN_GAP = { crystal: 0.08, coin: 0.07, slash: 0.05, spark: 0.05, rise: 0.1 };
