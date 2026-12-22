@@ -5893,9 +5893,8 @@
         c.save();
         c.translate(13, 4 - a * 6);
         c.rotate(0.2 - a * 0.6);
-        poly2(c, [-3, -8, 3, -8, 3, 8, -3, 8], "#ffe9b0", OUT);
-        line(c, -1.5, -4, 1.5, -4, "#e2384e", 1.2);
-        line(c, 0, -6, 0, 5, "#e2384e", 1.2);
+        poly2(c, [-3.5, -9, 3.5, -9, 3.5, 9, -3.5, 9], "#ffe9b0", OUT);
+        talismanGlyph(c, 2.6, 7.6);
         c.restore();
         c.shadowColor = "#7ab8ff";
         c.shadowBlur = 8;
@@ -6796,6 +6795,38 @@
     for (const dx of [-1.8, 0, 1.8]) poly2(c, [dx - 0.8, -2.2, dx + 0.8, -2.2, dx, -4], "#dfe4ec");
     c.restore();
   }
+  // red brush-stroke script for paper talismans (drawn, so it needs no font); w/h are the paper half-size
+  function talismanGlyph(c, w, h, col = "#d62a3a") {
+    c.save();
+    c.strokeStyle = col;
+    c.fillStyle = col;
+    c.lineCap = "round";
+    c.lineJoin = "round";
+    c.lineWidth = Math.max(0.7, w * 0.22);
+    const X = (u) => u * w, Y = (v) => v * h;
+    c.beginPath();
+    // top: dot and cap stroke
+    c.moveTo(X(-0.1), Y(-0.86)); c.lineTo(X(0.12), Y(-0.76));
+    c.moveTo(X(-0.62), Y(-0.62)); c.lineTo(X(0.62), Y(-0.66));
+    // box with inner strokes
+    c.moveTo(X(-0.5), Y(-0.48)); c.lineTo(X(-0.5), Y(-0.12));
+    c.moveTo(X(-0.5), Y(-0.48)); c.lineTo(X(0.5), Y(-0.48)); c.lineTo(X(0.46), Y(-0.12));
+    c.moveTo(X(-0.28), Y(-0.34)); c.lineTo(X(-0.12), Y(-0.24));
+    c.moveTo(X(0.12), Y(-0.34)); c.lineTo(X(0.28), Y(-0.24));
+    c.moveTo(X(-0.5), Y(-0.12)); c.lineTo(X(0.46), Y(-0.12));
+    // long spine with sweeping side strokes
+    c.moveTo(X(0), Y(-0.48)); c.lineTo(X(0.02), Y(0.62));
+    c.moveTo(X(-0.6), Y(0.08)); c.lineTo(X(0.6), Y(0.04));
+    c.moveTo(X(-0.05), Y(0.18)); c.quadraticCurveTo(X(-0.3), Y(0.38), X(-0.62), Y(0.46));
+    c.moveTo(X(0.08), Y(0.18)); c.quadraticCurveTo(X(0.32), Y(0.36), X(0.62), Y(0.42));
+    c.stroke();
+    // round seal stamp at the bottom
+    c.lineWidth = Math.max(0.5, w * 0.14);
+    c.beginPath();
+    c.arc(X(0), Y(0.8), Math.min(w * 0.36, h * 0.12), 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
   function heldBanana(c, x, y, ang, s = 1) {
     c.save();
     c.translate(x, y);
@@ -6974,7 +7005,7 @@
       c.beginPath();
       c.ellipse(-3, 3.5, 6.5, 4, 0, 0, TAU3);
       c.clip();
-      ["#e8364a", "#ffb02e", "#3fbf6a", "#3a8fe8", "#a84ad8"].forEach((col, i) => {
+      ["#e8364a", "#ffd23a", "#e8364a", "#ffd23a", "#e8364a"].forEach((col, i) => {
         c.fillStyle = col;
         c.fillRect(-10, -1 + i * 2, 14, 2);
       });
@@ -12540,9 +12571,8 @@
           c.save();
           c.translate(m.x, m.y - 26);
           c.rotate(Math.sin(t2 * 4 + i) * 0.2);
-          poly2(c, [-5, -8, 5, -8, 5, 8, -5, 8], "#ffe9b0", "#2a1f33");
-          line(c, 0, -5, 0, 5, "#e2384e", 1.4);
-          line(c, -3, -2, 3, -2, "#e2384e", 1.4);
+          poly2(c, [-5, -9, 5, -9, 5, 9, -5, 9], "#ffe9b0", "#2a1f33");
+          talismanGlyph(c, 3.8, 7.6);
           c.restore();
         }
         break;
