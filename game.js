@@ -698,6 +698,52 @@
       projSpeed: 480,
       splash: 45,
       skill: { name: "Missile Storm", desc: "Fires 10 missiles that rain on the wave. Each one blasts a small area for 2.5\xD7 damage.", every: 9, kind: "missilestorm", mult: 2.5, n: 10, r: 40 }
+    },
+    {
+      id: "granny",
+      name: "Slipper Granny",
+      rarity: 1,
+      role: "Furious grandma",
+      lore: "Told the monsters to wipe their feet. They did not.",
+      creature: true,
+      dmg: 24,
+      rate: 1.1,
+      range: 180,
+      proj: "slipper",
+      projSpeed: 480,
+      stun: { chance: 0.15, dur: 0.5 },
+      skill: { name: "Slipper of Doom", desc: "Hurls 3 flaming slippers at the toughest monsters in range: 3\xD7 damage each and a 1 s stun.", every: 7, kind: "slippers", mult: 3, n: 3, stun: 1 }
+    },
+    {
+      id: "llama",
+      name: "Spitting Llama",
+      rarity: 2,
+      role: "Spit sniper",
+      lore: "Very soft. Very fluffy. Never stand in front of it.",
+      creature: true,
+      dmg: 52,
+      rate: 1,
+      range: 210,
+      proj: "spit",
+      projSpeed: 460,
+      splash: 30,
+      slow: { pct: 0.2, dur: 1.2 },
+      skill: { name: "Big Spit", desc: "Spits a huge wave of water on the biggest pack: 3\xD7 damage to every monster in the splash, and they are slowed by 50% for 2.5 s.", every: 8, kind: "bigspit", mult: 3, r: 75, slow: { pct: 0.5, dur: 2.5 } }
+    },
+    {
+      id: "ninja",
+      name: "Shuriken Shinobi",
+      rarity: 3,
+      role: "Shadow ninja",
+      lore: "Nobody has ever seen him throw. They only see the wave fall.",
+      creature: true,
+      dmg: 135,
+      rate: 1.25,
+      range: 240,
+      proj: "shuriken",
+      projSpeed: 700,
+      chain: 2,
+      skill: { name: "Giant Shuriken", desc: "Throws a giant shuriken that flies along the whole road and slices every monster in the wave for 2.5\xD7 damage.", every: 10, kind: "giantshuriken", mult: 2.5 }
     }
   );
   var RECIPES = [
@@ -2710,6 +2756,35 @@
         s2.shake = Math.max(s2.shake, 0.2);
         break;
       }
+      case "slippers": {
+        const ts = [...foes].sort((p, q) => q.hp - p.hp).slice(0, sk.n);
+        while (ts.length && ts.length < sk.n) ts.push(ts[ts.length % ts.length]);
+        const pts = ts.map((m, k) => {
+          const delay = 0.4 + k * 0.12;
+          later(delay, m.x, m.y, 0, m.id, "#ff9a3a");
+          return [m.x, m.y, delay];
+        });
+        s2.fx.push({ kind: "skill", sub: "slippers", x: cp.x + 10, y: cp.y - 14, t: 0, life: 0.4 + sk.n * 0.12 + 0.1, pts, color: "#ff9a3a" });
+        break;
+      }
+      case "bigspit": {
+        const pack = foes.reduce((best, m) => {
+          const n = foes.filter((o) => (o.x - m.x) ** 2 + (o.y - m.y) ** 2 < sk.r * sk.r).length;
+          return n > best.n ? { m, n } : best;
+        }, { m: t2, n: 0 }).m;
+        fx("bigspit", pack.x, pack.y, 1.1, { r: sk.r, color: "#8fdcff" });
+        later(0.45, pack.x, pack.y, sk.r, void 0, "#bfe8ff");
+        break;
+      }
+      case "giantshuriken": {
+        // flies along the road from the front of the wave all the way around, hitting each monster once
+        const lead = s2.monsters.filter((m) => m.hp > 0).reduce((a, m) => !a || m.dist > a.dist ? m : a, null) ?? t2;
+        const start = lead.dist + 30;
+        s2.blades ??= [];
+        s2.blades.push({ sx: cp.x + 10, sy: cp.y - 12, t: 0, fly: 0.3, dist: start, end: start - LOOP, speed: LOOP / 1.6, dmg: D, hero: def.id, eff, hit: new Set(), spin: 0 });
+        s2.shake = Math.max(s2.shake, 0.2);
+        break;
+      }
       case "missilestorm": {
         const ts = pickN(sk.n, true);
         const pts = ts.map((m, k) => {
@@ -2808,6 +2883,33 @@
       s2.fx.push({ kind: "boom", x: tu.x, y: tu.y, t: 0, life: 0.35, r: 16, color: "#ffd86b" });
       return false;
     });
+  }
+  function updateBlades(s2, dt) {
+    if (!s2.blades?.length) return;
+    for (const b of s2.blades) {
+      b.t += dt;
+      b.spin += dt * 24;
+      if (b.t < b.fly) continue;
+      const prev = b.dist;
+      b.dist = Math.max(b.end, b.dist - b.speed * dt);
+      const p = pathPos(b.dist);
+      b.x = p.x;
+      b.y = p.y;
+      const def = HERO_BY_ID[b.hero];
+      for (const m of s2.monsters) {
+        if (m.hp <= 0 || b.hit.has(m.id)) continue;
+        // monster dist taken modulo the loop so laps do not matter
+        let d = m.dist - b.dist;
+        d = ((d % LOOP) + LOOP) % LOOP;
+        const sweep = prev - b.dist + 18;
+        if (d < sweep || LOOP - d < 18) {
+          b.hit.add(m.id);
+          damage(s2, m, b.dmg, def, b.hit.size <= 6, true, b.eff);
+          if (s2.fx.length < 110) s2.fx.push({ kind: "spark", x: m.x, y: m.y, t: 0, life: 0.3, color: "#e6eef8" });
+        }
+      }
+    }
+    s2.blades = s2.blades.filter((b) => b.dist > b.end);
   }
   function updatePeels(s2, dt) {
     if (!s2.peels?.length) return;
@@ -2945,6 +3047,9 @@
       flask: "#ff5d73",
       fist: "#ffd84a",
       banana: "#ffd83a",
+      slipper: "#ff9ec4",
+      spit: "#8fdcff",
+      shuriken: "#e6eef8",
       bubble: "#bfe8ff",
       plasma: "#6ff7ff",
       rocket: "#ff9a3a",
@@ -3086,6 +3191,7 @@
     updateAllies(s2, dt);
     updateTurrets(s2, dt);
     updatePeels(s2, dt);
+    updateBlades(s2, dt);
     const byId = new Map(s2.monsters.map((m) => [m.id, m]));
     s2.projs = s2.projs.filter((p) => {
       const t2 = byId.get(p.target);
@@ -6702,6 +6808,305 @@
     line(c, 0, 3 * s, 0, 4.5 * s, "#6a4a1a", 1.4);
     c.restore();
   }
+  function slipperShape(c, s = 1, col = "#ff9ec4") {
+    // pink house slipper seen from the side
+    c.save();
+    c.scale(s, s);
+    poly2(c, [-8, 2.5, 7, 2.5, 8.8, 0.5, 8, -1.6, -6, -1.6, -8.8, 0], "#c76a92", OUT);
+    c.beginPath();
+    c.moveTo(-2.5, -1.4);
+    c.bezierCurveTo(-1, -9, 7, -8, 8.5, -1.4);
+    c.closePath();
+    c.fillStyle = col;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.1;
+    c.stroke();
+    for (const [dx, dy] of [[1.5, -4], [4.5, -5], [5.5, -2.6], [2.5, -2]]) circ(c, dx, dy, 0.7, "#fff");
+    c.restore();
+  }
+  function shurikenShape(c, R, spin = 0) {
+    c.save();
+    c.rotate(spin);
+    const pts = [];
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      pts.push(Math.cos(a) * R, Math.sin(a) * R);
+      const b = a + Math.PI / 4;
+      pts.push(Math.cos(b) * R * 0.3, Math.sin(b) * R * 0.3);
+    }
+    poly2(c, pts, "#dfe6ee", OUT);
+    // darker half of each blade for a beveled look
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2, b = a + Math.PI / 4;
+      poly2(c, [0, 0, Math.cos(a) * R * 0.92, Math.sin(a) * R * 0.92, Math.cos(b) * R * 0.28, Math.sin(b) * R * 0.28], "#a3adbb");
+    }
+    circ(c, 0, 0, R * 0.2, "#5d6572");
+    circ(c, 0, 0, R * 0.11, "#1d1826");
+    c.restore();
+  }
+  Object.assign(CREATURES, {
+    granny(c, t2, a) {
+      const SK = "#f6d2b4", HAIR = "#d9d6e2", HD = "#a9a5b8", CARD = "#f08ab4", CD = "#c7618e", APR = "#f3e4c8";
+      // dark fury aura flickering behind her
+      c.globalAlpha = 0.35 + Math.sin(t2 * 5) * 0.1;
+      for (let i = 0; i < 5; i++) {
+        const ang = -Math.PI / 2 + (i - 2) * 0.55, fl = Math.sin(t2 * 7 + i * 1.7) * 2;
+        poly2(c, [Math.cos(ang) * 11, Math.sin(ang) * 11 - 4, Math.cos(ang + 0.13) * (22 + fl), Math.sin(ang + 0.13) * (22 + fl) - 4, Math.cos(ang + 0.3) * 12, Math.sin(ang + 0.3) * 12 - 4], "#7a1f4a");
+      }
+      c.globalAlpha = 1;
+      // legs, shoes
+      const st = a * 2;
+      limb(c, -3.5, 12, -4.5 - st, 16.5, SK, 3);
+      limb(c, 3.5, 12, 4.5 + st, 16.5, SK, 3);
+      eo(c, -5 - st, 17.8, 3.4, 1.9, "#7d3a5a", 1.2);
+      eo(c, 5 + st, 17.8, 3.4, 1.9, "#7d3a5a", 1.2);
+      // skirt + cardigan body
+      poly2(c, [-8, 7, 8, 7, 9.5, 13, -9.5, 13], "#8a5a3c", OUT);
+      eo(c, 0, 5, 8.5, 7, CARD, 1.8);
+      poly2(c, [-4.5, 2, 4.5, 2, 5.5, 12, -5.5, 12], APR, OUT);
+      line(c, -4.5, 6, 4.5, 6, "#d8c2a0", 0.9);
+      for (const [dx, dy] of [[-6.5, 3], [6.5, 4], [-6, 8], [6.8, 9]]) circ(c, dx, dy, 0.9, "#fff");
+      // head
+      const hy = -9;
+      eo(c, 0, hy - 12, 5.5, 4.8, HAIR, 1.6);
+      ell(c, -1.5, hy - 13, 2, 1.4, "#fff");
+      eo(c, 0, hy, 12, 11, HAIR, 1.8);
+      c.beginPath();
+      c.moveTo(-9.5, hy - 1);
+      c.quadraticCurveTo(-9, hy - 6, -3, hy - 5.5);
+      c.quadraticCurveTo(0, hy - 8, 3, hy - 5.5);
+      c.quadraticCurveTo(9, hy - 6, 9.5, hy - 1);
+      c.quadraticCurveTo(10, hy + 9, 0, hy + 9.5);
+      c.quadraticCurveTo(-10, hy + 9, -9.5, hy - 1);
+      c.fillStyle = SK;
+      c.fill();
+      // hair curls framing the face
+      for (const sd of [-1, 1]) eo(c, sd * 10, hy + 2, 3, 4, HAIR, 1.3);
+      line(c, -8.5, hy - 5, -3.5, hy - 6.5, HD, 0.9);
+      line(c, 8.5, hy - 5, 3.5, hy - 6.5, HD, 0.9);
+      // anger mark
+      c.save();
+      c.translate(7.5, hy - 9);
+      for (let i = 0; i < 4; i++) {
+        c.rotate(Math.PI / 2);
+        line(c, 0.8, 0.8, 2.6, 0.8, "#e8364a", 1.2);
+        line(c, 0.8, 0.8, 0.8, 2.6, "#e8364a", 1.2);
+      }
+      c.restore();
+      // cheeks
+      c.globalAlpha = 0.5;
+      ell(c, -6.5, hy + 4, 2.2, 1.4, "#ff7a8a");
+      ell(c, 6.5, hy + 4, 2.2, 1.4, "#ff7a8a");
+      c.globalAlpha = 1;
+      // glasses + angry eyes
+      for (const sd of [-1, 1]) {
+        ell(c, sd * 4, hy + 0.8, 1.6, 1.9, OUT);
+        circ(c, sd * 4 + 0.5, hy + 0.2, 0.55, "#fff");
+        c.beginPath();
+        c.arc(sd * 4, hy + 0.8, 3.4, 0, TAU3);
+        c.strokeStyle = "#6b4a8a";
+        c.lineWidth = 1.2;
+        c.stroke();
+        line(c, sd * 1.4, hy - 2.5, sd * 7, hy - 4.6, OUT, 1.8);
+      }
+      line(c, -0.6, hy + 0.8, 0.6, hy + 0.8, "#6b4a8a", 1.1);
+      // mouth: frown idle, yelling when throwing
+      if (a > 0.2) {
+        ell(c, 0, hy + 6.4, 2.6, 2, "#7a1f2f");
+        ell(c, 0, hy + 7.3, 1.5, 0.8, "#ff7a8a");
+      } else {
+        c.beginPath();
+        c.moveTo(-2.6, hy + 7);
+        c.quadraticCurveTo(0, hy + 5.2, 2.6, hy + 7);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.3;
+        c.stroke();
+      }
+      // arms
+      limb(c, -7.5, 3, -10, 9, CARD, 3.2);
+      circ(c, -10.4, 9.8, 2, SK);
+      if (a > 0.2) {
+        limb(c, 7.5, 2, 15 + a * 3, -1, CARD, 3.2);
+        circ(c, 16 + a * 3, -1, 2.1, SK);
+        c.globalAlpha = 0.6;
+        for (let i = 0; i < 3; i++) line(c, 17 + a * 3 + i * 2, -5 + i * 3, 23 + a * 3 + i * 2, -6 + i * 3, "#ffb36b", 1);
+        c.globalAlpha = 1;
+      } else {
+        // raised slipper, ready to throw
+        const bob = Math.sin(t2 * 4) * 0.6;
+        limb(c, 7.5, 2, 12, -3 + bob, CARD, 3.2);
+        c.save();
+        c.translate(15, -7 + bob);
+        c.rotate(-0.55);
+        slipperShape(c, 1.25);
+        c.restore();
+        circ(c, 12.2, -3.5 + bob, 2.1, SK);
+      }
+    },
+    llama(c, t2, a) {
+      const W = "#fbf3e2", WD = "#e6d8bd", IN = "#f2a7b4";
+      const wool = (x, y, rx, ry, n = 10) => {
+        c.beginPath();
+        for (let i = 0; i < n; i++) {
+          const ang = i * TAU3 / n;
+          c.moveTo(x + Math.cos(ang) * rx + 3, y + Math.sin(ang) * ry);
+          c.arc(x + Math.cos(ang) * rx, y + Math.sin(ang) * ry, 3, 0, TAU3);
+        }
+        c.lineWidth = 3.2;
+        c.strokeStyle = OUT;
+        c.stroke();
+        c.fillStyle = W;
+        c.fill();
+        ell(c, x, y, rx + 0.5, ry + 0.5, W);
+      };
+      // legs
+      const st = a * 1.5;
+      for (const [x, sd] of [[-8, -1], [-3, 1], [3, -1], [8, 1]]) {
+        limb(c, x, 10, x + sd * st * 0.5, 17, W, 3.4);
+        eo(c, x + sd * st * 0.5, 17.8, 2.4, 1.4, "#8a6a4a", 1.1);
+      }
+      // tail + fluffy body
+      eo(c, -13.5, 3, 3, 3.4, W, 1.4);
+      wool(0, 6, 9.5, 5);
+      // striped blanket on the back
+      c.save();
+      c.beginPath();
+      c.ellipse(-3, 3.5, 6.5, 4, 0, 0, TAU3);
+      c.clip();
+      ["#e8364a", "#ffb02e", "#3fbf6a", "#3a8fe8", "#a84ad8"].forEach((col, i) => {
+        c.fillStyle = col;
+        c.fillRect(-10, -1 + i * 2, 14, 2);
+      });
+      c.restore();
+      c.beginPath();
+      c.ellipse(-3, 3.5, 6.5, 4, 0, 0, TAU3);
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.1;
+      c.stroke();
+      // long neck
+      eo(c, 3, -4, 5, 8, W, 1.6);
+      // ears
+      const hx = 3, hy = -15, puff = a > 0.2 ? 1.5 : 0;
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(hx + sd * 6, hy - 8);
+        c.rotate(sd * 0.3 + Math.sin(t2 * 2 + sd) * 0.05);
+        eo(c, 0, -3, 2.6, 5.4, W, 1.4);
+        ell(c, 0, -2.6, 1.2, 3.8, IN);
+        c.restore();
+      }
+      // big fluffy head
+      wool(hx, hy, 8.5, 7.5, 12);
+      ell(c, hx, hy + 1, 8, 7, "#fffaf0");
+      // fringe on top
+      for (const [dx, dy] of [[-3.5, -7], [0, -8.5], [3.5, -7]]) eo(c, hx + dx, hy + dy, 3, 2.6, W, 1.2);
+      // eyes
+      for (const sd of [-1, 1]) {
+        ell(c, hx + sd * 3.6, hy - 0.5, 2.1, 2.6, OUT);
+        circ(c, hx + sd * 3.6 + 0.6, hy - 1.4, 0.85, "#fff");
+      }
+      // snout with puffable cheeks
+      eo(c, hx + 1, hy + 5, 4.5 + puff, 3 + puff * 0.6, W, 1.2);
+      line(c, hx + 1, hy + 4, hx + 1, hy + 5.3, OUT, 0.9);
+      if (a > 0.2) {
+        ell(c, hx + 2.4, hy + 6.4, 1.3, 1, OUT);
+      } else {
+        c.beginPath();
+        c.moveTo(hx - 1.2, hy + 5.6);
+        c.quadraticCurveTo(hx + 1, hy + 7, hx + 3.2, hy + 5.6);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1;
+        c.stroke();
+        circ(c, hx + 4.4, hy + 6.4 + Math.sin(t2 * 3) * 0.4, 1, "#9fe4ff");
+      }
+      c.globalAlpha = 0.55;
+      ell(c, hx - 5.5, hy + 3, 2, 1.3, "#ff8a9a");
+      ell(c, hx + 5.5, hy + 3, 2, 1.3, "#ff8a9a");
+      c.globalAlpha = 1;
+      // rainbow scarf around the neck with a hanging tail
+      const fl = Math.sin(t2 * 5) * 1;
+      poly2(c, [-2.5, -5, 8.5, -5, 8.8, -1.6, -2.8, -1.6], "#e8364a", OUT);
+      line(c, -2.3, -3.3, 8.4, -3.3, "#ffb02e", 1.1);
+      poly2(c, [5.5, -2, 9, -2, 9.6 + fl, 6, 6.2 + fl, 6.4], "#3fbf6a", OUT);
+      line(c, 6.5 + fl * 0.5, 1.5, 9.2 + fl * 0.5, 1.3, "#3a8fe8", 1.1);
+      for (let i = 0; i < 3; i++) line(c, 6.6 + fl + i * 1.2, 6.3, 6.6 + fl + i * 1.2, 8, "#ffb02e", 0.9);
+      // breath puff while spitting
+      if (a > 0.2) {
+        c.globalAlpha = 0.6;
+        for (let i = 0; i < 3; i++) circ(c, hx + 8 + i * 3 + a * 3, hy + 5 - i, 1.4 - i * 0.3, "#bfe8ff");
+        c.globalAlpha = 1;
+      }
+    },
+    ninja(c, t2, a) {
+      const BK = "#3a3648", BD = "#24212f", SK = "#f2c9a0", RED = "#e03a3a";
+      // scarf tails flowing behind
+      const fl = Math.sin(t2 * 6) * 1.8;
+      poly2(c, [-5, -2, -20, -6 + fl, -18, -1 + fl, -6, 1], RED, OUT);
+      poly2(c, [-5, 0, -17, 4 - fl, -14, 6 - fl, -5, 2.5], "#b52a2a", OUT);
+      // legs in a wide stance
+      const st = a * 2;
+      limb(c, -3.5, 11, -6.5 - st, 16, BK, 3.8);
+      limb(c, 3.5, 11, 6.5 + st, 16, BK, 3.8);
+      line(c, -6.5 - st, 15.2, -5.5 - st, 13.2, "#cfcad8", 1.2);
+      line(c, 6.5 + st, 15.2, 5.5 + st, 13.2, "#cfcad8", 1.2);
+      eo(c, -7 - st, 17.6, 3.3, 1.8, BD, 1.2);
+      eo(c, 7 + st, 17.6, 3.3, 1.8, BD, 1.2);
+      // body + belt
+      eo(c, 0, 6, 8, 6.8, BK, 1.8);
+      poly2(c, [-2, 0, 2, 0, 0, 5], "#3a3648");
+      poly2(c, [-8.2, 7.5, 8.2, 7.5, 8, 10, -8, 10], "#5a3a2a", OUT);
+      poly2(c, [1, 8, 4, 12.5, 2, 12.8], "#5a3a2a", OUT);
+      // head: black hood with a face slit
+      const hy = -9;
+      eo(c, 0, hy, 12, 11, BK, 1.9);
+      ell(c, 0, hy + 1, 9.6, 4.2, SK);
+      // red scarf knot at the neck
+      poly2(c, [-9, -1.5, 9, -1.5, 8.5, 1.8, -8.5, 1.8], RED, OUT);
+      // mask below the eyes
+      c.beginPath();
+      c.moveTo(-10.5, hy + 3);
+      c.quadraticCurveTo(0, hy + 1.5, 10.5, hy + 3);
+      c.quadraticCurveTo(10, hy + 10.5, 0, hy + 11);
+      c.quadraticCurveTo(-10, hy + 10.5, -10.5, hy + 3);
+      c.fillStyle = BD;
+      c.fill();
+      line(c, -6, hy + 6.5, 6, hy + 6.5, "#3a3648", 0.8);
+      // determined eyes + brows
+      for (const sd of [-1, 1]) {
+        ell(c, sd * 4, hy + 0.6, 2, 2.2, OUT);
+        circ(c, sd * 4 + 0.6, hy - 0.1, 0.75, "#fff");
+        line(c, sd * 1.3, hy - 1.8, sd * 6.8, hy - 3.4, OUT, 1.9);
+      }
+      // hood knot tail
+      poly2(c, [10, hy - 4, 16, hy - 8 + fl * 0.5, 15, hy - 2, 11, hy - 1], BK, OUT);
+      // arms
+      limb(c, -7, 3, -10, 9, BK, 3.2);
+      circ(c, -10.5, 9.8, 2.1, SK);
+      if (a > 0.2) {
+        // hurling the shuriken: arm forward with a spin trail
+        limb(c, 7, 2, 15 + a * 3, 0, BK, 3.2);
+        circ(c, 16 + a * 3, 0, 2.2, SK);
+        c.globalAlpha = 0.5;
+        for (let i = 0; i < 3; i++) {
+          c.beginPath();
+          c.arc(4, 4, 15 + i * 3, -1.3, 0.6);
+          c.strokeStyle = "#d8e0ea";
+          c.lineWidth = 1;
+          c.stroke();
+        }
+        c.globalAlpha = 1;
+      } else {
+        // big shuriken held in front, ready to throw
+        limb(c, 7, 3, 11, 7, BK, 3.2);
+        c.save();
+        c.translate(14, 6);
+        shurikenShape(c, 12, 0.5 + Math.sin(t2 * 1.5) * 0.05);
+        c.restore();
+        circ(c, 11.3, 7.4, 2.3, SK);
+      }
+    }
+  });
   Object.assign(CREATURES, {
     monkey(c, t2, a) {
       const BR = "#9a5f34", BD = "#7a4524", FACE = "#f2c9a0", VEST = "#c8392e";
@@ -10153,6 +10558,30 @@
         c.rotate(t2 * 16);
         bananaShape(c, 0.9);
         break;
+      case "slipper":
+        c.shadowBlur = 0;
+        c.globalAlpha = 0.5;
+        for (let i = 0; i < 3; i++) circ(c, -8 - i * 3.5, Math.sin(i * 2 + t2 * 12) * 1.2, 2.2 - i * 0.5, "#d8cfe4");
+        c.globalAlpha = 1;
+        c.rotate(t2 * 14);
+        slipperShape(c, 0.85);
+        break;
+      case "spit":
+        c.shadowBlur = 0;
+        c.globalAlpha = 0.55;
+        for (const [bx, by, br] of [[-8, 1.5, 2], [-12, -1.5, 1.4], [-15, 2, 1]]) circ(c, bx, by, br, "#9fe4ff");
+        c.globalAlpha = 1;
+        ell(c, -1, 0, 6, 4.4, "#8fdcff");
+        ell(c, 0.5, 0, 4.2, 3.4, "#bfeeff");
+        circ(c, 1.5, -1.3, 1.2, "#ffffff");
+        break;
+      case "shuriken":
+        c.shadowBlur = 0;
+        c.globalAlpha = 0.35;
+        line(c, -6, 0, -18, 0, "#e6eef8", 3);
+        c.globalAlpha = 1;
+        shurikenShape(c, 6.5, t2 * 30);
+        break;
       case "bubble":
         c.globalAlpha = 0.75;
         for (const [bx, by, br] of [[-9, 2, 1.4], [-13, -2, 1], [-16, 3, 0.8]]) {
@@ -12171,6 +12600,58 @@
         }
         break;
       }
+      case "slippers": {
+        const el = f.t;
+        f.pts.forEach(([tx, ty, delay], i) => {
+          const start = delay - 0.4;
+          if (el < start || el > delay) return;
+          const q = (el - start) / 0.4;
+          const x = f.x + (tx - f.x) * q, y = f.y + (ty - f.y) * q - Math.sin(Math.PI * q) * 50;
+          c.globalAlpha = 0.6;
+          for (let j = 1; j <= 4; j++) {
+            const qq = Math.max(0, q - j * 0.06);
+            disc(c, f.x + (tx - f.x) * qq, f.y + (ty - f.y) * qq - Math.sin(Math.PI * qq) * 50, 5 - j, j < 2 ? "#ffd84a" : "#ff7a2a");
+          }
+          c.globalAlpha = 1;
+          c.save();
+          c.translate(x, y);
+          c.rotate(el * 14 + i);
+          slipperShape(c, 1.8);
+          c.restore();
+        });
+        break;
+      }
+      case "bigspit": {
+        const el = f.t;
+        if (el < 0.45) {
+          const q = el / 0.45;
+          const x = f.sx + (f.x - f.sx) * q, y = f.sy + (f.y - f.sy) * q - Math.sin(Math.PI * q) * 60;
+          c.globalAlpha = 0.5;
+          for (let j = 1; j <= 5; j++) {
+            const qq = Math.max(0, q - j * 0.05);
+            disc(c, f.sx + (f.x - f.sx) * qq, f.sy + (f.y - f.sy) * qq - Math.sin(Math.PI * qq) * 60, 10 - j * 1.4, "#bfe8ff");
+          }
+          c.globalAlpha = 0.9;
+          disc(c, x, y, 13, "#8fdcff");
+          disc(c, x - 3, y - 4, 5, "#ffffff");
+          c.globalAlpha = 1;
+        } else {
+          const q = (el - 0.45) / 0.65;
+          c.globalAlpha = (1 - q) * 0.45;
+          c.save();
+          c.translate(f.x, f.y);
+          c.scale(1, 0.6);
+          disc(c, 0, 0, r * (0.5 + q * 0.6), "#8fdcff");
+          c.restore();
+          c.globalAlpha = 1 - q;
+          ring(c, f.x, f.y, r * (0.4 + q * 0.7), "#e6f8ff", 3 * (1 - q) + 1);
+          for (let i = 0; i < 10; i++) {
+            const a = i * TAU4 / 10, d = r * (0.3 + q * 0.8);
+            disc(c, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d * 0.7 - Math.sin(q * Math.PI) * 14, 4 * (1 - q) + 1, "#bfe8ff");
+          }
+        }
+        break;
+      }
       case "bananas": {
         const el = f.t;
         f.pts.forEach(([tx, ty, delay], i) => {
@@ -13063,6 +13544,40 @@
       drawAlly(c, a.kind, a.x, a.y - 4, a.dir, t2 + a.id, a.life);
       c.restore();
     }
+    for (const b of s2.blades ?? []) {
+      let x, y, sc = 1;
+      if (b.t < b.fly) {
+        const q = b.t / b.fly, p = pathPos(b.dist);
+        x = b.sx + (p.x - b.sx) * q;
+        y = b.sy + (p.y - b.sy) * q - Math.sin(Math.PI * q) * 40;
+        sc = 0.5 + q * 0.5;
+      } else {
+        x = b.x;
+        y = b.y;
+        // fading trail along the road behind the blade
+        c.globalAlpha = 0.35;
+        for (let k = 1; k <= 4; k++) {
+          const tp = pathPos(b.dist + k * 14);
+          disc(c, tp.x, tp.y - 6, (16 - k * 3) * US, "#cfd8e6");
+        }
+        c.globalAlpha = 1;
+      }
+      c.save();
+      c.translate(x, y - 6);
+      c.scale(US * sc, US * sc);
+      ell(c, 0, 14, 16, 4, "rgba(0,0,0,.25)");
+      c.globalAlpha = 0.45;
+      for (let i = 0; i < 3; i++) {
+        c.beginPath();
+        c.arc(0, 0, 24 + i * 3, b.spin + i * 2, b.spin + i * 2 + 1.6);
+        c.strokeStyle = "#e6eef8";
+        c.lineWidth = 2;
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+      shurikenShape(c, 22, b.spin);
+      c.restore();
+    }
     for (const pl of s2.peels ?? []) {
       if (pl.delay > 0) continue;
       c.save();
@@ -13925,7 +14440,10 @@
     bananas: "slash",
     bubbletrap: "ice",
     overcharge: "thunder",
-    missilestorm: "fire"
+    missilestorm: "fire",
+    slippers: "slash",
+    bigspit: "ice",
+    giantshuriken: "slash"
   };
   var lastPlayed = {};
   var MIN_GAP = { crystal: 0.08, coin: 0.07, slash: 0.05, spark: 0.05, rise: 0.1 };
