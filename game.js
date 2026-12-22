@@ -1368,7 +1368,21 @@
       anims: [{ k: "motes", kind: "star", n: 36 }]
     }
   };
+  BOARDS.wasteland = {
+    id: "wasteland",
+    name: "After Annihilation",
+    road: [110, 150, 835, 952],
+    ch: 78,
+    inner: [214, 258, 744, 850],
+    portal: [104, 108],
+    portalCol: "#b06bff",
+    lift: 0,
+    anims: [{ k: "flame", p: [[920, 178], [920, 762], [28, 812], [757, 1022], [233, 640], [718, 778]], col: "#ff9a3a" }, { k: "glow", p: [[640, 330], [300, 765], [565, 820], [720, 450]], col: "#ff5a1a", r: 34 }, { k: "motes", kind: "ember", n: 26 }]
+  };
   var CHAPTER_BOARDS = [["ruins", "flora"], ["aqua", "sand"], ["forge", "crystal"], ["clock", "celestial"], ["shadow", "astral"]];
+  function levelBoard(L) {
+    return L.board ?? boardFor(L.chapter, L.kind, L.num);
+  }
   function boardFor(chapter, kind, num) {
     const pair = CHAPTER_BOARDS[Math.max(0, Math.min(4, chapter))];
     if (kind === "treasure") return pair[0];
@@ -1811,8 +1825,26 @@
       after: `${ch}-8`
     });
   });
+  LEVELS.push({
+    id: "ANH",
+    chapter: 4,
+    mapId: MAPS[4].id,
+    board: "wasteland",
+    annih: true,
+    kind: "endless",
+    num: 0,
+    label: "Annihilation",
+    waves: 0,
+    offset: 8,
+    elite: DROP.eliteChance,
+    dropBoost: 1.5,
+    tierShift: 1,
+    hpBonus: 1.5,
+    bonus: null,
+    after: "5-8"
+  });
   var LEVEL_BY_ID = Object.fromEntries(LEVELS.map((l) => [l.id, l]));
-  var chapterLevels = (c) => LEVELS.filter((l) => l.chapter === c);
+  var chapterLevels = (c) => LEVELS.filter((l) => l.chapter === c && !l.annih);
   var MAX_STARS_PER_CHAPTER = 24;
   var CHEST = {
     firstRolls: 6,
@@ -1902,7 +1934,7 @@
   }
   function newGame(setup = { levelId: "1-1", pool: [], heroLv: {}, best: 0, pity: 0, corePity: 0 }) {
     const best = setup.best, L = LEVEL_BY_ID[setup.levelId] ?? LEVEL_BY_ID["1-1"];
-    const board = boardFor(L.chapter, L.kind, L.num);
+    const board = levelBoard(L);
     setBoard(board);
     return {
       board,
@@ -1919,6 +1951,7 @@
       dropBoost: L.dropBoost,
       tierShift: L.tierShift,
       hpBonus: L.hpBonus,
+      annih: !!L.annih,
       extra: 0,
       elitesThisWave: 0,
       loot: { cr: {}, sigil: 0, core: 0 },
@@ -2216,7 +2249,7 @@
     s2.elitesThisWave = 0;
     if (isBossWave(s2.wave)) {
       const bl = BOARD_MONSTERS[s2.board]?.bosses ?? map.bosses;
-      const boss = bl[(s2.wave / CFG.bossEvery - 1) % bl.length];
+      const boss = s2.annih ? annihBoss(s2.wave) : bl[(s2.wave / CFG.bossEvery - 1) % bl.length];
       spawn(s2, boss);
       s2.spawnLeft = 6;
       vfx(s2, { k: "bossin", type: boss });
@@ -2225,7 +2258,7 @@
       snd(s2, "boss");
     } else {
       s2.spawnLeft = CFG.spawnCount;
-      banner(s2, s2.maxWaves && s2.wave === s2.maxWaves ? "Final wave!" : `Wave ${s2.wave}`, "#ffc83a");
+      banner(s2, s2.annih ? annihBanner(s2.wave) : s2.maxWaves && s2.wave === s2.maxWaves ? "Final wave!" : `Wave ${s2.wave}`, s2.annih ? "#c58bff" : "#ffc83a");
       snd(s2, "wave");
     }
     s2.spawnT = 0.6;
@@ -2233,7 +2266,7 @@
   function waveHp(w) {
     return CFG.hpBase * Math.pow(CFG.hpGrowth, w - 1) + w * 6;
   }
-  var runHp = (s2) => waveHp(s2.wave + s2.offset) * MAP_BY_ID[s2.mapId].hpMult * s2.hpBonus;
+  var runHp = (s2) => waveHp(s2.wave + s2.offset) * MAP_BY_ID[s2.mapId].hpMult * s2.hpBonus * (s2.annih ? Math.pow(1.025, s2.wave) : 1);
   function spawn(s2, type) {
     const def = MONSTERS[type];
     const elite = !def.boss && s2.elitesThisWave < DROP.elitePerWave && Math.random() < s2.eliteChance;
@@ -2259,7 +2292,25 @@
       dir: 1
     });
   }
+  // After Annihilation: each wave mixes 2 infected races; bigger monsters join as waves go on
+  function annihRaces(w) {
+    const n = INF_RACES.length, a = (w * 3 + Math.floor(w / 10)) % n;
+    return [a, (a + 3 + w % 7) % n];
+  }
+  function annihBanner(w) {
+    const [a, b] = annihRaces(w), nm = (i) => INF_RACES[i][1].replace("Infected ", "");
+    return `Wave ${w}: ${nm(a)} & ${nm(b)}`;
+  }
+  function annihBoss(w) {
+    const race = INF_RACES[annihRaces(w)[0]][0];
+    return w % 10 === 0 ? `inf_${race}_dragon` : `inf_${race}_mid${Math.floor(w / 10) % 2}`;
+  }
   function normalType(s2) {
+    if (s2.annih) {
+      const [a, b] = annihRaces(s2.wave), race = INF_RACES[Math.random() < 0.5 ? a : b][0];
+      const top = Math.min(4, 1 + Math.floor(s2.wave / 3));
+      return `inf_${race}_${Math.floor(Math.random() * (top + 1))}`;
+    }
     const cyc = BOARD_MONSTERS[s2.board]?.normal ?? MAP_BY_ID[s2.mapId].normal, w = s2.wave;
     const main = cyc[(w - 1 + (s2.monOff ?? 0)) % cyc.length];
     if (w < 3 || Math.random() < 0.7) return main;
@@ -6762,6 +6813,8 @@
       }
     },
     frog(c, t2, a) {
+      c.translate(0, 3);
+      c.scale(0.85, 0.85);
       const G = "#8fd16a", GD = "#5fa845", BEL = "#f6f0c4";
       const puff = a;
       // splayed back feet
@@ -7648,6 +7701,2431 @@
       poly2(c, [5, 3, 6.5, 6, 8, 3], "#fff");
     }
   };
+  // ---------- Annihilation: infected races (code-drawn, game chibi style) ----------
+  function gEye(c, x, y, r, col) {
+    const ga = c.globalAlpha;
+    c.globalAlpha = ga * 0.28;
+    circ(c, x, y, r * 2, col);
+    c.globalAlpha = ga * 0.45;
+    circ(c, x, y, r * 1.45, col);
+    c.globalAlpha = ga;
+    circ(c, x, y, r, col);
+    circ(c, x - r * 0.3, y - r * 0.35, r * 0.35, "#ffffff");
+  }
+  function teeth(c, x0, x1, y, n, h, up = false) {
+    const w = (x1 - x0) / n;
+    for (let i = 0; i < n; i++) poly2(c, [x0 + i * w, y, x0 + (i + 1) * w, y, x0 + (i + 0.5) * w, y + (up ? -h : h)], "#f4efe2");
+  }
+  function spikes(c, pts, col, h) {
+    for (const [x, y, a] of pts) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(a);
+      poly2(c, [-2, 0, 2, 0, 0, -h], col, OUT);
+      c.restore();
+    }
+  }
+  function ooze(c, x, y, col, t2) {
+    const k = (t2 * 0.8 + x * 0.1) % 1;
+    c.globalAlpha = 1 - k;
+    ell(c, x, y + k * 6, 1.3, 1.8, col);
+    c.globalAlpha = 1;
+  }
+  var IR = {
+    zombie(c, t2, p) {
+      const T = p.tier, sw = Math.sin(t2 * 4) * 1.2, big = T === 2;
+      const W = big ? 1.35 : T ? 1.1 : 0.95;
+      c.save();
+      c.scale(W, W);
+      c.translate(0, big ? -3 : -1);
+      for (const sd of [-1, 1]) limb(c, sd * 4, 7, sd * 5 + (sd > 0 ? sw : -sw) * 0.5, 13, p.d, 3.4);
+      // torso
+      poly2(c, [-7, -2, 7, -2, 8, 8, -8, 8], p.o, OUT);
+      poly2(c, [-8, 8, -5, 6, -3, 9, 0, 6.5, 3, 9, 5, 6, 8, 8, 7, 10, -7, 10], p.o, OUT);
+      if (big) {
+        poly2(c, [-12, -4, -6, -6, -5, 1, -12, 1], p.d, OUT);
+        poly2(c, [12, -4, 6, -6, 5, 1, 12, 1], p.d, OUT);
+        spikes(c, [[-10, -5, -0.4], [10, -5, 0.4]], "#cfc6d8", 4);
+      }
+      // reaching arms
+      limb3(c, -6, 0, -11, 2 + sw, -14, 1 + sw, p.b, 3);
+      limb3(c, 6, 0, 11, 1 - sw, 14, 0 - sw, p.b, 3);
+      circ(c, -14.5, 1 + sw, 1.8, p.b);
+      circ(c, 14.5, 0 - sw, 1.8, p.b);
+      // head
+      eo(c, 0, -10, 9, 8.5, p.b, 1.8);
+      ell(c, -3, -14, 3, 2, p.l);
+      // stitched mouth
+      line(c, -4, -5.5, 4, -5.5, OUT, 1.2);
+      for (let i = -3; i <= 3; i += 2) line(c, i, -7, i, -4, OUT, 0.9);
+      // one big glowing eye, one dead X eye
+      gEye(c, -3.4, -10.5, 2.4, p.e);
+      line(c, 2, -12, 5, -9, OUT, 1.3);
+      line(c, 5, -12, 2, -9, OUT, 1.3);
+      // hair tufts / scar
+      poly2(c, [-6, -17, -4, -20, -2, -17, 1, -21, 3, -17], p.h ?? p.d, OUT);
+      line(c, 4, -16, 7, -13, OUT, 0.9);
+      if (T >= 1) {
+        c.globalAlpha = 0.8;
+        circ(c, -4, 3, 1.6, p.e);
+        circ(c, 3, 5, 1.1, p.e);
+        c.globalAlpha = 1;
+      }
+      c.restore();
+    },
+    ant(c, t2, p) {
+      const T = p.tier, step = Math.sin(t2 * 14) * 1.5;
+      if (p.larva) {
+        for (let i = 0; i < 4; i++) eo(c, -9 + i * 5.5, 7 - Math.sin(t2 * 6 + i) * 1.2, 5.2 - i * 0.2, 5, i % 2 ? p.b : p.l, 1.5);
+        eo(c, 10, 4, 5.5, 5, p.b, 1.6);
+        gEye(c, 11.5, 3, 1.6, p.e);
+        ooze(c, 6, 9, p.e, t2);
+        return;
+      }
+      const s = T === 2 ? 1.25 : 1;
+      c.save();
+      c.scale(s, s);
+      // legs
+      for (let i = 0; i < 3; i++) {
+        const lx = -3 + i * 4, ph = (i % 2 ? step : -step);
+        limb3(c, lx, 4, lx - 5 + ph, 8, lx - 7 + ph, 14, p.d, 1.6);
+        limb3(c, lx, 4, lx + 5 - ph, 8, lx + 3 - ph, 14, p.d, 1.6);
+      }
+      // abdomen, thorax, head
+      eo(c, -10, 2, 8, 6.5, p.b, 1.8);
+      for (let i = 0; i < 3; i++) line(c, -14 + i * 3.5, -3, -15 + i * 3.5, 7, p.d, 1);
+      eo(c, -1, 3, 4.5, 4, p.b, 1.6);
+      eo(c, 8, -3, 7, 6.5, p.b, 1.8);
+      ell(c, 6, -6, 3, 1.8, p.l);
+      // antennae
+      c.beginPath();
+      c.moveTo(6, -9);
+      c.quadraticCurveTo(4, -16, 0, -17 + Math.sin(t2 * 6));
+      c.moveTo(10, -9);
+      c.quadraticCurveTo(12, -16, 16, -16 - Math.sin(t2 * 6));
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      // mandibles
+      const mj = Math.sin(t2 * 10) * 0.25;
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(13, 0);
+        c.rotate(sd * (0.4 + mj));
+        poly2(c, [0, -1, 6, sd * 1, 0, 1.5], p.m ?? "#d9cfe6", OUT);
+        c.restore();
+      }
+      gEye(c, 7, -4, 2, p.e);
+      gEye(c, 11, -3.5, 1.6, p.e);
+      if (T === 2) {
+        poly2(c, [-16, -2, -10, -9, -4, -2], p.d, OUT);
+        spikes(c, [[-14, -3, -0.5], [-10, -6, 0], [-6, -3, 0.5]], p.l, 4);
+        poly2(c, [4, -9, 8, -15, 12, -9], p.m ?? "#ffd75a", OUT);
+      }
+      c.restore();
+    },
+    fish(c, t2, p) {
+      const T = p.tier, sw = Math.sin(t2 * 7) * 0.25, bob = Math.sin(t2 * 3) * 1.5;
+      c.save();
+      c.translate(0, -4 + bob);
+      if (p.jelly) {
+        c.beginPath();
+        c.moveTo(-11, 0);
+        c.quadraticCurveTo(-12, -15, 0, -15);
+        c.quadraticCurveTo(12, -15, 11, 0);
+        c.closePath();
+        c.globalAlpha = 0.92;
+        c.fillStyle = p.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.8;
+        c.stroke();
+        c.globalAlpha = 1;
+        for (let i = 0; i < 5; i++) {
+          c.beginPath();
+          c.moveTo(-8 + i * 4, 0);
+          c.quadraticCurveTo(-9 + i * 4 + Math.sin(t2 * 6 + i) * 2, 8, -8 + i * 4, 16);
+          c.strokeStyle = p.d;
+          c.lineWidth = 2;
+          c.stroke();
+        }
+        ell(c, -4, -10, 3.5, 2, p.l);
+        gEye(c, -3.5, -6, 2, p.e);
+        gEye(c, 3.5, -6, 2, p.e);
+        c.restore();
+        return;
+      }
+      const s = T === 2 ? 1.3 : T ? 1.05 : 0.85;
+      c.scale(s, s);
+      // tail
+      c.save();
+      c.translate(-11, 0);
+      c.rotate(sw);
+      poly2(c, [0, 0, -9, -8, -6, 0, -9, 8], p.d, OUT);
+      c.restore();
+      // fins
+      poly2(c, [-6, -8, 0, -16, 6, -9], p.d, OUT);
+      if (T >= 1) spikes(c, [[-3, -11, -0.3], [2, -12, 0.2]], p.l, 3);
+      // body
+      eo(c, 0, 0, 13, 9.5, p.b, 1.9);
+      c.beginPath();
+      c.ellipse(1, 3, 10, 5.5, 0, 0.2, Math.PI - 0.2);
+      c.fillStyle = p.l;
+      c.fill();
+      poly2(c, [-2, 3, 3, 9, 5, 3], p.d, OUT);
+      // big toothy mouth
+      c.beginPath();
+      c.moveTo(13, -2);
+      c.lineTo(5, 1);
+      c.lineTo(13, 4);
+      c.closePath();
+      c.fillStyle = "#1a0b22";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.4;
+      c.stroke();
+      teeth(c, 7, 12.5, -1.4, 3, 2.2);
+      teeth(c, 7, 12.5, 3.4, 3, 2.2, true);
+      gEye(c, 5, -4, T === 2 ? 2.8 : 2.4, p.e);
+      for (let i = 0; i < 3; i++) line(c, -4 + i * 2.5, -3, -5 + i * 2.5, 2, p.d, 1);
+      if (p.lure) {
+        c.beginPath();
+        c.moveTo(4, -9);
+        c.quadraticCurveTo(10, -20, 16, -14);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.4;
+        c.stroke();
+        gEye(c, 16, -13, 2.6, p.e);
+      }
+      c.restore();
+    },
+    worm(c, t2, p) {
+      const T = p.tier;
+      if (p.maggot) {
+        for (let i = 0; i < 4; i++) eo(c, -9 + i * 6, 9 - Math.abs(Math.sin(t2 * 5 + i)) * 2, 5.5, 4.8, i % 2 ? p.l : p.b, 1.5);
+        gEye(c, 10, 6.5, 1.5, p.e);
+        gEye(c, 7, 6.8, 1.3, p.e);
+        ooze(c, -4, 11, p.e, t2);
+        return;
+      }
+      const s = T === 2 ? 1.25 : 1, rise = Math.sin(t2 * 3) * 1.5;
+      c.save();
+      c.scale(s, s);
+      // dirt mound
+      eo(c, 0, 12, 13, 4, p.g ?? "#5a4632", 1.6);
+      const seg = 6;
+      for (let i = 0; i < seg; i++) {
+        const u = i / (seg - 1), x = Math.sin(u * 3 + t2 * 2) * 4 * u, y = 10 - u * (24 + rise);
+        eo(c, x, y, 7 - u * 1.2, 5.6 - u * 0.6, i % 2 ? p.l : p.b, 1.6);
+        if (T >= 1 && i % 2 === 0 && i > 0) spikes(c, [[x - 5, y, -1.3], [x + 5, y, 1.3]], p.d, 3);
+      }
+      const hx = Math.sin(3 + t2 * 2) * 4, hy = 10 - (24 + rise) - 6;
+      eo(c, hx, hy, 8.5, 7.5, p.b, 1.8);
+      // round toothed mouth
+      eo(c, hx + 2, hy + 1, 5, 4.6, "#1a0b22", 1.4);
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4;
+        poly2(c, [hx + 2 + Math.cos(a) * 4.6, hy + 1 + Math.sin(a) * 4.2, hx + 2 + Math.cos(a + 0.3) * 4.6, hy + 1 + Math.sin(a + 0.3) * 4.2, hx + 2 + Math.cos(a + 0.15) * 2.4, hy + 1 + Math.sin(a + 0.15) * 2.2], "#f4efe2");
+      }
+      gEye(c, hx - 5, hy - 4, 1.6, p.e);
+      gEye(c, hx + 5.5, hy - 5, 1.4, p.e);
+      c.restore();
+    },
+    bird(c, t2, p) {
+      const T = p.tier, fl = Math.sin(t2 * (T === 0 ? 8 : 12)) * (T === 0 ? 0.2 : 0.5), bob = Math.sin(t2 * 4) * 1.2;
+      c.save();
+      c.translate(0, bob - (T ? 4 : 0));
+      const s = T === 2 ? 1.3 : T ? 1 : 0.85;
+      c.scale(s, s);
+      // legs
+      if (T === 0) {
+        line(c, -3, 9, -3, 14, "#e8a23a", 1.6);
+        line(c, 3, 9, 3, 14, "#e8a23a", 1.6);
+      }
+      // wings
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(sd * 6, -2);
+        c.rotate(sd * (-0.3 + fl));
+        if (T === 0) poly2(c, [0, 0, sd * 9, 4, sd * 5, 8], p.d, OUT);
+        else {
+          poly2(c, [0, 0, sd * 22, -12, sd * 18, -4, sd * 20, 0, sd * 14, 2, sd * 15, 6, sd * 6, 7], p.d, OUT);
+          line(c, sd * 4, 1, sd * 18, -8, p.l, 1);
+        }
+        c.restore();
+      }
+      // tail feathers
+      if (T >= 1) poly2(c, [-4, 8, 0, 17, 4, 8], p.d, OUT);
+      // body + head
+      eo(c, 0, 2, 9, 9, p.b, 1.8);
+      ell(c, 0, 5, 5.5, 5, p.l);
+      eo(c, 0, -8, 7, 6.5, p.b, 1.7);
+      if (T === 2) poly2(c, [-5, -13, -6, -22, -2, -15, 0, -24, 2, -15, 6, -22, 5, -13], p.a ?? p.l, OUT);
+      else poly2(c, [-1, -14, 1, -19, 3, -14], p.d, OUT);
+      // beak + eyes
+      poly2(c, [-2.5, -6.5, 2.5, -6.5, 0, -2], p.k ?? "#e8a23a", OUT);
+      gEye(c, -3, -9, 1.8, p.e);
+      gEye(c, 3, -9, 1.8, p.e);
+      line(c, -5.5, -11.5, -1.5, -10.5, OUT, 1.3);
+      line(c, 5.5, -11.5, 1.5, -10.5, OUT, 1.3);
+      c.restore();
+    },
+    beast(c, t2, p) {
+      const T = p.tier, step = Math.sin(t2 * 10) * 1.6;
+      const s = T === 2 ? 1.25 : T ? 1.05 : 0.85;
+      c.save();
+      c.scale(s, s);
+      // tail
+      c.beginPath();
+      c.moveTo(-11, 0);
+      c.quadraticCurveTo(-18, -6, -16, -11 + Math.sin(t2 * 6));
+      c.strokeStyle = OUT;
+      c.lineWidth = 4;
+      c.stroke();
+      c.strokeStyle = p.d;
+      c.lineWidth = 2.4;
+      c.stroke();
+      // legs
+      for (const [x, ph] of [[-8, step], [-3, -step], [5, step], [10, -step]]) limb(c, x, 4, x + ph * 0.4, 13, p.d, 3.6);
+      // body
+      eo(c, 0, 1, 13, 8, p.b, 1.9);
+      ell(c, 1, 4, 8, 3.5, p.l);
+      if (T >= 1) spikes(c, [[-8, -6, -0.3], [-3, -7.5, -0.1], [2, -7.5, 0.1], [7, -6, 0.3]], p.a ?? p.l, T === 2 ? 5 : 3.5);
+      // head
+      eo(c, 12, -5, 7.5, 6.8, p.b, 1.8);
+      poly2(c, [8, -10, 9, -16, 12, -11], p.b, OUT);
+      poly2(c, [13, -11, 16, -16, 17, -10], p.b, OUT);
+      eo(c, 18, -3, 3.6, 3, p.l, 1.3);
+      circ(c, 20.5, -4, 1, OUT);
+      // snarl
+      line(c, 14, 0, 20, -1, OUT, 1.1);
+      teeth(c, 15, 19.5, -0.6, 3, 1.8);
+      gEye(c, 13.5, -7, 1.9, p.e);
+      line(c, 11.5, -10, 15.5, -8.5, OUT, 1.3);
+      if (p.tusk) {
+        c.beginPath();
+        c.moveTo(18, 1);
+        c.quadraticCurveTo(24, 4, 23, -3);
+        c.strokeStyle = OUT;
+        c.lineWidth = 3.2;
+        c.stroke();
+        c.strokeStyle = "#f4efe2";
+        c.lineWidth = 2;
+        c.stroke();
+      }
+      ooze(c, 17, 3, p.e, t2);
+      c.restore();
+    },
+    toad(c, t2, p) {
+      const T = p.tier;
+      if (p.tadpole) {
+        c.save();
+        c.translate(0, 6 + Math.sin(t2 * 4) * 1.5);
+        c.save();
+        c.translate(-6, 0);
+        c.rotate(Math.sin(t2 * 10) * 0.4);
+        poly2(c, [0, -2, -12, -5, -14, 0, -12, 5, 0, 2], p.d, OUT);
+        c.restore();
+        eo(c, 2, 0, 8, 6.5, p.b, 1.7);
+        ell(c, 0, -3, 3, 1.6, p.l);
+        gEye(c, 5, -1.5, 1.8, p.e);
+        c.restore();
+        return;
+      }
+      const s = T === 2 ? 1.3 : 1.05, puff = Math.max(0, Math.sin(t2 * 2.5)) * 0.6;
+      c.save();
+      c.scale(s, s);
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 11, 9, 6, 5.5, p.b, 1.7);
+        poly2(c, [sd * 9, 13, sd * 18, 12.5, sd * 18.5, 15, sd * 9, 15], p.d, OUT);
+      }
+      eo(c, 0, 3, 14, 11, p.b, 1.9);
+      ell(c, 0, 7, 9, 6, p.l);
+      // warts / poison spots
+      for (const [x, y, r] of [[-8, -2, 1.8], [7, -3, 1.5], [-3, -6, 1.2], [10, 3, 1.3]]) {
+        c.save();
+        c.shadowColor = p.e;
+        c.shadowBlur = 0;
+        circ(c, x, y, r, p.a ?? p.e);
+        c.restore();
+      }
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 6.5, -8, 4.6, 4.6, p.b, 1.6);
+        gEye(c, sd * 6.5, -8, 2.6, p.e);
+      }
+      c.beginPath();
+      c.moveTo(-9, 1);
+      c.quadraticCurveTo(0, 6, 9, 1);
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.globalAlpha = 0.8;
+      eo(c, 0, 5 + puff * 2, 4 + puff * 4, 2.6 + puff * 3, p.l, 1.1);
+      c.globalAlpha = 1;
+      if (T === 2) {
+        // mossy back + mud
+        poly2(c, [-12, -4, -8, -10, -2, -9, 4, -11, 10, -7, 12, -3], "#3f5a2a", OUT);
+        ooze(c, -10, 12, p.e, t2);
+        ooze(c, 9, 12, p.e, t2 + 0.5);
+      }
+      c.restore();
+    },
+    spider(c, t2, p) {
+      const T = p.tier, step = Math.sin(t2 * 12) * 1.4;
+      const s = T === 2 ? 1.3 : T ? 1.05 : 0.85;
+      c.save();
+      c.scale(s, s);
+      if (p.scorpion) {
+        // tail
+        c.beginPath();
+        c.moveTo(-8, 2);
+        c.quadraticCurveTo(-18, -6, -12, -16);
+        c.quadraticCurveTo(-6, -22, 0, -17 + Math.sin(t2 * 5));
+        c.strokeStyle = OUT;
+        c.lineWidth = 6;
+        c.stroke();
+        c.strokeStyle = p.b;
+        c.lineWidth = 4;
+        c.stroke();
+        c.save();
+        c.translate(1, -17 + Math.sin(t2 * 5));
+        c.shadowColor = p.e;
+        c.shadowBlur = 0;
+        poly2(c, [-2, -2, 6, 1, -1, 3], p.e, OUT);
+        c.restore();
+        for (const sd of [-1, 1]) {
+          limb3(c, 6, 2, 12, sd * 3 + 1, 15, sd * 4 - 1, p.d, 2.4);
+          eo(c, 16, sd * 4 - 1.5, 3, 2.2, p.b, 1.2);
+        }
+      }
+      // legs
+      for (let i = 0; i < 4; i++) {
+        const ph = i % 2 ? step : -step, a = -0.9 + i * 0.6;
+        limb3(c, 0, 2, -10 - Math.cos(a) * 3, -2 + i * 3 + ph, -14 - i, 12 + ph * 0.3, p.d, 1.6);
+        limb3(c, 0, 2, 10 + Math.cos(a) * 3, -2 + i * 3 - ph, 14 + i, 12 - ph * 0.3, p.d, 1.6);
+      }
+      if (!p.scorpion) {
+        eo(c, -5, -1, 9.5, 8, p.b, 1.9);
+        if (p.mark) {
+          c.save();
+          c.shadowColor = p.e;
+          c.shadowBlur = 0;
+          poly2(c, [-5, -6, -2, -1, -5, 4, -8, -1], p.e, OUT);
+          c.restore();
+        }
+        if (T === 2) {
+          eo(c, -14, 6, 4.5, 4, "#e8dff0", 1.3);
+          eo(c, -11, 9, 3, 2.6, "#e8dff0", 1.1);
+        }
+      }
+      eo(c, 5, 3, 6.5, 5.5, p.b, 1.8);
+      for (const [x, y, r] of [[3, 1, 1.6], [7, 1, 1.6], [2, 4, 1.1], [8, 4, 1.1]]) gEye(c, x, y, r, p.e);
+      poly2(c, [3, 7, 4.5, 10.5, 5.5, 7], "#f4efe2", OUT);
+      poly2(c, [6.5, 7, 7.5, 10.5, 9, 7], "#f4efe2", OUT);
+      if (T === 2) spikes(c, [[-9, -7, -0.4], [-5, -9, 0], [-1, -8, 0.4]], p.a ?? p.l, 4);
+      c.restore();
+    },
+    plant(c, t2, p) {
+      const T = p.tier, sw = Math.sin(t2 * 3) * 0.08;
+      if (T === 0) {
+        eo(c, 0, 12, 9, 3, "#4a3828", 1.4);
+        c.save();
+        c.translate(0, 11);
+        c.rotate(sw * 2);
+        line(c, 0, 0, 0, -12, OUT, 4);
+        line(c, 0, 0, 0, -12, p.d, 2.4);
+        for (const sd of [-1, 1]) {
+          c.save();
+          c.translate(0, -10);
+          c.rotate(sd * 0.9);
+          eo(c, 0, -5, 3.5, 6, p.b, 1.4);
+          line(c, 0, -1, 0, -9, p.d, 0.8);
+          c.restore();
+        }
+        eo(c, 0, -14, 4.5, 4, p.b, 1.4);
+        gEye(c, -1.6, -14.5, 1.2, p.e);
+        gEye(c, 1.8, -14.5, 1.2, p.e);
+        c.restore();
+        return;
+      }
+      if (T === 1) {
+        // corrupted bulb with fanged mouth
+        for (const sd of [-1, 1]) {
+          c.save();
+          c.translate(sd * 4, 10);
+          c.rotate(sd * (0.8 + sw));
+          eo(c, 0, -6, 3.2, 7, p.d, 1.4);
+          c.restore();
+        }
+        c.beginPath();
+        c.moveTo(0, -18);
+        c.bezierCurveTo(14, -10, 13, 8, 0, 10);
+        c.bezierCurveTo(-13, 8, -14, -10, 0, -18);
+        c.fillStyle = p.b;
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.9;
+        c.stroke();
+        for (const x of [-4, 0, 4]) line(c, x, -15, x * 1.6, 8, p.d, 1);
+        eo(c, 0, 1, 7, 4.5, "#1a0b22", 1.3);
+        teeth(c, -6, 6, -2.5, 5, 2.4);
+        teeth(c, -5, 5, 5, 4, 2, true);
+        gEye(c, -3.5, -7, 1.8, p.e);
+        gEye(c, 3.5, -7, 1.8, p.e);
+        poly2(c, [-2, -18, 0, -24, 2, -18], p.l, OUT);
+        return;
+      }
+      // treant
+      c.save();
+      c.scale(1.2, 1.2);
+      c.translate(0, -2);
+      for (const sd of [-1, 1]) limb3(c, sd * 4, 8, sd * 7, 12, sd * 10, 14, p.d, 3);
+      poly2(c, [-7, 10, -8, -6, 8, -6, 7, 10], p.d, OUT);
+      for (let i = 0; i < 3; i++) line(c, -5 + i * 4, -4, -4 + i * 4, 8, "#2a1a14", 1);
+      for (const sd of [-1, 1]) limb3(c, sd * 7, -3, sd * 13, -5 + Math.sin(t2 * 3) * sd, sd * 16, -10, p.d, 2.6);
+      for (const [x, y, r] of [[-7, -12, 7], [6, -13, 7.5], [0, -18, 8], [-10, -6, 4.5], [10, -6, 4.5]]) eo(c, x, y, r, r * 0.85, p.b, 1.6);
+      for (const [x, y] of [[-4, -17], [4, -16], [8, -9], [-8, -9]]) circ(c, x, y, 1.1, p.l);
+      eo(c, 0, -1, 5.5, 3, "#1a0b22", 1.2);
+      gEye(c, -3, -4.5, 1.7, p.e);
+      gEye(c, 3, -4.5, 1.7, p.e);
+      teeth(c, -4, 4, -1, 4, 1.6);
+      c.restore();
+    },
+    dragon(c, t2, p) {
+      // used for drake monsters and Dragon bosses; p.boss adds crown horns and bigger wings
+      const T = p.tier, fl = Math.sin(t2 * 6) * 0.25, br = Math.sin(t2 * 3) * 0.8;
+      const s = p.boss ? 1 : T === 2 ? 1.15 : T ? 0.95 : 0.8;
+      c.save();
+      c.scale(s, s);
+      // wings
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(sd * 4, -6);
+        c.rotate(sd * (-0.25 + fl));
+        const W = p.boss ? 1.25 : 1;
+        poly2(c, [0, 0, sd * 20 * W, -16 * W, sd * 22 * W, -4 * W, sd * 17 * W, -1, sd * 18 * W, 5, sd * 11 * W, 3, sd * 8, 8], p.w ?? p.d, OUT);
+        line(c, 0, 0, sd * 20 * W, -16 * W, OUT, 1.2);
+        line(c, sd * 4, 2, sd * 17 * W, -1, p.l, 0.8);
+        c.restore();
+      }
+      // tail
+      c.beginPath();
+      c.moveTo(-6, 8);
+      c.quadraticCurveTo(-18, 12, -20, 3 + Math.sin(t2 * 4) * 2);
+      c.strokeStyle = OUT;
+      c.lineWidth = 6;
+      c.stroke();
+      c.strokeStyle = p.b;
+      c.lineWidth = 4;
+      c.stroke();
+      poly2(c, [-22, 2 + Math.sin(t2 * 4) * 2, -18, -1, -18, 6], p.a ?? p.l, OUT);
+      // legs + body
+      for (const sd of [-1, 1]) eo(c, sd * 6, 13, 4, 2.6, p.d, 1.3);
+      eo(c, 0, 5, 10, 9, p.b, 1.9);
+      ell(c, 1, 8, 6, 5.5, p.l);
+      for (let i = 0; i < 3; i++) line(c, -3, 4 + i * 3, 5, 4 + i * 3, p.d, 0.9);
+      spikes(c, [[-7, -1, -0.6], [-4, -4, -0.3]], p.a ?? p.l, 3);
+      // head
+      c.save();
+      c.translate(4, -10 + br);
+      eo(c, 0, 0, 9, 7.5, p.b, 1.9);
+      eo(c, 7, 2.5, 5, 3.8, p.b, 1.6);
+      circ(c, 10, 1.5, 0.8, OUT);
+      // horns
+      const H = p.boss ? 1.4 : 1;
+      poly2(c, [-5, -5, -10 * H, -13 * H, -2, -7], p.h ?? "#e8dff0", OUT);
+      poly2(c, [1, -6, 0, -15 * H, 4, -7], p.h ?? "#e8dff0", OUT);
+      if (p.boss) {
+        c.save();
+        c.shadowColor = "#ffd75a";
+        c.shadowBlur = 0;
+        poly2(c, [-4, -8, -3, -13, -1, -9, 1, -14, 3, -9, 5, -13, 6, -8], "#ffd75a", OUT);
+        c.restore();
+      }
+      // mouth + fangs
+      line(c, 3, 4, 11, 3.5, OUT, 1.2);
+      teeth(c, 5, 10, 3.6, 3, 1.8);
+      gEye(c, 1, -1, p.boss ? 2.6 : 2.2, p.e);
+      line(c, -2, -4, 4, -2.5, OUT, 1.5);
+      // dark breath wisps
+      if (p.boss || T === 2) {
+        const k = t2 * 2 % 1;
+        c.globalAlpha = 1 - k;
+        circ(c, 13 + k * 8, 3 - k * 2, 1.5 + k * 2.5, p.e);
+        c.globalAlpha = 1;
+      }
+      c.restore();
+      c.restore();
+    },
+    wyrm(c, t2, p) {
+      // serpent boss: coiled body rising, frill, no wings
+      const br = Math.sin(t2 * 3) * 1;
+      // coil on the ground
+      for (let i = 0; i < 6; i++) {
+        const a = Math.PI * 0.95 - i * 0.55;
+        eo(c, Math.cos(a) * 13, 10 + Math.sin(a) * 3.5, 6.8 - i * 0.2, 4.8, i % 2 ? p.l : p.b, 1.6);
+      }
+      // S-curved neck rising
+      let hx = 0, hy = 0;
+      const seg = 8;
+      for (let i = 0; i < seg; i++) {
+        const u = i / (seg - 1);
+        hx = 8 + Math.sin(u * Math.PI * 1.6 + t2 * 1.5) * 7 - u * 4;
+        hy = 8 - u * (17 + br);
+        eo(c, hx, hy, 6.4 - u * 1.4, 5.2 - u * 0.9, i % 2 ? p.l : p.b, 1.5);
+        if (i % 2 === 0 && i > 1) poly2(c, [hx - 2, hy - 4.5, hx, hy - 8, hx + 2, hy - 4.5], p.a ?? p.l, OUT);
+      }
+      // frill
+      for (let i = 0; i < 5; i++) {
+        const a = -2.6 + i * 0.35;
+        poly2(c, [hx, hy - 4, hx + Math.cos(a) * 15, hy - 4 + Math.sin(a) * 15, hx + Math.cos(a + 0.25) * 13, hy - 4 + Math.sin(a + 0.25) * 13], p.w ?? p.d, OUT);
+      }
+      c.save();
+      c.translate(hx, hy - 6);
+      eo(c, 0, 0, 8.5, 7, p.b, 1.9);
+      eo(c, 7, 2.5, 5.5, 3.8, p.b, 1.6);
+      poly2(c, [-4, -5, -9, -15, -1, -7], p.h ?? "#e8dff0", OUT);
+      poly2(c, [2, -6, 3, -16, 6, -6], p.h ?? "#e8dff0", OUT);
+      c.save();
+      c.shadowColor = "#ffd75a";
+      c.shadowBlur = 0;
+      poly2(c, [-3, -7, -2, -11, 0, -8, 2, -12, 4, -8], "#ffd75a", OUT);
+      c.restore();
+      eo(c, 8, 4.5, 4, 2, "#1a0b22", 1.1);
+      teeth(c, 5, 11, 3.2, 3, 1.8);
+      gEye(c, 1, -1, 2.6, p.e);
+      line(c, -2, -4, 4, -2.5, OUT, 1.5);
+      const tk = Math.sin(t2 * 8) * 2;
+      line(c, 12, 5, 16, 6 + tk, "#c8326a", 1.2);
+      c.restore();
+    }
+  };
+  // race palettes: b body, l light, d dark, e glow eye, a accent
+  var RACE_PAL = {
+    zombies: { b: "#8fb07a", l: "#b9cfa4", d: "#4d5a46", e: "#b06bff", o: "#5a4a6a", a: "#9b7bd0" },
+    ants: { b: "#7a4fc0", l: "#b08ae6", d: "#45266e", e: "#c9ff4a", m: "#e0d6f0" },
+    fish: { b: "#5a5fb8", l: "#9aa4e8", d: "#2f3270", e: "#c58bff" },
+    worms: { b: "#9a7a8a", l: "#c8a3b6", d: "#5a3f4e", e: "#b06bff", g: "#4a3a2c" },
+    birds: { b: "#5e4c86", l: "#9686bd", d: "#3a2c58", e: "#d18bff", k: "#e8b04a" },
+    dragons: { b: "#6a3fb0", l: "#a77ee0", d: "#3a1f6a", e: "#ffd75a", a: "#c9a0ff" },
+    beasts: { b: "#7a6880", l: "#ab9ab0", d: "#4a3c50", e: "#c58bff", a: "#b8a6c8" },
+    amphibians: { b: "#5f8a4a", l: "#9ac47a", d: "#344a2a", e: "#d18bff", a: "#b06bff" },
+    arachnids: { b: "#60408a", l: "#9c7ac6", d: "#382452", e: "#c9ff4a", a: "#9b6bff" },
+    flora: { b: "#6a8a4a", l: "#a6c47a", d: "#5a3f2a", e: "#d18bff" }
+  };
+  var bossPal = (race, alt) => {
+    const P = RACE_PAL[race];
+    return alt ? { ...P, b: P.d, d: "#1a0f2a", l: P.b, w: "#2a1640", e: "#b06bff", boss: true } : { ...P, w: P.d, boss: true };
+  };
+  // ---------- shared parts ----------
+  function eyes2g(c, x, y, g, r, col, angry = true) {
+    gEye(c, x - g, y, r, col);
+    gEye(c, x + g, y, r, col);
+    if (angry) {
+      line(c, x - g - r - 0.6, y - r - 2, x - g + r, y - r - 0.6, OUT, 1.3);
+      line(c, x + g + r + 0.6, y - r - 2, x + g - r, y - r - 0.6, OUT, 1.3);
+    }
+  }
+  function maw(c, x, y, w, h) {
+    eo(c, x, y, w, h, "#1a0b22", 1.2);
+    teeth(c, x - w * 0.8, x + w * 0.8, y - h * 0.65, Math.max(2, Math.round(w / 1.7)), h * 0.8);
+  }
+  function blob(c, w, top, bot, fill, sq = 0) {
+    c.beginPath();
+    c.moveTo(-w, bot);
+    c.quadraticCurveTo(-w - 1, top - sq, 0, top - sq);
+    c.quadraticCurveTo(w + 1, top - sq, w, bot);
+    c.quadraticCurveTo(0, bot + 3, -w, bot);
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.9;
+    c.stroke();
+  }
+  function tailCurve(c, x0, y0, x1, y1, x2, y2, col, w) {
+    c.lineCap = "round";
+    for (const [cc, ww] of [[OUT, w + 2.4], [col, w]]) {
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.quadraticCurveTo(x1, y1, x2, y2);
+      c.strokeStyle = cc;
+      c.lineWidth = ww;
+      c.stroke();
+    }
+  }
+  function quad4(c, col, step, xs = [-8, -3, 5, 10], y0 = 4, y1 = 13, w = 3.4) {
+    xs.forEach((x, i) => limb(c, x, y0, x + (i % 2 ? -step : step) * 0.4, y1, col, w));
+  }
+  function crownG(c, x, y, s = 1) {
+    c.save();
+    c.shadowColor = "#ffd75a";
+    c.shadowBlur = 0;
+    poly2(c, [x - 5 * s, y, x - 6 * s, y - 6 * s, x - 2.5 * s, y - 3 * s, x, y - 7.5 * s, x + 2.5 * s, y - 3 * s, x + 6 * s, y - 6 * s, x + 5 * s, y], "#ffd75a", OUT);
+    c.restore();
+  }
+  function bolt(c, x, y, s, t2) {
+    if (Math.sin(t2 * 7) < 0.3) return;
+    c.save();
+    c.shadowColor = "#c9a0ff";
+    c.shadowBlur = 0;
+    poly2(c, [x, y, x + 3 * s, y + 5 * s, x + 1 * s, y + 5 * s, x + 3 * s, y + 10 * s, x - 2 * s, y + 3.5 * s, x, y + 3.5 * s], "#f0e0ff", OUT);
+    c.restore();
+  }
+  function wingK(c, kind, sd, W, P, fl) {
+    c.save();
+    c.scale(sd, 1);
+    c.rotate(-0.2 + fl);
+    const wc = P.w ?? P.d;
+    switch (kind) {
+      case "bat":
+      case "web":
+        poly2(c, [0, 0, 20 * W, -16 * W, 22 * W, -4 * W, 17 * W, -1 * W, 18 * W, 5 * W, 11 * W, 3 * W, 8 * W, 8 * W], wc, OUT);
+        line(c, 0, 0, 20 * W, -16 * W, OUT, 1.2);
+        line(c, 2, 2, 17 * W, -1 * W, P.l, 0.8);
+        if (kind === "web") {
+          c.strokeStyle = "rgba(240,235,255,.7)";
+          c.lineWidth = 0.6;
+          for (const r of [6, 11, 16]) {
+            c.beginPath();
+            c.arc(0, 0, r * W, -0.7, 0.4);
+            c.stroke();
+          }
+          line(c, 0, 0, 22 * W, -4 * W, "rgba(240,235,255,.7)", 0.6);
+        }
+        break;
+      case "bone":
+        poly2(c, [0, 0, 20 * W, -15 * W, 18 * W, -9 * W, 22 * W, -6 * W, 16 * W, -3 * W, 19 * W, 2 * W, 13 * W, 1 * W, 12 * W, 7 * W, 6 * W, 3 * W], wc, OUT);
+        for (const [x, y] of [[20, -15], [22, -6], [12, 7]]) line(c, 0, 0, x * W, y * W, "#e8e0d0", 1.5);
+        break;
+      case "insect":
+        c.globalAlpha = 0.82;
+        for (const [a, L] of [[-0.65, 22], [-0.1, 17]]) {
+          c.save();
+          c.rotate(a);
+          eo(c, L * W / 2, 0, L * W / 2, 4.6 * W, P.ins ?? "rgba(205,235,150,.7)", 1.2);
+          line(c, 2, 0, L * W - 2, 0, OUT, 0.6);
+          c.restore();
+        }
+        c.globalAlpha = 1;
+        break;
+      case "fin":
+        poly2(c, [0, 0, 6 * W, -18 * W, 10 * W, -7 * W, 16 * W, -17 * W, 18 * W, -3 * W, 24 * W, -9 * W, 20 * W, 6 * W, 6 * W, 6 * W], wc, OUT);
+        line(c, 1, 1, 6 * W, -17 * W, P.l, 0.9);
+        line(c, 3, 2, 16 * W, -16 * W, P.l, 0.9);
+        break;
+      case "feather":
+        for (let i = 0; i < 5; i++) {
+          c.save();
+          c.rotate(-0.95 + i * 0.3);
+          eo(c, 11 * W, 0, 11 * W, 3.2 * W, i % 2 ? wc : P.l, 1.2);
+          c.restore();
+        }
+        break;
+      case "leaf":
+        for (let i = 0; i < 3; i++) {
+          c.save();
+          c.rotate(-0.85 + i * 0.45);
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(10 * W, -7 * W, 21 * W, 0);
+          c.quadraticCurveTo(10 * W, 7 * W, 0, 0);
+          c.fillStyle = i % 2 ? P.l : wc;
+          c.fill();
+          c.strokeStyle = OUT;
+          c.lineWidth = 1.3;
+          c.stroke();
+          line(c, 1, 0, 19 * W, 0, P.d, 0.8);
+          c.restore();
+        }
+        break;
+      case "rock":
+        poly2(c, [0, 0, 14 * W, -17 * W, 22 * W, -10 * W, 18 * W, -3 * W, 22 * W, 3 * W, 10 * W, 6 * W], wc, OUT);
+        line(c, 14 * W, -17 * W, 10 * W, 0, OUT, 1);
+        line(c, 22 * W, -10 * W, 12 * W, 2, OUT, 1);
+        break;
+      case "stub":
+        poly2(c, [0, 0, 10 * W, -10 * W, 13 * W, -2 * W, 7 * W, 3 * W], wc, OUT);
+        break;
+    }
+    c.restore();
+  }
+  // ---------- super boss: one dragon per race, each with its own kit ----------
+  function hornsK(c, kind, P) {
+    const hc = P.h ?? "#e8dff0";
+    switch (kind) {
+      case "curl":
+        for (const sd of [-1, 1]) tailCurve(c, sd * 3 - 1, -6, sd * 11, -10, sd * 7 - 1, -2, hc, 2.4);
+        break;
+      case "antler":
+        for (const sd of [-1, 1]) {
+          limb3(c, sd * 2, -6, sd * 6, -13, sd * 10, -17, "#6a4a2a", 1.4);
+          limb(c, sd * 5, -11, sd * 1, -16, "#6a4a2a", 1.2);
+          circ(c, sd * 10, -17, 1.6, "#a6c47a");
+        }
+        break;
+      case "crest":
+        poly2(c, [-6, -3, -12, -14, -5, -10, -4, -17, 0, -9, 3, -15, 4, -6], P.w ?? P.d, OUT);
+        break;
+      case "many":
+        for (const [x, a, L] of [[-6, -0.9, 10], [-3, -0.45, 13], [0, -0.1, 14], [3, 0.25, 11]]) {
+          c.save();
+          c.translate(x, -5);
+          c.rotate(a);
+          poly2(c, [-1.6, 0, 1.6, 0, 0, -L], hc, OUT);
+          c.restore();
+        }
+        break;
+      case "antenna":
+        for (const sd of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(sd * 2, -6);
+          c.quadraticCurveTo(sd * 6, -16, sd * 12, -15);
+          c.strokeStyle = OUT;
+          c.lineWidth = 1.4;
+          c.stroke();
+          circ(c, sd * 12, -15, 1.6, P.e);
+        }
+        break;
+      case "rock":
+        poly2(c, [-6, -5, -9, -12, -3, -8], "#8a7a8a", OUT);
+        poly2(c, [-1, -6, 1, -15, 4, -6], "#8a7a8a", OUT);
+        poly2(c, [-3, -6, -4, -11, 0, -7], "#c8a3b6", OUT);
+        break;
+      default:
+        poly2(c, [-5, -5, -10, -13, -2, -7], hc, OUT);
+        poly2(c, [1, -6, 0, -15, 4, -7], hc, OUT);
+    }
+  }
+  function dHead(c, t2, P, K, s = 1) {
+    c.save();
+    c.scale(s, s);
+    hornsK(c, K.horns, P);
+    if (K.mane) for (let i = 0; i < 7; i++) {
+      const a = 2.2 + i * 0.45;
+      poly2(c, [Math.cos(a) * 5, Math.sin(a) * 5, Math.cos(a + 0.2) * 13, Math.sin(a + 0.2) * 12, Math.cos(a + 0.4) * 5, Math.sin(a + 0.4) * 5], P.m ?? P.d, OUT);
+    }
+    eo(c, 0, 0, 9, 7.5, K.skull ? "#e8e0d0" : P.b, 1.9);
+    if (K.snout === "beak") poly2(c, [5, -3, 16, 1, 6, 5], P.k ?? "#e8b04a", OUT);
+    else {
+      eo(c, 7, 2.5, 5.5, 3.8, K.skull ? "#e8e0d0" : P.b, 1.6);
+      circ(c, 10.5, 1.5, 0.8, OUT);
+      line(c, 3, 4.2, 12, 3.8, OUT, 1.2);
+      teeth(c, 5, 11, 3.9, 3, 1.9);
+    }
+    if (K.skull) {
+      eo(c, 1, -1, 3.2, 3, "#1a0b22", 1);
+      gEye(c, 1, -1, 1.6, P.e);
+      line(c, -4, 3, -2, 5, OUT, 0.9);
+    } else if (K.eyes6) {
+      for (const [x, y, r] of [[-1, -2.5, 1.7], [3, -2.8, 1.7], [-2.5, 0.5, 1.2], [1, 0.5, 1.2], [4.2, 0.3, 1.1], [-4, -1, 1]]) gEye(c, x, y, r, P.e);
+    } else {
+      gEye(c, 1, -1, 2.5, P.e);
+      line(c, -2.5, -4.2, 4, -2.6, OUT, 1.5);
+    }
+    if (K.gills) for (let i = 0; i < 3; i++) line(c, -5 + i * 1.6, 1, -5.5 + i * 1.6, 5, P.d, 0.9);
+    if (K.tusk) tailCurve(c, 9, 5, 14, 9, 13, 2, "#f4efe2", 1.8);
+    crownG(c, -1, -7, 0.9);
+    const k = t2 * 2 % 1;
+    c.globalAlpha = 1 - k;
+    circ(c, 15 + k * 8, 3 - k * 2, 1.5 + k * 2.5, P.e);
+    c.globalAlpha = 1;
+    c.restore();
+  }
+  function superDragon(c, t2, P, K) {
+    const ins = K.wing === "insect", fl = Math.sin(t2 * (ins ? 18 : 5)) * (ins ? 0.12 : 0.22), br = Math.sin(t2 * 3) * 0.8;
+    if (K.wing2) for (const sd of [-1, 1]) {
+      c.save();
+      c.translate(sd * 3, 0);
+      wingK(c, K.wing2, sd, 0.75, P, fl * 0.7 + 0.55);
+      c.restore();
+    }
+    for (const sd of [-1, 1]) {
+      c.save();
+      c.translate(sd * 4, -6);
+      wingK(c, K.wing, sd, K.W ?? 1.1, P, fl);
+      c.restore();
+    }
+    if (K.spiderLegs) for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) limb3(c, sd * 5, -2 + i * 3, sd * (14 + i * 2), -10 + i * 4 + Math.sin(t2 * 6 + i) * sd, sd * (18 + i * 2), -2 + i * 6, P.d, 1.6);
+    tailCurve(c, -6, 9, -18, 13, -21, 3 + Math.sin(t2 * 4) * 2, P.b, 4);
+    if (K.tailTip === "leaf") eo(c, -22, 2, 3, 4.5, P.l, 1.2);
+    else if (K.tailTip === "stinger") poly2(c, [-23, 1, -19, -4, -18, 5], P.e, OUT);
+    else poly2(c, [-23, 2 + Math.sin(t2 * 4) * 2, -18, -1, -18, 6], P.a ?? P.l, OUT);
+    const hv = K.heavy ? 1.35 : 1;
+    for (const sd of [-1, 1]) {
+      limb(c, sd * 6, 8, sd * 8, 13, P.d, 3.6 * hv);
+      eo(c, sd * 8.5, 13.5, 3.6 * hv, 2.2, P.d, 1.2);
+    }
+    eo(c, 0, 4, 10.5 * hv, 9 * (K.heavy ? 1.1 : 1), P.b, 1.9);
+    if (K.ribs) {
+      ell(c, 1, 6, 6.5, 5.5, "#2a1a30");
+      for (let i = 0; i < 4; i++) {
+        c.beginPath();
+        c.ellipse(1, 3 + i * 2.4, 6 - i * 0.6, 1.4, 0, 0, Math.PI);
+        c.strokeStyle = "#e8e0d0";
+        c.lineWidth = 1.3;
+        c.stroke();
+      }
+    } else if (K.segments) {
+      for (let i = 0; i < 4; i++) eo(c, -8 - i * 3, 9 - i * 1.5, 4.5 - i * 0.6, 4 - i * 0.5, i % 2 ? P.l : P.b, 1.2);
+      ell(c, 1, 7, 6.5, 5.5, P.l);
+    } else {
+      ell(c, 1, 7, 6.5, 5.5, P.l);
+      for (let i = 0; i < 3; i++) line(c, -3, 4 + i * 3, 5, 4 + i * 3, P.d, 0.9);
+    }
+    if (K.plates) for (const [x, y] of [[-7, -2], [-3, -4.5], [2, -4.5]]) poly2(c, [x - 3, y + 2, x, y - 4, x + 3, y + 2], "#8a7a8a", OUT);
+    else spikes(c, [[-7, -1, -0.6], [-4, -4, -0.3]], P.a ?? P.l, 3);
+    if (K.fur) for (let i = 0; i < 5; i++) poly2(c, [-9 + i * 4, -3, -7 + i * 4, -8, -5 + i * 4, -3], P.m ?? P.d, OUT);
+    if (K.vines) {
+      tailCurve(c, -9, 2, 0, -4, 9, 3, "#4a6a2a", 1.4);
+      circ(c, -4, -1, 2, "#d18bff");
+      circ(c, 6, 1, 1.6, "#ff9ad5");
+    }
+    const heads = K.heads ?? [[4, -10, 0, 1]];
+    for (const [hx, hy, rot, s] of heads) {
+      if (heads.length > 1) tailCurve(c, 2, 0, hx * 0.5, hy * 0.4 + 2, hx, hy + br + 3, P.b, 4.5);
+      c.save();
+      c.translate(hx, hy + br);
+      c.rotate(rot);
+      dHead(c, t2, P, K, s);
+      c.restore();
+    }
+  }
+  // ---------- regular monsters and mid bosses ----------
+  var NM = {
+    // ZOMBIES
+    rotSlime(c, t2, P) {
+      blob(c, 13, -10, 12, P.b, Math.sin(t2 * 6) * 1.2);
+      ell(c, -5, -5, 4, 2.5, P.l);
+      limb(c, 5, -4, 10, -13, "#e8e0d0", 1.6);
+      circ(c, 10.5, -13.5, 1.8, "#e8e0d0");
+      limb(c, -9, 4, -14, -1, "#e8e0d0", 1.4);
+      gEye(c, -3, 0, 2.8, P.e);
+      line(c, 3, -2, 6.5, 1.5, OUT, 1.3);
+      line(c, 6.5, -2, 3, 1.5, OUT, 1.3);
+      maw(c, 1, 6, 4, 1.8);
+      ooze(c, -8, 12, P.e, t2);
+      ooze(c, 7, 12, P.e, t2 + 0.4);
+    },
+    plagueWisp(c, t2, P) {
+      const fl = Math.sin(t2 * 9) * 1.6, b = Math.sin(t2 * 3) * 1.5;
+      c.save();
+      c.translate(0, b - 2);
+      c.shadowColor = "#7aff9a";
+      c.shadowBlur = 0;
+      c.beginPath();
+      c.moveTo(0, -20 - fl);
+      c.quadraticCurveTo(6, -12, 12, -4);
+      c.quadraticCurveTo(15, 10, 0, 12);
+      c.quadraticCurveTo(-15, 10, -12, -4);
+      c.quadraticCurveTo(-8, -9, -6, -15);
+      c.quadraticCurveTo(-3, -11, 0, -20 - fl);
+      c.fillStyle = "#6ad08a";
+      c.fill();
+      c.shadowBlur = 0;
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      eo(c, 0, 1, 7, 6.5, "#e8e0d0", 1.4);
+      eo(c, -2.6, 0, 2, 2.2, "#1a0b22", 0.8);
+      eo(c, 2.6, 0, 2, 2.2, "#1a0b22", 0.8);
+      circ(c, -2.6, 0, 1, P.e);
+      circ(c, 2.6, 0, 1, P.e);
+      teeth(c, -3, 3, 5, 3, 1.6);
+      c.restore();
+    },
+    shamblingKid(c, t2, P) {
+      IR.zombie(c, t2, { ...P, tier: 0 });
+    },
+    blightHusk(c, t2, P) {
+      const sw = Math.sin(t2 * 3) * 1;
+      for (const sd of [-1, 1]) limb(c, sd * 4, 6, sd * 5, 13, "#c9b99a", 3.2);
+      c.save();
+      c.rotate(0.12);
+      eo(c, 0, 0, 9, 10, "#c9b99a", 1.9);
+      for (let i = 0; i < 5; i++) line(c, -8, -6 + i * 3.4, 8, -8 + i * 3.4 + 2, "#8a7a5a", 1);
+      c.restore();
+      limb3(c, 6, -2, 12, 1 + sw, 16, 0 + sw, "#c9b99a", 3);
+      eo(c, 1, -11, 8, 7.5, "#c9b99a", 1.8);
+      for (let i = 0; i < 3; i++) line(c, -6, -15 + i * 3, 8, -13 + i * 3, "#8a7a5a", 0.9);
+      eo(c, 3, -11, 3, 2.4, "#1a0b22", 1);
+      gEye(c, 3, -11, 1.8, P.e);
+      poly2(c, [-6, -6, -9, 4, -4, 1], "#c9b99a", OUT);
+      ooze(c, 4, 9, P.e, t2);
+    },
+    cryptGolem(c, t2, P) {
+      const st = Math.sin(t2 * 5) * 1;
+      for (const sd of [-1, 1]) eo(c, sd * 6, 12, 4.5, 3, "#7a7488", 1.5);
+      poly2(c, [-11, -4, 11, -4, 9, 11, -9, 11], "#8a8498", OUT);
+      line(c, -9, 3, 9, 3, OUT, 1);
+      line(c, 0, -4, 0, 3, OUT, 1);
+      for (const sd of [-1, 1]) {
+        poly2(c, [sd * 11, -5, sd * 17, -3 + st * sd, sd * 16, 7 + st * sd, sd * 11, 5], "#7a7488", OUT);
+      }
+      // tombstone head
+      c.beginPath();
+      c.moveTo(-7, -4);
+      c.lineTo(-7, -14);
+      c.quadraticCurveTo(0, -22, 7, -14);
+      c.lineTo(7, -4);
+      c.closePath();
+      c.fillStyle = "#a49eb4";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.8;
+      c.stroke();
+      line(c, 0, -19, 0, -15, OUT, 1.2);
+      line(c, -2, -17.5, 2, -17.5, OUT, 1.2);
+      eyes2g(c, 0, -10, 3, 1.8, P.e);
+      line(c, -3, -6, 3, -6, OUT, 1.2);
+      for (const [x, y] of [[-9, 8], [8, -2], [14, 2]]) ell(c, x, y, 2.4, 1.3, "#5f8a4a");
+    },
+    abomination(c, t2, P) {
+      const sw = Math.sin(t2 * 4);
+      for (const sd of [-1, 1]) limb(c, sd * 6, 8, sd * 7, 14, P.d, 4.4);
+      // extra back arm
+      limb3(c, -6, -8, -14, -16 + sw, -17, -11 + sw, P.b, 3);
+      eo(c, 0, 0, 14, 13, P.b, 2);
+      ell(c, 2, 4, 9, 7, P.l);
+      // stitches
+      for (const [x0, y0, x1, y1] of [[-10, -4, -2, 8], [4, -10, 10, 2]]) {
+        line(c, x0, y0, x1, y1, OUT, 1.1);
+        for (let k = 0.2; k < 1; k += 0.25) {
+          const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k;
+          line(c, x - 1.6, y + 1, x + 1.6, y - 1, OUT, 0.9);
+        }
+      }
+      limb3(c, 10, -2, 16, 3 - sw, 18, -2 - sw, P.b, 3.4);
+      // cleaver
+      c.save();
+      c.translate(18, -3 - sw);
+      c.rotate(-0.4);
+      poly2(c, [-2, -2, 6, -10, 10, -6, 2, 2], "#9a94a8", OUT);
+      c.restore();
+      limb3(c, -10, -2, -16, 4 + sw, -17, 9, P.b, 3.4);
+      gEye(c, -5, -5, 2.6, P.e);
+      gEye(c, 3, -7, 2, P.e);
+      gEye(c, 0, -1, 1.5, P.e);
+      maw(c, 0, 5, 6, 2.6);
+      ooze(c, -6, 13, P.e, t2);
+    },
+    undeadTitan(c, t2, P) {
+      const sw = Math.sin(t2 * 3);
+      for (const sd of [-1, 1]) {
+        limb(c, sd * 5, 8, sd * 6, 14, "#4a4458", 4.4);
+        eo(c, sd * 6.5, 14, 4, 2, "#3a3448", 1.2);
+      }
+      poly2(c, [-10, -6, 10, -6, 9, 10, -9, 10], "#5a546a", OUT);
+      poly2(c, [-6, -6, 6, -6, 4, 6, -4, 6], "#7a7488", OUT);
+      line(c, 0, -5, 0, 5, P.e, 1);
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 11, -6, 6, 4.5, "#7a7488", 1.6);
+        spikes(c, [[sd * 12, -9, sd * 0.5]], "#cfc6d8", 4.5);
+      }
+      limb(c, -11, -3, -13, 6, P.b, 3.4);
+      // greatsword
+      c.save();
+      c.translate(13, 4 + sw);
+      c.rotate(-0.25);
+      poly2(c, [-1.6, -2, 1.6, -2, 1.6, -24, 0, -27, -1.6, -24], "#bdb6cc", OUT);
+      line(c, 0, -4, 0, -23, P.e, 0.8);
+      poly2(c, [-5, -2, 5, -2, 5, 0.5, -5, 0.5], "#6a5a3a", OUT);
+      c.restore();
+      limb(c, 11, -3, 13, 4 + sw, P.b, 3.4);
+      // helmet
+      eo(c, 0, -13, 8, 7.5, "#7a7488", 1.8);
+      poly2(c, [-8, -13, 8, -13, 7, -9, -7, -9], "#5a546a", OUT);
+      line(c, -5, -11, 5, -11, "#1a0b22", 2.2);
+      gEye(c, -2.5, -11, 1.3, P.e);
+      gEye(c, 2.5, -11, 1.3, P.e);
+      for (const sd of [-1, 1]) tailCurve(c, sd * 6, -16, sd * 13, -18, sd * 12, -24, "#e8e0d0", 2);
+      ell(c, 4, -2, 3, 1.4, P.b);
+    },
+    // ANTS
+    acidLarva(c, t2, P) {
+      IR.ant(c, t2, { ...P, larva: true });
+    },
+    voidDrone(c, t2, P) {
+      const b = Math.sin(t2 * 6) * 2;
+      c.save();
+      c.translate(0, -6 + b);
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.scale(sd, 1);
+        c.rotate(-0.5 + Math.sin(t2 * 40) * 0.25);
+        c.globalAlpha = 0.75;
+        eo(c, 8, -4, 9, 4, "rgba(210,190,255,.7)", 1.1);
+        c.globalAlpha = 1;
+        c.restore();
+      }
+      eo(c, -7, 3, 6, 5, P.b, 1.6);
+      for (let i = 0; i < 3; i++) line(c, -10 + i * 3, -1, -11 + i * 3, 7, "#c9ff4a", 1.1);
+      poly2(c, [-13, 3, -18, 5, -13, 6], "#c9ff4a", OUT);
+      eo(c, 2, 1, 4, 3.5, P.b, 1.4);
+      eo(c, 8, -2, 5.5, 5, P.b, 1.6);
+      eyes2g(c, 8, -3, 2.4, 1.5, P.e, false);
+      for (const sd of [-1, 1]) limb(c, 0 + sd * 2, 4, sd * 3, 10, P.d, 1.2);
+      c.restore();
+    },
+    soldierAnt(c, t2, P) {
+      IR.ant(c, t2, { ...P, tier: 1 });
+    },
+    spikySwarmer(c, t2, P) {
+      const st = Math.sin(t2 * 14) * 1.5;
+      for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) limb(c, -6 + i * 6, 7, -7 + i * 6 + sd * st, 13, P.d, 1.5);
+      c.beginPath();
+      c.ellipse(0, 5, 13, 12, 0, Math.PI, 0);
+      c.closePath();
+      c.fillStyle = P.b;
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.9;
+      c.stroke();
+      line(c, 0, -7, 0, 5, OUT, 1.2);
+      ell(c, -5, -2, 3, 1.8, P.l);
+      spikes(c, [[-11, 0, -1.1], [-8, -5, -0.6], [-3, -7, -0.2], [3, -7, 0.2], [8, -5, 0.6], [11, 0, 1.1]], "#c9ff4a", 5);
+      eo(c, 12, 4, 5, 4.2, P.d, 1.5);
+      eyes2g(c, 12, 3, 2, 1.3, P.e);
+    },
+    pincerGuard(c, t2, P) {
+      const cl = Math.abs(Math.sin(t2 * 3)) * 0.5;
+      for (const sd of [-1, 1]) limb3(c, sd * 3, 6, sd * 6, 10, sd * 5, 14, P.d, 2.4);
+      eo(c, 0, 2, 7.5, 8, P.b, 1.8);
+      for (let i = 0; i < 3; i++) line(c, -6, -1 + i * 3, 6, -1 + i * 3, P.d, 0.9);
+      // shield arm
+      eo(c, -10, 2, 5, 7, P.d, 1.6);
+      ell(c, -10, 2, 2.5, 4, P.l);
+      eo(c, 0, -10, 7, 6, P.b, 1.8);
+      // huge pincers
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(sd * 3, -5);
+        c.rotate(sd * (0.6 + cl));
+        poly2(c, [0, 0, sd * 4, 4, sd * 3, 10, sd * 1, 5], P.m, OUT);
+        c.restore();
+      }
+      eyes2g(c, 0, -11, 3, 1.8, P.e);
+      for (const sd of [-1, 1]) line(c, sd * 2, -15, sd * 6, -21, OUT, 1.2);
+      // spear
+      line(c, 10, 14, 13, -18, "#6a4a2a", 1.8);
+      poly2(c, [11.5, -17, 14.5, -17, 13.5, -23], "#c9ff4a", OUT);
+      limb(c, 6, -1, 11.5, 0, P.b, 2.4);
+    },
+    carapaceGolem(c, t2, P) {
+      const sw = Math.sin(t2 * 3);
+      for (const sd of [-1, 1]) {
+        limb(c, sd * 6, 7, sd * 7, 14, P.d, 4.6);
+        eo(c, sd * 7.5, 14, 4.2, 2, P.d, 1.2);
+      }
+      eo(c, 0, -1, 13, 12, P.b, 2);
+      for (const [y, w] of [[-7, 10], [-1, 12], [5, 11]]) {
+        c.beginPath();
+        c.ellipse(0, y, w, 3, 0, 0, Math.PI);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+      }
+      ell(c, -5, -6, 4, 2.2, P.l);
+      for (const sd of [-1, 1]) {
+        limb3(c, sd * 12, -3, sd * 17, 3 + sw * sd, sd * 16, 9, P.d, 3.6);
+        eo(c, sd * 16, 10, 4, 3.4, P.m, 1.5);
+      }
+      spikes(c, [[-8, -10, -0.5], [0, -13, 0], [8, -10, 0.5]], "#c9ff4a", 5);
+      eo(c, 0, -14, 6, 4.6, P.d, 1.6);
+      eyes2g(c, 0, -14.5, 2.5, 1.5, P.e);
+    },
+    queenSentinel(c, t2, P) {
+      const fl = Math.sin(t2 * 30) * 0.15;
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.scale(sd, 1);
+        c.translate(3, -6);
+        c.rotate(-0.7 + fl);
+        c.globalAlpha = 0.8;
+        eo(c, 10, 0, 11, 4, "rgba(220,200,255,.75)", 1.1);
+        c.rotate(0.45);
+        eo(c, 8, 1, 8, 3, "rgba(220,200,255,.75)", 1.1);
+        c.globalAlpha = 1;
+        c.restore();
+      }
+      // huge abdomen behind
+      eo(c, -6, 7, 12, 8, P.b, 1.9);
+      for (let i = 0; i < 4; i++) line(c, -14 + i * 4, 1, -14 + i * 4, 13, P.d, 1.2);
+      ell(c, -9, 4, 4, 2, P.l);
+      for (const sd of [-1, 1]) limb3(c, 3 + sd * 2, 4, 4 + sd * 6, 9, 4 + sd * 7, 14, P.d, 1.6);
+      eo(c, 4, -1, 6, 7, P.b, 1.8);
+      eo(c, 5, -12, 7, 6.2, P.b, 1.8);
+      for (const sd of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(5 + sd * 2, -17);
+        c.quadraticCurveTo(5 + sd * 7, -25, 5 + sd * 12, -23);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.3;
+        c.stroke();
+      }
+      crownG(c, 5, -17, 1);
+      eyes2g(c, 5, -12, 2.8, 1.8, P.e);
+      poly2(c, [3, -7, 5, -4, 7, -7], P.m, OUT);
+      limb(c, 8, -2, 13, 2, P.d, 1.8);
+      // scepter
+      line(c, 13, 12, 14, -8, "#ffd75a", 1.5);
+      gEye(c, 14, -9, 2.2, "#c9ff4a");
+    },
+    // FISH
+    blightJelly(c, t2, P) {
+      IR.fish(c, t2, { ...P, jelly: true });
+    },
+    puffer(c, t2, P) {
+      const pf = 1 + Math.max(0, Math.sin(t2 * 2)) * 0.12, b = Math.sin(t2 * 3) * 1.5;
+      c.save();
+      c.translate(0, -4 + b);
+      c.scale(pf, pf);
+      poly2(c, [-11, 0, -17, -5, -16, 5], P.d, OUT);
+      const sp = [];
+      for (let i = 0; i < 12; i++) {
+        const a = i / 12 * TAU3;
+        sp.push([Math.cos(a) * 10, Math.sin(a) * 10, a + Math.PI / 2]);
+      }
+      spikes(c, sp, "#e8dff0", 4);
+      eo(c, 0, 0, 11, 11, "#d0a85a", 1.9);
+      c.beginPath();
+      c.ellipse(0, 3, 9, 6.5, 0, 0.1, Math.PI - 0.1);
+      c.fillStyle = "#f0dca0";
+      c.fill();
+      for (const [x, y] of [[-5, -5], [2, -7], [-7, 1], [5, -2]]) circ(c, x, y, 1.3, "#8a5a9a");
+      eyes2g(c, 3, -3, 3.5, 2.2, P.e);
+      eo(c, 9, 3, 2.4, 2, "#1a0b22", 1);
+      c.restore();
+    },
+    angler(c, t2, P) {
+      IR.fish(c, t2, { ...P, tier: 1, lure: true });
+    },
+    eel(c, t2, P) {
+      const b = Math.sin(t2 * 3);
+      c.save();
+      c.translate(0, -2);
+      for (let i = 0; i < 8; i++) {
+        const u = i / 7, x = -14 + u * 24, y = 6 + Math.sin(u * 5 + t2 * 5) * 5 * (1 - u * 0.5) - u * 12;
+        eo(c, x, y, 4.6 - u * 0.4 + (i === 7 ? 1.6 : 0), 3.8 + (i === 7 ? 1.2 : 0), i % 2 ? P.l : P.b, 1.4);
+        if (i < 7 && i % 2 === 0) poly2(c, [x - 2, y - 3, x, y - 6.5, x + 2, y - 3], P.e, OUT);
+      }
+      const hx = 10, hy = 6 + Math.sin(5 + t2 * 5) * 2.5 - 12;
+      eo(c, hx + 3, hy + 1, 4, 2.6, P.b, 1.3);
+      teeth(c, hx + 1, hx + 7, hy + 1.2, 3, 1.6);
+      gEye(c, hx - 0.5, hy - 2, 1.9, P.e);
+      c.restore();
+    },
+    kraken(c, t2, P) {
+      for (let i = 0; i < 6; i++) {
+        const x = -10 + i * 4, w = Math.sin(t2 * 6 + i) * 2;
+        tailCurve(c, x * 0.7, 3, x + w, 10, x * 1.2 - w, 13, "#9a5ab8", 2.4);
+      }
+      eo(c, 0, -5, 11, 11, "#9a5ab8", 1.9);
+      ell(c, -4, -10, 4, 2.6, "#c48ae0");
+      for (const [x, y] of [[-6, -1], [6, -2], [0, -12]]) circ(c, x, y, 1.2, "#6a3a88");
+      eyes2g(c, 0, -4, 4, 2.6, P.e);
+      eo(c, 0, 2, 2, 1.4, "#1a0b22", 0.9);
+    },
+    leviathan(c, t2, P) {
+      const j = Math.abs(Math.sin(t2 * 2.5)) * 3, b = Math.sin(t2 * 2) * 1.5;
+      c.save();
+      c.translate(0, -2 + b);
+      c.save();
+      c.translate(-13, 2);
+      c.rotate(Math.sin(t2 * 5) * 0.25);
+      poly2(c, [0, 0, -8, -10, -5, 0, -8, 9], P.d, OUT);
+      c.restore();
+      poly2(c, [-4, -10, 2, -18, 6, -10], P.d, OUT);
+      // upper jaw/head
+      c.beginPath();
+      c.moveTo(-14, 2);
+      c.quadraticCurveTo(-12, -13, 4, -12);
+      c.quadraticCurveTo(15, -11, 17, -2 - j * 0.3);
+      c.lineTo(-2, 0);
+      c.closePath();
+      c.fillStyle = P.b;
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.9;
+      c.stroke();
+      // lower jaw
+      c.beginPath();
+      c.moveTo(-14, 2);
+      c.quadraticCurveTo(-10, 12, 6, 10);
+      c.quadraticCurveTo(14, 8, 16, 2 + j);
+      c.lineTo(-2, 1);
+      c.closePath();
+      c.fillStyle = P.l;
+      c.fill();
+      c.stroke();
+      poly2(c, [-2, 0, 16, -2 - j * 0.3, 16, 2 + j], "#1a0b22", OUT);
+      teeth(c, 2, 16, -1.2 - j * 0.15, 6, 3);
+      teeth(c, 2, 15, 1.6 + j * 0.8, 5, 2.6, true);
+      for (const [x, y] of [[-8, -7], [-5, -9], [-9, 5]]) circ(c, x, y, 1.3, "#c8c0d8");
+      gEye(c, 2, -7, 2.8, P.e);
+      line(c, -1, -10.5, 5, -9, OUT, 1.5);
+      c.restore();
+    },
+    siren(c, t2, P) {
+      const sw = Math.sin(t2 * 3);
+      // coiled fish tail
+      tailCurve(c, 0, 4, -12, 14, -14 + sw, 4, P.b, 6);
+      poly2(c, [-14 + sw, 4, -20 + sw, -2, -18 + sw, 6, -21 + sw, 10], P.l, OUT);
+      eo(c, 0, 8, 8, 6, P.b, 1.8);
+      for (let i = 0; i < 3; i++) line(c, -5 + i * 4, 4, -6 + i * 4, 12, P.d, 0.9);
+      // torso
+      poly2(c, [-6, 4, -5, -8, 5, -8, 6, 4], "#7a86c8", OUT);
+      // hair
+      c.beginPath();
+      c.moveTo(-8, -12);
+      c.quadraticCurveTo(-12, 0, -9 + sw, 8);
+      c.lineTo(-4, -2);
+      c.lineTo(4, -2);
+      c.lineTo(9 - sw, 8);
+      c.quadraticCurveTo(12, 0, 8, -12);
+      c.closePath();
+      c.fillStyle = "#3a2a6a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.5;
+      c.stroke();
+      eo(c, 0, -13, 7, 6.6, "#9aa4e8", 1.8);
+      poly2(c, [-7, -17, 7, -17, 6, -21, 0, -19, -6, -21], "#3a2a6a", OUT);
+      for (const sd of [-1, 1]) poly2(c, [sd * 6.5, -13, sd * 12, -17, sd * 10, -11], P.l, OUT);
+      eyes2g(c, 0, -12.5, 2.6, 1.6, P.e);
+      line(c, -1.5, -8.5, 1.5, -8.5, OUT, 1);
+      // orb
+      limb(c, 5, -4, 11, -6, "#9aa4e8", 2.2);
+      c.save();
+      c.shadowColor = P.e;
+      c.shadowBlur = 0;
+      circ(c, 13, -8, 3.4, "#d9b8ff");
+      c.restore();
+      circ(c, 12, -9, 1, "#fff");
+    },
+    // WORMS
+    slimeMaggot(c, t2, P) {
+      IR.worm(c, t2, { ...P, maggot: true });
+    },
+    grub(c, t2, P) {
+      const r = Math.sin(t2 * 6) * 0.6;
+      for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) limb(c, -5 + i * 5, 9, -5 + i * 5 + sd * 1.5, 13, P.d, 1.4);
+      for (let i = 0; i < 5; i++) {
+        const x = -10 + i * 4.5;
+        c.beginPath();
+        c.ellipse(x, 6, 4, 11 - Math.abs(i - 2) * 1.5 + (i % 2 ? r : -r), 0, Math.PI, 0);
+        c.closePath();
+        c.fillStyle = i % 2 ? "#a8907a" : "#c8b098";
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+      }
+      eo(c, 12, 4, 4.5, 4, "#8a7060", 1.5);
+      gEye(c, 13, 3, 1.4, P.e);
+      for (const sd of [-1, 1]) line(c, 14, 3, 17, 1 + sd * 2, OUT, 1);
+    },
+    toxicCrawler(c, t2, P) {
+      for (let i = 0; i < 7; i++) {
+        const x = -14 + i * 4.2, y = 7 + Math.sin(t2 * 8 + i) * 1;
+        for (const sd of [-1, 1]) limb(c, x, y + 2, x + sd * 1.5 + Math.sin(t2 * 14 + i) * 1.2, 13, "#e8b04a", 1);
+        eo(c, x, y, 3.6, 3.4, i % 2 ? "#7ab84a" : "#5a9a3a", 1.3);
+      }
+      eo(c, 15, 4, 4.8, 4.4, "#5a9a3a", 1.5);
+      eyes2g(c, 15.5, 3, 1.8, 1.3, P.e, false);
+      for (const sd of [-1, 1]) tailCurve(c, 17, 0, 19, -5, 22 + sd, -6, OUT, 0.4);
+      poly2(c, [18, 6, 21, 8, 18, 9], "#e8dff0", OUT);
+      ooze(c, 13, 8, "#c9ff4a", t2);
+    },
+    voidMaw(c, t2, P) {
+      IR.worm(c, t2, { ...P, tier: 1 });
+    },
+    leech(c, t2, P) {
+      const s = Math.sin(t2 * 4);
+      c.beginPath();
+      c.moveTo(-15, 12);
+      c.quadraticCurveTo(-14, 0 - s * 2, -2, -1 + s);
+      c.quadraticCurveTo(10, -2, 13, 6);
+      c.quadraticCurveTo(14, 13, 4, 13);
+      c.closePath();
+      c.fillStyle = "#4a3a5a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.9;
+      c.stroke();
+      for (let i = 0; i < 4; i++) line(c, -10 + i * 5, 2, -10 + i * 5, 12, "#2a1f38", 1);
+      ell(c, -4, 3, 4, 1.6, "#7a6a8a");
+      spikes(c, [[-9, 2, -0.6], [-3, 0, -0.2], [3, 0, 0.2], [8, 1, 0.5]], "#c58bff", 4);
+      eo(c, 12, 7, 4, 4, "#2a1f38", 1.4);
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * TAU3;
+        circ(c, 12 + Math.cos(a) * 2.6, 7 + Math.sin(a) * 2.6, 0.7, "#f4efe2");
+      }
+      gEye(c, 6, 1, 1.8, P.e);
+    },
+    tunnelHorror(c, t2, P) {
+      for (let i = 0; i < 4; i++) {
+        const a = -2.6 + i * 0.6, w = Math.sin(t2 * 4 + i) * 0.25;
+        tailCurve(c, Math.cos(a) * 8, -2, Math.cos(a + w) * 18, -8 + Math.sin(a) * 6, Math.cos(a + w * 2) * 20, 2, P.b, 2.6);
+      }
+      // dirt mound
+      c.beginPath();
+      c.moveTo(-17, 14);
+      c.quadraticCurveTo(-14, -14, 0, -15);
+      c.quadraticCurveTo(14, -14, 17, 14);
+      c.closePath();
+      c.fillStyle = "#5a4632";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 2;
+      c.stroke();
+      for (const [x, y, r] of [[-9, 6, 2.4], [10, 9, 2], [7, -8, 1.8]]) eo(c, x, y, r, r * 0.8, "#7a6450", 1);
+      eo(c, 0, -2, 9, 8, "#1a0b22", 1.6);
+      eo(c, 0, -2, 6.5, 6, "#e8e0d0", 1.2);
+      const lk = Math.sin(t2 * 1.3) * 2;
+      c.save();
+      c.shadowColor = P.e;
+      c.shadowBlur = 0;
+      circ(c, lk, -2, 3.6, P.e);
+      c.restore();
+      circ(c, lk, -2, 1.6, "#1a0b22");
+      teeth(c, -7, 7, 4.5, 5, 2.4, true);
+    },
+    colossusWorm(c, t2, P) {
+      const rise = Math.sin(t2 * 2) * 1.5;
+      eo(c, 0, 13, 16, 4.5, "#4a3a2c", 1.6);
+      for (let i = 0; i < 7; i++) {
+        const u = i / 6, x = Math.sin(u * 3 + t2 * 1.6) * 5 * u, y = 11 - u * (26 + rise);
+        eo(c, x, y, 9 - u * 1.5, 6.5 - u * 0.8, i % 2 ? "#8a7a8a" : "#a898a8", 1.7);
+        if (i > 0) poly2(c, [x - 7, y - 2, x, y - 6, x + 7, y - 2, x + 6, y + 1, x - 6, y + 1], "#5a4a5a", OUT);
+      }
+      const hx = Math.sin(3 + t2 * 1.6) * 5, hy = 11 - (26 + rise) - 6;
+      eo(c, hx, hy, 10, 8.5, "#a898a8", 1.9);
+      // drill horn
+      poly2(c, [hx - 4, hy - 6, hx, hy - 17, hx + 4, hy - 6], "#c8b8c8", OUT);
+      for (let k = 0; k < 3; k++) line(c, hx - 3 + k, hy - 8 - k * 3, hx + 3 - k, hy - 7 - k * 3, OUT, 0.8);
+      maw(c, hx + 1, hy + 2.5, 6, 3.2);
+      for (const [x, r] of [[-5, 2], [0, 1.6], [5, 2]]) gEye(c, hx + x, hy - 3, r, P.e);
+    },
+    // BIRDS
+    shadowChick(c, t2, P) {
+      IR.bird(c, t2, { ...P, tier: 0 });
+    },
+    thornCrow(c, t2, P) {
+      const h = Math.sin(t2 * 6) * 1;
+      for (const sd of [-1, 1]) {
+        line(c, sd * 3, 8, sd * 3, 13, "#4a4a4a", 1.6);
+        line(c, sd * 3, 13, sd * 3 + 2.5, 14, "#4a4a4a", 1.2);
+      }
+      poly2(c, [-8, 4, -16, 10, -15, 5, -17, 3], "#4a4a62", OUT);
+      eo(c, -1, 2, 9, 8, "#62627e", 1.8);
+      poly2(c, [-6, -2, 6, -6, 4, 7, -6, 7], "#4a4a62", OUT);
+      spikes(c, [[-6, -3, -0.9], [-3, -5, -0.6], [0, -6, -0.3]], "#6aa04a", 3.5);
+      eo(c, 4, -8 + h, 6.5, 6, "#62627e", 1.7);
+      poly2(c, [8, -10 + h, 17, -7 + h, 8, -5 + h], "#9a9aa8", OUT);
+      gEye(c, 5, -9 + h, 1.9, P.e);
+      line(c, 2.5, -12 + h, 7, -11 + h, OUT, 1.3);
+    },
+    voidRaven(c, t2, P) {
+      IR.bird(c, t2, { ...P, tier: 1 });
+    },
+    vulture(c, t2, P) {
+      const h = Math.sin(t2 * 2) * 1.2;
+      for (const sd of [-1, 1]) line(c, sd * 4, 8, sd * 4, 13, "#c8a06a", 1.8);
+      for (const sd of [-1, 1]) poly2(c, [sd * 5, -6, sd * 15, 0, sd * 13, 10, sd * 5, 9], "#4a3a3a", OUT);
+      eo(c, 0, 2, 9, 9.5, "#5a4848", 1.8);
+      // white ruff
+      for (let i = 0; i < 7; i++) eo(c, -7 + i * 2.3, -5 + Math.abs(i - 3) * 0.5, 2.4, 2.2, "#e8e0d0", 1);
+      // bald neck/head
+      limb(c, 0, -5, 3, -12 + h, "#e8a0a8", 2.8);
+      eo(c, 4, -14 + h, 5, 4.4, "#e8a0a8", 1.6);
+      poly2(c, [7, -16 + h, 13, -13 + h, 11, -10 + h, 7, -12 + h], "#e8d8a0", OUT);
+      gEye(c, 4.5, -15 + h, 1.6, P.e);
+      line(c, 2, -18 + h, 7, -17 + h, OUT, 1.3);
+      ooze(c, 11, -10 + h, P.e, t2);
+    },
+    harpy(c, t2, P) {
+      const fl = Math.sin(t2 * 10) * 0.4, b = Math.sin(t2 * 5) * 2;
+      c.save();
+      c.translate(0, -5 + b);
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.scale(sd, 1);
+        c.rotate(-0.4 + fl);
+        poly2(c, [4, -2, 18, -12, 20, -6, 17, -4, 19, 0, 14, 0, 15, 4, 6, 5], "#4a6ab8", OUT);
+        c.restore();
+      }
+      eo(c, 0, 0, 8, 9, "#5a7ac8", 1.8);
+      ell(c, 0, 3, 5, 5, "#c8d8f0");
+      for (let i = 0; i < 3; i++) line(c, -3 + i * 3, 1, -3 + i * 3, 3, "#5a7ac8", 0.8);
+      // horn tufts
+      for (const sd of [-1, 1]) poly2(c, [sd * 3, -7, sd * 8, -14, sd * 6, -6], "#4a6ab8", OUT);
+      eo(c, -3, -3, 3.4, 3.4, "#e8e0f0", 1);
+      eo(c, 3, -3, 3.4, 3.4, "#e8e0f0", 1);
+      gEye(c, -3, -3, 2, P.e);
+      gEye(c, 3, -3, 2, P.e);
+      poly2(c, [-1.5, 0, 1.5, 0, 0, 3], "#e8b04a", OUT);
+      // talons out
+      for (const sd of [-1, 1]) {
+        limb(c, sd * 3, 8, sd * 4, 13, "#e8b04a", 1.6);
+        for (const k of [-1, 0, 1]) line(c, sd * 4, 13, sd * 4 + k * 1.6, 15.5, OUT, 1);
+      }
+      c.restore();
+    },
+    totemGolem(c, t2, P) {
+      const fl = Math.sin(t2 * 4) * 0.2;
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(sd * 7, -14);
+        c.scale(sd, 1);
+        c.rotate(-0.3 + fl);
+        poly2(c, [0, 0, 12, -8, 14, -2, 10, 0, 12, 4, 0, 4], "#8a5a3a", OUT);
+        line(c, 2, 1, 12, -6, "#c8a06a", 1);
+        c.restore();
+      }
+      const faces = [[10, "#6a4a3a", "#e8b04a"], [-1, "#7a5a8a", "#c58bff"], [-13, "#8a5a3a", "#6ad0c8"]];
+      for (const [y, col, ac] of faces) {
+        poly2(c, [-9, y - 5, 9, y - 5, 8, y + 5, -8, y + 5], col, OUT);
+        line(c, -8, y - 3.5, 8, y - 3.5, ac, 1.2);
+        eyes2g(c, 0, y - 0.5, 3.4, 1.6, P.e);
+        poly2(c, [-1.5, y + 1, 1.5, y + 1, 0, y + 4], ac, OUT);
+      }
+      poly2(c, [-6, -18, 0, -25, 6, -18], "#e8b04a", OUT);
+      gEye(c, 0, -20, 1.4, P.e);
+    },
+    stormSovereign(c, t2, P) {
+      const fl = Math.sin(t2 * 2.5) * 0.15;
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(sd * 6, -6);
+        c.scale(sd, 1);
+        c.rotate(-0.5 + fl);
+        for (let i = 0; i < 5; i++) {
+          c.save();
+          c.rotate(i * 0.24);
+          eo(c, 11, 0, 11, 3, i % 2 ? "#3a4a8a" : "#6a7ac8", 1.2);
+          c.restore();
+        }
+        c.restore();
+      }
+      for (const sd of [-1, 1]) {
+        limb(c, sd * 4, 8, sd * 5, 13, "#e8b04a", 2);
+        for (const k of [-1, 0, 1]) line(c, sd * 5, 13, sd * 5 + k * 2, 15, OUT, 1.2);
+      }
+      eo(c, 0, 1, 10, 11, "#4a5a9a", 1.9);
+      ell(c, 0, 4, 6, 6.5, "#c8d0f0");
+      eo(c, 0, -11, 7.5, 7, "#e8ecf8", 1.8);
+      poly2(c, [3, -10, 12, -7, 4, -5], "#e8b04a", OUT);
+      line(c, 5, -7, 11, -7.2, OUT, 0.8);
+      gEye(c, 1, -12, 2.2, P.e);
+      line(c, -2, -15, 4, -13.5, OUT, 1.5);
+      crownG(c, -1, -17, 1);
+      bolt(c, -14, -20, 1, t2);
+      bolt(c, 12, -22, 0.8, t2 + 0.5);
+    },
+    // DRAGONS (race)
+    hatchling(c, t2, P) {
+      const pk = Math.max(0, Math.sin(t2 * 2)) * 2;
+      // egg bottom shell
+      c.beginPath();
+      c.moveTo(-11, 0);
+      c.lineTo(-7, -3);
+      c.lineTo(-4, 1);
+      c.lineTo(0, -3);
+      c.lineTo(4, 1);
+      c.lineTo(8, -3);
+      c.lineTo(11, 0);
+      c.quadraticCurveTo(12, 14, 0, 14);
+      c.quadraticCurveTo(-12, 14, -11, 0);
+      c.closePath();
+      c.fillStyle = "#e8dff0";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.8;
+      c.stroke();
+      for (const [x, y] of [[-5, 7], [4, 9], [1, 4]]) circ(c, x, y, 1.4, "#b08ae6");
+      c.save();
+      c.translate(0, -pk);
+      for (const sd of [-1, 1]) poly2(c, [sd * 5, -6, sd * 12, -12, sd * 10, -4], P.d, OUT);
+      eo(c, 0, -6, 7.5, 7, P.b, 1.8);
+      poly2(c, [-4, -12, -6, -17, -1, -13], "#e8dff0", OUT);
+      poly2(c, [2, -13, 5, -17, 5, -11], "#e8dff0", OUT);
+      eyes2g(c, 0, -7, 3, 2, P.e, false);
+      teeth(c, -1.5, 1.5, -2.8, 1, 1.4);
+      c.restore();
+      // shell cap on head
+      c.save();
+      c.translate(0, -15 - pk * 1.5);
+      c.rotate(-0.3);
+      poly2(c, [-6, 2, -4, -2, 0, 1, 3, -2, 6, 2], "#e8dff0", OUT);
+      c.restore();
+    },
+    ashWhelp(c, t2, P) {
+      const st = Math.sin(t2 * 10) * 1.6;
+      tailCurve(c, -9, 4, -16, 2, -17, -6, "#4a3a4a", 3);
+      quad4(c, "#3a2a3a", st);
+      eo(c, 0, 3, 11, 7, "#5a4a5a", 1.8);
+      for (let i = 0; i < 3; i++) poly2(c, [-6 + i * 4, -3, -4 + i * 4, -7, -2 + i * 4, -3], "#ff8a3a", OUT);
+      eo(c, 11, -4, 6.5, 5.5, "#5a4a5a", 1.7);
+      eo(c, 16, -2, 3.5, 2.6, "#5a4a5a", 1.3);
+      gEye(c, 12, -6, 1.9, "#ffd75a");
+      line(c, 10, -8.5, 14, -7.5, OUT, 1.3);
+      // smoke puffs
+      for (let i = 0; i < 2; i++) {
+        const k = (t2 * 1.2 + i * 0.5) % 1;
+        c.globalAlpha = (1 - k) * 0.7;
+        circ(c, 19 + k * 4, -4 - k * 8, 1.6 + k * 2.5, "#8a8090");
+      }
+      c.globalAlpha = 1;
+    },
+    wyvern(c, t2, P) {
+      const fl = Math.sin(t2 * 7) * 0.3, b = Math.sin(t2 * 4) * 1.2;
+      c.save();
+      c.translate(0, b);
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(sd * 4, -3);
+        c.scale(sd, 1);
+        c.rotate(-0.3 + fl);
+        poly2(c, [0, 0, 6, -12, 16, -10, 18, -2, 14, 0, 15, 5, 9, 4, 5, 8], P.d, OUT);
+        line(c, 0, 0, 16, -10, OUT, 1);
+        c.restore();
+      }
+      tailCurve(c, -3, 7, -12, 12, -15, 6, P.b, 2.6);
+      poly2(c, [-17, 4, -14, 1, -14, 8], "#c9a0ff", OUT);
+      for (const sd of [-1, 1]) limb(c, sd * 3, 7, sd * 4, 13, P.d, 2.2);
+      eo(c, 0, 3, 6.5, 7, P.b, 1.7);
+      ell(c, 0, 5, 3.6, 4.5, P.l);
+      spikes(c, [[-3, -3, -0.4], [0, -4.5, 0], [3, -3, 0.4]], "#c9a0ff", 4.5);
+      eo(c, 3, -9, 5.5, 5, P.b, 1.6);
+      eo(c, 8, -8, 3.6, 2.6, P.b, 1.2);
+      gEye(c, 3, -10, 1.7, P.e);
+      line(c, 1, -12.5, 5, -11.5, OUT, 1.2);
+      c.restore();
+    },
+    basilisk(c, t2, P) {
+      for (let i = 0; i < 5; i++) {
+        const a = Math.PI - i * 0.5;
+        eo(c, Math.cos(a) * 9, 11 + Math.sin(a) * 2.5, 5 - i * 0.2, 3.6, i % 2 ? "#4a6a5a" : "#3a5a4a", 1.4);
+      }
+      let hx = 0, hy = 0;
+      for (let i = 0; i < 5; i++) {
+        const u = i / 4;
+        hx = 7 + Math.sin(u * 3 + t2 * 2) * 4 - u * 3;
+        hy = 9 - u * 15;
+        eo(c, hx, hy, 4.6 - u * 0.6, 3.8, i % 2 ? "#4a6a5a" : "#3a5a4a", 1.3);
+      }
+      // frill
+      for (let i = 0; i < 5; i++) {
+        const a = -2.7 + i * 0.4;
+        poly2(c, [hx, hy - 3, hx + Math.cos(a) * 12, hy - 3 + Math.sin(a) * 11, hx + Math.cos(a + 0.3) * 10, hy - 3 + Math.sin(a + 0.3) * 9], "#8a3aa8", OUT);
+      }
+      eo(c, hx, hy - 4, 6, 5, "#4a6a5a", 1.6);
+      eo(c, hx + 5, hy - 3, 3.6, 2.4, "#4a6a5a", 1.2);
+      // petrifying eyes
+      c.save();
+      c.shadowColor = "#ffd75a";
+      c.shadowBlur = 0;
+      circ(c, hx, hy - 5, 2.4, "#ffd75a");
+      c.restore();
+      line(c, hx, hy - 7, hx, hy - 3, OUT, 0.9);
+      line(c, hx + 7, hy - 2.5, hx + 10, hy - 2 + Math.sin(t2 * 9), "#c8326a", 0.9);
+    },
+    hornedTerror(c, t2, P) {
+      const st = Math.sin(t2 * 7) * 1.4;
+      tailCurve(c, -10, 4, -16, 6, -18, 0, P.d, 3.2);
+      quad4(c, P.d, st, [-9, -4, 4, 9], 4, 13, 4);
+      eo(c, -1, 2, 12, 8, P.b, 1.9);
+      ell(c, -1, 5, 8, 3.5, P.l);
+      for (let i = 0; i < 4; i++) poly2(c, [-9 + i * 4, -4, -7.5 + i * 4, -8, -6 + i * 4, -4], P.d, OUT);
+      // frill shield
+      c.beginPath();
+      c.arc(9, -5, 9, Math.PI * 0.75, Math.PI * 1.9);
+      c.closePath();
+      c.fillStyle = "#c9a0ff";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      for (let i = 0; i < 4; i++) {
+        const a = Math.PI * 0.85 + i * 0.32;
+        poly2(c, [9 + Math.cos(a) * 8, -5 + Math.sin(a) * 8, 9 + Math.cos(a + 0.12) * 12, -5 + Math.sin(a + 0.12) * 12, 9 + Math.cos(a + 0.24) * 8, -5 + Math.sin(a + 0.24) * 8], "#e8dff0", OUT);
+      }
+      eo(c, 12, -2, 6.5, 5.5, P.b, 1.7);
+      poly2(c, [14, -6, 20, -13, 17, -4], "#e8dff0", OUT);
+      poly2(c, [10, -6, 11, -14, 13, -6], "#e8dff0", OUT);
+      poly2(c, [16, 0, 21, -2, 17, 2], "#e8dff0", OUT);
+      gEye(c, 12.5, -3, 1.9, P.e);
+      line(c, 10.5, -5.5, 14.5, -4.5, OUT, 1.3);
+    },
+    obsidian(c, t2, P) {
+      const st = Math.sin(t2 * 4) * 1.2;
+      tailCurve(c, -10, 6, -18, 8, -19, -2, "#2a2438", 4);
+      poly2(c, [-21, -2, -18, -8, -17, -1], "#8a5aff", OUT);
+      quad4(c, "#1e1a2a", st, [-10, -4, 5, 11], 5, 14, 4.6);
+      eo(c, 0, 2, 13, 10, "#2e2840", 2);
+      // crystal shards growing out
+      for (const [x, y, a, h] of [[-8, -5, -0.4, 9], [-3, -8, -0.1, 12], [3, -7, 0.25, 10], [8, -4, 0.5, 7]]) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(a);
+        c.save();
+        c.shadowColor = "#8a5aff";
+        c.shadowBlur = 0;
+        poly2(c, [-2.6, 2, 0, -h, 2.6, 2], "#6a3ad0", OUT);
+        c.restore();
+        line(c, -0.5, 0, 0, -h + 2, "#c9a0ff", 0.8);
+        c.restore();
+      }
+      for (const [x, y] of [[-6, 4], [2, 6], [6, 1]]) line(c, x, y, x + 3, y + 3, "#8a5aff", 1);
+      eo(c, 13, -4, 7.5, 6.5, "#2e2840", 1.8);
+      eo(c, 18, -2, 4, 3, "#2e2840", 1.3);
+      poly2(c, [10, -9, 9, -16, 13, -10], "#6a3ad0", OUT);
+      teeth(c, 15, 20, -0.4, 3, 1.8);
+      gEye(c, 13, -5, 2.2, "#b06bff");
+      line(c, 10.5, -8, 15, -6.5, OUT, 1.4);
+    },
+    abyssalWyrm(c, t2, P) {
+      IR.wyrm(c, t2, { ...P, b: "#3a2a7a", l: "#5a4aa0", d: "#1a1040", w: "#2a1a5a", e: "#c58bff", a: "#8a6aff" });
+    },
+    // BEASTS
+    blightPup(c, t2, P) {
+      const wag = Math.sin(t2 * 12) * 0.5;
+      c.save();
+      c.translate(-9, 6);
+      c.rotate(-0.8 + wag);
+      eo(c, 0, -4, 1.8, 4.5, P.d, 1.2);
+      c.restore();
+      eo(c, -2, 7, 8, 6, P.b, 1.8);
+      for (const sd of [-1, 1]) eo(c, sd * 4, 12.5, 2.8, 2, P.l, 1.2);
+      eo(c, 2, -5, 9, 8, P.b, 1.9);
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(2 + sd * 7, -9);
+        c.rotate(sd * 0.5);
+        eo(c, 0, 3, 3, 6, P.d, 1.4);
+        c.restore();
+      }
+      eo(c, 4, -2, 4.4, 3.2, P.l, 1.2);
+      circ(c, 5.5, -3.2, 1.2, OUT);
+      eyes2g(c, 2, -7, 3.6, 2.1, P.e, false);
+      line(c, 0.5, -10.5, 3, -9.5, OUT, 1);
+      poly2(c, [3, 0, 4, 2.6, 5, 0], "#f4efe2", OUT);
+      ooze(c, 6, 1, P.e, t2);
+    },
+    thornBoar(c, t2, P) {
+      const st = Math.sin(t2 * 11) * 1.6;
+      quad4(c, "#3a2a2a", st);
+      eo(c, -1, 2, 12, 8, "#6a4a42", 1.9);
+      for (let i = 0; i < 5; i++) {
+        c.save();
+        c.translate(-9 + i * 4, -4);
+        c.rotate(-0.4 + i * 0.12);
+        poly2(c, [-1.5, 0, 1.5, 0, 0, -6], "#6aa04a", OUT);
+        c.restore();
+      }
+      eo(c, 11, -1, 6.5, 6, "#6a4a42", 1.7);
+      poly2(c, [8, -6, 9, -11, 11, -6], "#6a4a42", OUT);
+      eo(c, 16, 1, 3.4, 3, "#c8908a", 1.3);
+      circ(c, 15.3, 0.6, 0.7, OUT);
+      circ(c, 16.8, 0.6, 0.7, OUT);
+      tailCurve(c, 14, 4, 17, 5, 17, 0, "#f4efe2", 1.4);
+      gEye(c, 11.5, -3, 1.8, P.e);
+      line(c, 9.5, -5.5, 13.5, -4.5, OUT, 1.3);
+    },
+    infectedWolf(c, t2, P) {
+      IR.beast(c, t2, { ...P, tier: 1 });
+    },
+    spikyBear(c, t2, P) {
+      const sw = Math.sin(t2 * 3);
+      for (const sd of [-1, 1]) {
+        limb(c, sd * 5, 6, sd * 6, 13, "#4a3a2a", 4.2);
+        eo(c, sd * 6.5, 13.5, 3.6, 2, "#3a2a1a", 1.1);
+      }
+      eo(c, 0, 1, 11, 11, "#6a5038", 1.9);
+      ell(c, 0, 4, 6.5, 6.5, "#a8865a");
+      spikes(c, [[-10, -2, -1.2], [-9, -7, -0.8], [9, -7, 0.8], [10, -2, 1.2]], "#c58bff", 5);
+      for (const sd of [-1, 1]) {
+        limb3(c, sd * 9, -3, sd * 14, 1 + sw * sd, sd * 13, 6, "#6a5038", 3.6);
+        for (const k of [-1, 0, 1]) line(c, sd * 13 + k * 1.4, 7, sd * 13 + k * 1.8, 9.5, "#f4efe2", 0.9);
+      }
+      eo(c, 0, -11, 8, 7, "#6a5038", 1.8);
+      for (const sd of [-1, 1]) eo(c, sd * 6, -16, 2.8, 2.6, "#6a5038", 1.3);
+      eo(c, 0, -8, 4, 3, "#a8865a", 1.2);
+      circ(c, 0, -9, 1.2, OUT);
+      teeth(c, -2, 2, -6.8, 2, 1.6);
+      eyes2g(c, 0, -12.5, 3.4, 1.7, P.e);
+    },
+    venomRhino(c, t2, P) {
+      const st = Math.sin(t2 * 8) * 1.4;
+      quad4(c, "#4a4a5a", st, [-9, -4, 4, 9], 5, 14, 4.4);
+      eo(c, -1, 2, 13, 9, "#7a7a8a", 2);
+      for (const [x, y] of [[-6, 0], [2, -3], [-1, 5]]) circ(c, x, y, 1.6, "#9aff6a");
+      poly2(c, [-6, -6, 4, -8, 6, -2, -4, -2], "#6a6a7a", OUT);
+      eo(c, 12, 0, 7, 6.2, "#7a7a8a", 1.8);
+      eo(c, 17, 2, 3.6, 3.6, "#8a8a9a", 1.3);
+      // horn dripping venom
+      c.save();
+      c.shadowColor = "#9aff6a";
+      c.shadowBlur = 0;
+      poly2(c, [16, -2, 21, -13, 19, -1], "#c8e8a0", OUT);
+      c.restore();
+      poly2(c, [13, -5, 15, -9, 15, -4], "#c8e8a0", OUT);
+      ooze(c, 20, -8, "#9aff6a", t2);
+      poly2(c, [8, -5, 7, -10, 11, -6], "#7a7a8a", OUT);
+      gEye(c, 12, -2, 1.7, P.e);
+      line(c, 10, -4.5, 14, -3.5, OUT, 1.3);
+    },
+    mammoth(c, t2, P) {
+      const st = Math.sin(t2 * 5) * 1.2, tr = Math.sin(t2 * 3) * 0.3;
+      quad4(c, "#4a3828", st, [-10, -5, 4, 9], 6, 14, 5);
+      eo(c, -2, 0, 14, 11, "#6a4c38", 2);
+      // shaggy fur fringe
+      for (let i = 0; i < 7; i++) poly2(c, [-14 + i * 4, 6, -12 + i * 4, 11, -10 + i * 4, 6], "#5a3c28", OUT);
+      // hump spikes
+      spikes(c, [[-8, -9, -0.4], [-3, -11, -0.1], [2, -10, 0.2]], "#c58bff", 4.5);
+      eo(c, 11, -5, 8, 7.5, "#6a4c38", 1.9);
+      eo(c, 6, -4, 4, 6, "#5a3c28", 1.4);
+      // trunk
+      c.save();
+      c.translate(16, -2);
+      c.rotate(tr);
+      tailCurve(c, 0, 0, 4, 8, 1, 12, "#6a4c38", 3.4);
+      c.restore();
+      // tusks
+      for (const o of [0, 1.5]) tailCurve(c, 14 + o, 1, 21 + o, 5, 21 + o, -4, "#f4efe2", 2);
+      gEye(c, 12, -7, 1.9, P.e);
+      line(c, 10, -10, 14, -9, OUT, 1.4);
+    },
+    apexAlpha(c, t2, P) {
+      const sw = Math.sin(t2 * 4), pound = Math.max(0, Math.sin(t2 * 2)) * 2;
+      for (const sd of [-1, 1]) limb(c, sd * 5, 6, sd * 7, 13, "#2a2230", 4.4);
+      eo(c, 0, -1, 12, 11, "#3a3044", 2);
+      ell(c, 0, 1, 7, 7, "#6a5a70");
+      for (const sd of [-1, 1]) {
+        limb3(c, sd * 10, -6, sd * 16, 2 - pound, sd * 15, 10, "#3a3044", 5);
+        eo(c, sd * 15, 11, 4, 3, "#2a2230", 1.4);
+      }
+      // silver back stripe / spikes
+      spikes(c, [[-6, -10, -0.5], [0, -12, 0], [6, -10, 0.5]], "#c58bff", 5);
+      eo(c, 0, -13, 7.5, 6.5, "#3a3044", 1.8);
+      eo(c, 0, -10.5, 5, 3.6, "#6a5a70", 1.2);
+      line(c, -5, -16, 5, -16, OUT, 2.2);
+      eyes2g(c, 0, -14, 2.8, 1.6, P.e, false);
+      maw(c, 0, -9, 3.2, 1.8);
+      crownG(c, 0, -19, 0.7);
+      ooze(c, 3, -7, P.e, t2 + sw);
+    },
+    // AMPHIBIANS
+    tadpole(c, t2, P) {
+      IR.toad(c, t2, { ...P, tadpole: true });
+    },
+    newt(c, t2, P) {
+      const st = Math.sin(t2 * 12) * 1.4, w = Math.sin(t2 * 6) * 2;
+      tailCurve(c, -6, 8, -13, 8 + w, -18, 6 - w, "#e07a3a", 3);
+      quad4(c, "#c05a2a", st, [-6, -2, 4, 8], 8, 13, 2);
+      eo(c, 1, 8, 9, 4.6, "#e07a3a", 1.7);
+      for (const [x, y] of [[-4, 6], [1, 5], [5, 7]]) circ(c, x, y, 1.2, "#2a1f33");
+      eo(c, 11, 5, 5, 4, "#e07a3a", 1.5);
+      eyes2g(c, 12, 3.5, 2, 1.5, P.e, false);
+      line(c, 12, 7, 16, 6.5, OUT, 1);
+    },
+    toxicToad(c, t2, P) {
+      IR.toad(c, t2, { ...P, tier: 1 });
+    },
+    spinyLizard(c, t2, P) {
+      const run = Math.sin(t2 * 12) * 1.8, fr = 1 + Math.max(0, Math.sin(t2 * 3)) * 0.2;
+      tailCurve(c, -4, 6, -14, 10, -18, 4, "#7a8a3a", 2.6);
+      limb3(c, -2, 6, -4 + run, 10, -2 + run, 14, "#5a6a2a", 2.4);
+      limb3(c, 2, 6, 4 - run, 10, 6 - run, 14, "#5a6a2a", 2.4);
+      eo(c, 0, 1, 6, 8, "#7a8a3a", 1.7);
+      ell(c, 1, 3, 3.4, 5, "#c8d08a");
+      // frill
+      c.save();
+      c.translate(3, -9);
+      c.scale(fr, fr);
+      for (let i = 0; i < 7; i++) {
+        const a = -2.9 + i * 0.45;
+        poly2(c, [0, 0, Math.cos(a) * 11, Math.sin(a) * 10, Math.cos(a + 0.4) * 11, Math.sin(a + 0.4) * 10], i % 2 ? "#e07a3a" : "#d84a6a", OUT);
+      }
+      c.restore();
+      eo(c, 4, -9, 5.5, 4.6, "#7a8a3a", 1.6);
+      maw(c, 8, -7, 2.4, 1.6);
+      gEye(c, 4, -11, 1.6, P.e);
+      limb(c, 3, -2, 8, 1, "#5a6a2a", 1.6);
+    },
+    axolotl(c, t2, P) {
+      const w = Math.sin(t2 * 5) * 0.4;
+      tailCurve(c, -6, 6, -14, 4, -17, -1 + w * 4, "#e8a0d0", 4);
+      quad4(c, "#c880b0", Math.sin(t2 * 10), [-5, -1, 4, 8], 8, 13, 2.2);
+      eo(c, 0, 6, 9, 5.5, "#e8a0d0", 1.7);
+      ell(c, 0, 8, 6, 2.5, "#f8c8e0");
+      eo(c, 10, 0, 8, 6.5, "#e8a0d0", 1.8);
+      // external gills
+      for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {
+        c.save();
+        c.translate(10 + sd * 6, -3);
+        c.rotate(sd * (0.4 + i * 0.5) - Math.PI / 2 + w * 0.3);
+        poly2(c, [0, -1, 7, 0, 0, 1], "#b06bff", OUT);
+        c.restore();
+      }
+      eyes2g(c, 10, -1, 3.4, 1.6, P.e, false);
+      c.beginPath();
+      c.arc(10, 2, 3, 0.2, Math.PI - 0.2);
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.1;
+      c.stroke();
+      ooze(c, 2, 11, "#c9ff4a", t2);
+    },
+    marshMonitor(c, t2, P) {
+      const st = Math.sin(t2 * 6) * 1.4, jw = Math.abs(Math.sin(t2 * 2)) * 2;
+      tailCurve(c, -10, 6, -20, 10, -22, 2, "#4a5a3a", 5);
+      for (const [x, y] of [[-16, 6], [-20, 5]]) poly2(c, [x - 2, y, x, y - 3, x + 2, y], "#7a8a5a", OUT);
+      quad4(c, "#334028", st, [-9, -4, 5, 10], 6, 14, 4);
+      eo(c, -1, 3, 13, 8, "#4a5a3a", 1.9);
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 2; k++) eo(c, -9 + i * 5, -2 + k * 3, 2, 1.4, "#5f7048", 0.8);
+      ell(c, 0, 7, 9, 3, "#9aa078");
+      // long snout head
+      eo(c, 13, -1, 7, 5.5, "#4a5a3a", 1.7);
+      poly2(c, [15, -4, 25, -2, 24, 0, 15, 1], "#4a5a3a", OUT);
+      poly2(c, [15, 2, 24, 1 + jw, 23, 3 + jw, 15, 4], "#5f7048", OUT);
+      teeth(c, 16, 24, 0, 5, 1.6);
+      gEye(c, 12, -3, 2, P.e);
+      line(c, 10, -5.5, 15, -5, OUT, 1.4);
+      ooze(c, 22, 3, P.e, t2);
+    },
+    swampGolem(c, t2, P) {
+      const sw = Math.sin(t2 * 3);
+      for (const sd of [-1, 1]) limb(c, sd * 6, 7, sd * 7, 14, "#3a4a2a", 5);
+      eo(c, 0, 0, 13, 12, "#4a5a34", 2);
+      // mud drips + moss
+      for (const [x, y] of [[-8, 6], [5, 8], [9, -2]]) ooze(c, x, y, "#6a5030", t2 + x);
+      for (const [x, y, r] of [[-6, -6, 4], [4, -9, 4.5], [9, -3, 3]]) eo(c, x, y, r, r * 0.6, "#6a9a3a", 1);
+      for (const sd of [-1, 1]) {
+        limb3(c, sd * 12, -3, sd * 17, 3 + sw * sd, sd * 16, 10, "#4a5a34", 4.4);
+        eo(c, sd * 16, 11, 4, 3.4, "#3a4a2a", 1.4);
+      }
+      // lily pad hat with flower
+      eo(c, 0, -14, 9, 3, "#5f9a3a", 1.4);
+      c.save();
+      c.shadowColor = "#d18bff";
+      c.shadowBlur = 0;
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * TAU3;
+        circ(c, 2 + Math.cos(a) * 2, -16 + Math.sin(a) * 1.4, 1.6, "#d18bff");
+      }
+      c.restore();
+      circ(c, 2, -16, 1, "#ffd75a");
+      eyes2g(c, 0, -4, 4, 2.2, P.e);
+      maw(c, 0, 3, 5, 2.4);
+    },
+    // ARACHNIDS
+    spiderling(c, t2, P) {
+      IR.spider(c, t2, { ...P, tier: 0, mark: true });
+    },
+    silkSwarmer(c, t2, P) {
+      const st = Math.sin(t2 * 14) * 1.3;
+      for (let i = 0; i < 4; i++) {
+        const ph = i % 2 ? st : -st;
+        limb3(c, 0, 4, -9 - i, -1 + i * 3 + ph, -12 - i, 12, "#c8c0d0", 1.3);
+        limb3(c, 0, 4, 9 + i, -1 + i * 3 - ph, 12 + i, 12, "#c8c0d0", 1.3);
+      }
+      // fluffy body
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * TAU3;
+        circ(c, Math.cos(a) * 8, 1 + Math.sin(a) * 7, 4, "#f4f0f8");
+      }
+      eo(c, 0, 1, 9, 8, "#f4f0f8", 1.6);
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * TAU3;
+        c.beginPath();
+        c.arc(Math.cos(a) * 8, 1 + Math.sin(a) * 7, 4, a - 1, a + 1);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.4;
+        c.stroke();
+      }
+      for (const [x, y, r] of [[-3, -1, 2], [3, -1, 2], [-5, 2.5, 1.2], [0, 2, 1.2], [5, 2.5, 1.2]]) gEye(c, x, y, r, P.e);
+      poly2(c, [-1.5, 6, 0, 9, 1.5, 6], "#c9ff4a", OUT);
+    },
+    voidScorpion(c, t2, P) {
+      IR.spider(c, t2, { ...P, tier: 1, scorpion: true });
+    },
+    chitinStalker(c, t2, P) {
+      const st = Math.sin(t2 * 6) * 1.5;
+      for (const sd of [-1, 1]) for (let i = 0; i < 2; i++) limb3(c, sd * 2, 2 + i * 2, sd * (10 + i * 3), -8 + i * 4 + (sd * st), sd * (13 + i * 3), 14, P.d, 1.4);
+      eo(c, -5, 2, 8, 5, P.b, 1.7);
+      for (let i = 0; i < 3; i++) line(c, -10 + i * 3.5, -1, -10 + i * 3.5, 5, P.d, 1);
+      // upright thorax + scythe arms (mantis-like)
+      limb(c, 2, 0, 5, -9, P.b, 4);
+      eo(c, 6, -13, 5, 4.4, P.b, 1.6);
+      for (const [x, r] of [[4.5, 1.5], [7.5, 1.5]]) gEye(c, x, -14, r, P.e);
+      for (const sd of [-1, 1]) line(c, 5 + sd * 2, -17, 4 + sd * 5, -23, OUT, 1);
+      for (const k of [0, 1]) {
+        const a = Math.sin(t2 * 3 + k) * 0.25;
+        c.save();
+        c.translate(5, -7);
+        c.rotate(a + k * 0.3);
+        limb(c, 0, 0, 8, -2, P.b, 2.2);
+        poly2(c, [7, -3, 13, -11, 10, -2], "#e8dff0", OUT);
+        c.restore();
+      }
+    },
+    webWeaver(c, t2, P) {
+      // web backdrop
+      c.save();
+      c.globalAlpha = 0.55;
+      c.strokeStyle = "#e8e0f0";
+      c.lineWidth = 0.7;
+      for (let i = 0; i < 8; i++) {
+        const a = i / 8 * TAU3;
+        line(c, 0, -12, Math.cos(a) * 15, -12 + Math.sin(a) * 15, "#e8e0f0", 0.7);
+      }
+      for (const r of [5, 9, 13]) {
+        c.beginPath();
+        for (let i = 0; i <= 8; i++) {
+          const a = i / 8 * TAU3;
+          i ? c.lineTo(Math.cos(a) * r, -12 + Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, -12 + Math.sin(a) * r);
+        }
+        c.stroke();
+      }
+      c.restore();
+      const dn = Math.sin(t2 * 2) * 2;
+      line(c, 0, -12, 0, -2 + dn, "#f4f0f8", 0.9);
+      c.save();
+      c.translate(0, 4 + dn);
+      c.rotate(Math.PI);
+      for (let i = 0; i < 4; i++) {
+        const k = Math.sin(t2 * 6 + i) * 1;
+        limb3(c, 0, 0, -8, -4 + i * 3 + k, -10, -1 + i * 3, P.d, 1.3);
+        limb3(c, 0, 0, 8, -4 + i * 3 - k, 10, -1 + i * 3, P.d, 1.3);
+      }
+      eo(c, 0, 5, 7, 6, P.b, 1.7);
+      poly2(c, [0, 2, 2, 5, 0, 8, -2, 5], "#ff5a8a", OUT);
+      eo(c, 0, -3, 4.6, 4, P.b, 1.5);
+      c.restore();
+      for (const [x, y, r] of [[-1.6, 6.5 + dn, 1.3], [1.6, 6.5 + dn, 1.3], [0, 8.5 + dn, 1]]) gEye(c, x, y, r, P.e);
+    },
+    matriarch(c, t2, P) {
+      const st = Math.sin(t2 * 6) * 1.4;
+      for (let i = 0; i < 4; i++) {
+        const ph = i % 2 ? st : -st;
+        limb3(c, 2, 2, -12 - i * 1.5, -8 + i * 4 + ph, -16 - i, 13, P.d, 2.2);
+        limb3(c, 2, 2, 14 + i * 1.5, -8 + i * 4 - ph, 18 + i, 13, P.d, 2.2);
+      }
+      // huge abdomen with skull marking
+      eo(c, -6, -2, 13, 11, P.b, 2);
+      ell(c, -10, -7, 4, 2.4, P.l);
+      c.save();
+      c.shadowColor = P.e;
+      c.shadowBlur = 0;
+      eo(c, -6, -2, 4.4, 4, "#c9ff4a", 1.2);
+      c.restore();
+      circ(c, -7.5, -2.5, 1.1, OUT);
+      circ(c, -4.5, -2.5, 1.1, OUT);
+      line(c, -6, 0, -6, 2, OUT, 1);
+      // eggs carried on back
+      for (const [x, y] of [[-14, -10], [-10, -13], [-5, -13], [-1, -10]]) eo(c, x, y, 2.6, 2.2, "#e8dff0", 1);
+      eo(c, 8, 4, 7.5, 6.5, P.b, 1.8);
+      for (const [x, y, r] of [[6, 1, 1.9], [10, 1, 1.9], [5, 4, 1.3], [11, 4, 1.3], [8, -1.5, 1.2]]) gEye(c, x, y, r, P.e);
+      for (const sd of [-1, 1]) tailCurve(c, 8 + sd * 2, 8, 8 + sd * 3, 12, 8 + sd * 1, 13, "#e8dff0", 1.6);
+      crownG(c, 8, -2, 0.8);
+    },
+    hiveColossus(c, t2, P) {
+      const sw = Math.sin(t2 * 3);
+      for (const sd of [-1, 1]) limb(c, sd * 6, 8, sd * 7, 14, "#4a3a3a", 5);
+      // rocky hive body
+      c.beginPath();
+      c.moveTo(-13, 10);
+      c.quadraticCurveTo(-15, -12, 0, -18);
+      c.quadraticCurveTo(15, -12, 13, 10);
+      c.closePath();
+      c.fillStyle = "#6a5a50";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 2;
+      c.stroke();
+      for (let i = 0; i < 4; i++) {
+        c.beginPath();
+        c.ellipse(0, -12 + i * 6, 11 - Math.abs(i - 1.5) * 1.6, 1.8, 0, 0, Math.PI);
+        c.strokeStyle = "#4a3a32";
+        c.lineWidth = 1;
+        c.stroke();
+      }
+      // holes with glowing eyes
+      for (const [x, y] of [[-6, -6], [6, -8], [-7, 4], [7, 3], [0, -13]]) {
+        eo(c, x, y, 2.6, 2.2, "#1a0b22", 1);
+        circ(c, x, y, 1, P.e);
+      }
+      // spiderlings crawling out
+      for (let i = 0; i < 2; i++) {
+        const k = (t2 * 0.5 + i * 0.5) % 1, x = (i ? 7 : -6) + (i ? 1 : -1) * k * 8, y = (i ? 3 : -6) + k * 10;
+        circ(c, x, y, 1.8, P.b);
+        for (const sd of [-1, 1]) line(c, x, y, x + sd * 2.5, y + 1.5, OUT, 0.6);
+      }
+      for (const sd of [-1, 1]) {
+        limb3(c, sd * 12, -2, sd * 17, 4 + sw * sd, sd * 16, 10, "#6a5a50", 4.6);
+        eo(c, sd * 16, 11, 4, 3.4, "#4a3a32", 1.4);
+      }
+      eyes2g(c, 0, -2, 3.4, 2.2, P.e);
+      maw(c, 0, 5, 4, 2);
+    },
+    // FLORA
+    rottingSprout(c, t2, P) {
+      IR.plant(c, t2, { ...P, tier: 0 });
+    },
+    toxicSpore(c, t2, P) {
+      const b = Math.abs(Math.sin(t2 * 5)) * 1.5;
+      for (const sd of [-1, 1]) eo(c, sd * 4, 13, 2.8, 1.8, "#c8b8a0", 1.1);
+      eo(c, 0, 6 - b * 0.3, 6.5, 7, "#e8dcc0", 1.7);
+      eyes2g(c, 0, 5, 2.5, 1.6, P.e);
+      teeth(c, -2, 2, 8.6, 2, 1.4);
+      c.save();
+      c.translate(0, -b);
+      c.beginPath();
+      c.moveTo(-14, -2);
+      c.quadraticCurveTo(-13, -17, 0, -17);
+      c.quadraticCurveTo(13, -17, 14, -2);
+      c.quadraticCurveTo(0, 2, -14, -2);
+      c.closePath();
+      c.fillStyle = "#8a4ab8";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.9;
+      c.stroke();
+      for (const [x, y, r] of [[-7, -9, 2.4], [3, -13, 2], [8, -7, 1.8], [-2, -6, 1.4]]) circ(c, x, y, r, "#c9ff4a");
+      c.restore();
+      for (let i = 0; i < 3; i++) {
+        const k = (t2 * 0.6 + i / 3) % 1;
+        c.globalAlpha = (1 - k) * 0.8;
+        circ(c, (i - 1) * 8 + Math.sin(k * 6) * 2, -16 - k * 10, 1.4 + k * 1.6, "#c9ff4a");
+      }
+      c.globalAlpha = 1;
+    },
+    brambleImp(c, t2, P) {
+      const hop = Math.abs(Math.sin(t2 * 8)) * 1.5;
+      c.save();
+      c.translate(0, -hop);
+      for (const sd of [-1, 1]) limb(c, sd * 3, 6, sd * 4, 13, "#5a3f2a", 2.2);
+      tailCurve(c, -5, 6, -12, 6, -13, -1, "#5a3f2a", 1.6);
+      poly2(c, [-15, -1, -12, -5, -11, 0], "#6a8a4a", OUT);
+      eo(c, 0, 2, 7, 7, "#5a3f2a", 1.8);
+      spikes(c, [[-6, -1, -1], [6, 0, 1], [-4, 6, -2.2], [4, 6, 2.2]], "#a6c47a", 3);
+      eo(c, 0, -8, 7.5, 6.5, "#6a4a32", 1.8);
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(sd * 7, -10);
+        c.rotate(sd * 0.9);
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.quadraticCurveTo(4, -5, 0, -10);
+        c.quadraticCurveTo(-4, -5, 0, 0);
+        c.fillStyle = "#6a8a4a";
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+        c.restore();
+      }
+      eyes2g(c, 0, -8, 2.8, 1.7, P.e);
+      c.beginPath();
+      c.moveTo(-3, -4);
+      c.quadraticCurveTo(0, -2, 3, -4);
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.2;
+      c.stroke();
+      poly2(c, [-1.5, -3.6, -0.6, -2, 0.3, -3.4], "#f4efe2");
+      c.restore();
+    },
+    thornVine(c, t2, P) {
+      const sw = Math.sin(t2 * 2.5) * 3, snap = Math.abs(Math.sin(t2 * 3)) * 0.4;
+      eo(c, 0, 12, 10, 3, "#4a3828", 1.4);
+      tailCurve(c, 0, 12, -8 + sw * 0.5, 0, 2 + sw, -8, "#4a6a2a", 3);
+      for (const [x, y, a] of [[-4, 4, -1.4], [-4, -2, 1.3], [0, -5, -1.2]]) {
+        c.save();
+        c.translate(x, y);
+        c.rotate(a);
+        poly2(c, [-1, 0, 1, 0, 0, -4], "#c8a06a", OUT);
+        c.restore();
+      }
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.translate(-2, 6);
+        c.rotate(sd * 0.9);
+        eo(c, 0, -5, 2.6, 5, "#6a9a3a", 1.2);
+        c.restore();
+      }
+      // flytrap head
+      c.save();
+      c.translate(2 + sw, -10);
+      c.rotate(0.2);
+      for (const sd of [-1, 1]) {
+        c.save();
+        c.rotate(sd * (0.25 + snap));
+        c.beginPath();
+        c.ellipse(5, 0, 8, 5, 0, sd > 0 ? 0 : Math.PI, sd > 0 ? Math.PI : TAU3);
+        c.closePath();
+        c.fillStyle = sd > 0 ? "#6a9a3a" : "#7ab84a";
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.5;
+        c.stroke();
+        for (let i = 0; i < 4; i++) {
+          const x = 0 + i * 3.2;
+          poly2(c, [x, 0, x + 1.2, 0, x + 0.6, sd * 3], "#f4efe2", OUT);
+        }
+        c.restore();
+      }
+      ell(c, 6, 0, 4, 1.4 + snap * 3, "#d84a6a");
+      c.restore();
+      gEye(c, 2 + sw, -14, 1.7, P.e);
+    },
+    corruptedBulb(c, t2, P) {
+      IR.plant(c, t2, { ...P, tier: 1 });
+    },
+    fungusGolem(c, t2, P) {
+      const sw = Math.sin(t2 * 3);
+      for (const sd of [-1, 1]) limb(c, sd * 5, 7, sd * 6, 14, "#c8b898", 4.6);
+      eo(c, 0, 2, 10, 10, "#e0d0b0", 1.9);
+      for (const [x, y] of [[-5, 6], [4, 8]]) eo(c, x, y, 2.4, 1.6, "#8a4ab8", 0.9);
+      for (const sd of [-1, 1]) {
+        limb3(c, sd * 9, -2, sd * 15, 3 + sw * sd, sd * 14, 9, "#e0d0b0", 4);
+        // small mushrooms on shoulders
+        c.beginPath();
+        c.ellipse(sd * 10, -6, 4, 3, 0, Math.PI, 0);
+        c.closePath();
+        c.fillStyle = "#c9ff4a";
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.1;
+        c.stroke();
+      }
+      // big cap head
+      c.beginPath();
+      c.moveTo(-16, -8);
+      c.quadraticCurveTo(-15, -24, 0, -24);
+      c.quadraticCurveTo(15, -24, 16, -8);
+      c.quadraticCurveTo(0, -5, -16, -8);
+      c.closePath();
+      c.fillStyle = "#6a3a9a";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 2;
+      c.stroke();
+      for (const [x, y, r] of [[-8, -15, 2.6], [2, -20, 2.2], [9, -13, 2], [-2, -12, 1.6]]) circ(c, x, y, r, "#e8dff0");
+      for (let i = 0; i < 6; i++) line(c, -12 + i * 4.8, -7.5, -11 + i * 4.8, -5.5, "#8a6a5a", 0.8);
+      eyes2g(c, 0, -2, 3.2, 2, P.e);
+      maw(c, 0, 3, 3.5, 1.8);
+    },
+    treant(c, t2, P) {
+      IR.plant(c, t2, { ...P, tier: 2 });
+    }
+  };
+  // race, label, [5 monsters], [2 mid bosses], super dragon
+  var INF_RACES = [
+    ["zombies", "Infected Zombies", [["Rot Slime", "rotSlime"], ["Plague Wisp", "plagueWisp"], ["Shambling Kid", "shamblingKid"], ["Blight Husk", "blightHusk"], ["Crypt Golem", "cryptGolem"]], [["Dark Abomination", "abomination"], ["Undead Titan", "undeadTitan"]],
+      ["Plague Dragon", { b: "#7a9a6a", l: "#2a1a30", d: "#3a4a34", w: "#4a5a44", e: "#9aff6a", wing: "bone", horns: "curl", skull: true, ribs: true }]],
+    ["ants", "Infected Ants", [["Acid Larva", "acidLarva"], ["Void Drone", "voidDrone"], ["Soldier Ant", "soldierAnt"], ["Spiky Swarmer", "spikySwarmer"], ["Pincer Guard", "pincerGuard"]], [["Carapace Golem", "carapaceGolem"], ["Queen Sentinel", "queenSentinel"]],
+      ["Brood Dragon", { b: "#7a4fc0", l: "#b08ae6", d: "#45266e", e: "#c9ff4a", wing: "insect", wing2: "insect", horns: "antenna", segments: true, eyes6: true, tailTip: "stinger" }]],
+    ["fish", "Infected Deep Fish", [["Blight Jelly", "blightJelly"], ["Mutated Puffer", "puffer"], ["Corrupted Angler", "angler"], ["Mutated Eel", "eel"], ["Deep Kraken", "kraken"]], [["Leviathan Maw", "leviathan"], ["Abyssal Siren", "siren"]],
+      ["Abyssal Sea Dragon", { b: "#3a6ab8", l: "#8ac8e8", d: "#1a3a70", w: "#2a5a9a", e: "#c58bff", wing: "fin", horns: "crest", gills: true }]],
+    ["worms", "Infected Worms", [["Slime Maggot", "slimeMaggot"], ["Burrowing Grub", "grub"], ["Toxic Crawler", "toxicCrawler"], ["Void Maw", "voidMaw"], ["Spiked Leech", "leech"]], [["Tunnel Horror", "tunnelHorror"], ["Colossus Worm", "colossusWorm"]],
+      ["Underworld Dragon", { b: "#6a5048", l: "#a8887a", d: "#3a2a24", w: "#5a4a48", e: "#b06bff", wing: "rock", horns: "rock", plates: true, heavy: true }]],
+    ["birds", "Infected Birds", [["Shadow Chick", "shadowChick"], ["Thorn Crow", "thornCrow"], ["Void Raven", "voidRaven"], ["Plague Vulture", "vulture"], ["Sky Harpy", "harpy"]], [["Totem Golem", "totemGolem"], ["Storm Sovereign", "stormSovereign"]],
+      ["Skyfall Dragon", { b: "#4a7ad0", l: "#c8dcf8", d: "#2a4a90", w: "#3a5ab0", e: "#e8d0ff", k: "#e8b04a", wing: "feather", wing2: "feather", horns: "crest", snout: "beak" }]],
+    ["dragons", "Infected Dragons", [["Hatchling Drake", "hatchling"], ["Ash Whelp", "ashWhelp"], ["Spiked Wyvern", "wyvern"], ["Shadow Basilisk", "basilisk"], ["Horned Terror", "hornedTerror"]], [["Obsidian Dragon", "obsidian"], ["Abyssal Wyrm", "abyssalWyrm"]],
+      ["Apocalypse Dragon", { b: "#3a1a5a", l: "#8a4ad0", d: "#1a0a2a", w: "#2a0f45", e: "#ff5ad0", a: "#ff8ae0", wing: "bat", wing2: "bat", horns: "many", W: 1.25 }]],
+    ["beasts", "Infected Wild Beasts", [["Blight Pup", "blightPup"], ["Thorn Boar", "thornBoar"], ["Infected Wolf", "infectedWolf"], ["Spiky Bear", "spikyBear"], ["Venom Rhino", "venomRhino"]], [["Dread Mammoth", "mammoth"], ["Apex Alpha", "apexAlpha"]],
+      ["Feral Behemoth Dragon", { b: "#7a5a48", l: "#b8987a", d: "#4a3428", w: "#5a4034", m: "#3a2a20", e: "#c58bff", wing: "stub", horns: "curl", heavy: true, fur: true, mane: true, tusk: true }]],
+    ["amphibians", "Infected Amphibians", [["Mire Tadpole", "tadpole"], ["Blighted Newt", "newt"], ["Toxic Toad", "toxicToad"], ["Spiny Lizard", "spinyLizard"], ["Acid Salamander", "axolotl"]], [["Marsh Monitor", "marshMonitor"], ["Swamp Golem", "swampGolem"]],
+      ["Hydra Swamp Dragon", { b: "#4a7a4a", l: "#9ac47a", d: "#2a4a2a", w: "#3a5a34", e: "#d18bff", wing: "fin", W: 0.8, horns: "default", heads: [[-7, -9, -0.35, 0.8], [4, -14, 0, 0.95], [13, -6, 0.35, 0.8]] }]],
+    ["arachnids", "Infected Arachnids", [["Venom Spiderling", "spiderling"], ["Silk Swarmer", "silkSwarmer"], ["Void Scorpion", "voidScorpion"], ["Chitin Stalker", "chitinStalker"], ["Web Weaver", "webWeaver"]], [["Brood Matriarch", "matriarch"], ["Hive Colossus", "hiveColossus"]],
+      ["Venom-Scale Dragon", { b: "#4a2f6a", l: "#9c7ac6", d: "#24163a", w: "#3a2452", e: "#c9ff4a", wing: "web", horns: "default", eyes6: true, spiderLegs: true, tailTip: "stinger" }]],
+    ["flora", "Infected Flora", [["Rotting Sprout", "rottingSprout"], ["Toxic Spore", "toxicSpore"], ["Bramble Imp", "brambleImp"], ["Thorn Vine", "thornVine"], ["Corrupted Bulb", "corruptedBulb"]], [["Fungus Golem", "fungusGolem"], ["Tangled Treant", "treant"]],
+      ["Thorn Dragon", { b: "#4a6a3a", l: "#a6c47a", d: "#5a3f2a", w: "#3a5a2a", e: "#d18bff", wing: "leaf", horns: "antler", vines: true, tailTip: "leaf" }]]
+  ];
+  var INF_IDS = [];
+  function registerInfected() {
+    for (const [race, , mons, mids, [dname, kit]] of INF_RACES) {
+      const P = RACE_PAL[race];
+      mons.forEach(([name, fn], i) => {
+        const id = `inf_${race}_${i}`;
+        MONSTERS[id] = { id, name, hp: [0.8, 0.9, 1, 1.25, 1.6][i], speed: [76, 68, 60, 52, 46][i], size: 12 + i * 0.6, weight: 1, gold: 2, stones: 0, role: "monster" };
+        MON[id] = (c, t2) => NM[fn](c, t2, P);
+        INF_IDS.push(id);
+      });
+      mids.forEach(([name, fn], j) => {
+        const id = `inf_${race}_mid${j}`;
+        MONSTERS[id] = { id, name, hp: 9, speed: 40, size: 22, weight: 10, gold: 30, stones: 1, boss: true, role: "mid", armor: j ? 0.1 : 0 };
+        MON[id] = (c, t2) => NM[fn](c, t2, P);
+        INF_IDS.push(id);
+      });
+      const id = `inf_${race}_dragon`, K = { ...P, ...kit };
+      MONSTERS[id] = { id, name: dname, hp: 30, speed: 32, size: 30, weight: 20, gold: 80, stones: 3, boss: true, role: "dragon", armor: 0.15 };
+      MON[id] = (c, t2) => superDragon(c, t2, K, K);
+      INF_IDS.push(id);
+    }
+  }
+  // Dark-power look for After Annihilation monsters. The void vortex, shadow flames, glow outline and
+  // violet veins are baked once per monster type into a few small animation frames (cropped tight);
+  // the monster itself is still drawn live, so its own animation stays smooth.
+  function corruptSeed(n) {
+    const x = Math.sin(n * 127.1) * 43758.5;
+    return x - Math.floor(x);
+  }
+  var CORR_N = 12, CORR_P = Math.PI / 2, CORR_K = 2, CORR_CACHE = /* @__PURE__ */ new Map();
+  function corrCanvas(w, h) {
+    const k = document.createElement("canvas");
+    k.width = Math.ceil(w);
+    k.height = Math.ceil(h);
+    return k;
+  }
+  function corrBox(def) {
+    const sz = def.size, boss = !!def.boss, R = sz * (boss ? 1.7 : 1.55);
+    const W = Math.max(2.4 * R, sz * 3.6), top = -Math.max(1.75 * R + sz * 0.35, sz * 2.1), bot = sz * 1.45;
+    const vW = sz * 3.2, vTop = -sz * 2, vBot = sz * 1.2;
+    return { R, W, top, bot, vW, vTop, vBot };
+  }
+  function corrFrame(type, f) {
+    let e = CORR_CACHE.get(type);
+    if (!e) CORR_CACHE.set(type, e = { back: [], vein: [] });
+    if (e.back[f]) return e;
+    const def = MONSTERS[type], boss = !!def.boss, sz = def.size, K = CORR_K, h = boss ? 1.5 : 3, t = f / CORR_N * CORR_P;
+    const B = corrBox(def), R = B.R, cx = 0, cy = -sz * 0.35, seed = type.length * 31 + type.charCodeAt(4) + type.charCodeAt(type.length - 1);
+    // the monster at its hop's top, moved down to stand on the anchor (0, 0)
+    const hx = (Math.PI / 2 - t * 8) / 0.05, mon = (cv, x0, y0, w, hh) => {
+      const k = corrCanvas(w * K, hh * K), a = k.getContext("2d");
+      a.setTransform(K, 0, 0, K, -x0 * K, -y0 * K);
+      a.translate(-hx, h);
+      drawMonster(a, type, hx, 0, 1, t, false, false, false);
+      return k;
+    };
+    // back layer: vortex, flames, ground pool and the glowing silhouette
+    const bk = corrCanvas(B.W * K, (B.bot - B.top) * K), c = bk.getContext("2d");
+    c.setTransform(K, 0, 0, K, B.W / 2 * K, -B.top * K);
+    const vg = c.createRadialGradient(cx, cy, R * 0.1, cx, cy, R);
+    vg.addColorStop(0, "rgba(5,0,15,.95)");
+    vg.addColorStop(0.55, "rgba(35,5,70,.75)");
+    vg.addColorStop(0.85, "rgba(110,40,200,.35)");
+    vg.addColorStop(1, "rgba(110,40,200,0)");
+    c.fillStyle = vg;
+    c.beginPath();
+    c.ellipse(cx, cy, R, R * 0.92, 0, 0, Math.PI * 2);
+    c.fill();
+    c.lineCap = "round";
+    for (let i = 0; i < 4; i++) {
+      const a0 = t * 2 + i * Math.PI / 2;
+      c.beginPath();
+      for (let k = 0; k <= 12; k++) {
+        const u = k / 12, ang = a0 + u * 2.4, rr = R * (0.95 - u * 0.6);
+        const px = cx + Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr * 0.92;
+        k ? c.lineTo(px, py) : c.moveTo(px, py);
+      }
+      c.strokeStyle = i % 2 ? "rgba(176,107,255,.55)" : "rgba(90,30,170,.6)";
+      c.lineWidth = boss ? 3 : 2.2;
+      c.stroke();
+    }
+    for (let i = 0; i < (boss ? 7 : 5); i++) {
+      const u = (i + 0.5) / (boss ? 7 : 5) - 0.5, fx = cx + u * R * 1.5;
+      const hgt = R * (0.9 + corruptSeed(seed + i * 3) * 0.6) * (1 - Math.abs(u) * 0.8), sw = Math.sin(t * 4 + i * 1.7) * sz * 0.25;
+      const fg = c.createLinearGradient(0, cy + sz * 0.4, 0, cy - hgt);
+      fg.addColorStop(0, "rgba(20,0,40,.85)");
+      fg.addColorStop(0.6, "rgba(80,20,160,.5)");
+      fg.addColorStop(1, "rgba(150,80,255,0)");
+      c.fillStyle = fg;
+      c.beginPath();
+      c.moveTo(fx - sz * 0.32, cy + sz * 0.4);
+      c.quadraticCurveTo(fx - sz * 0.4 + sw, cy - hgt * 0.5, fx + sw * 1.4, cy - hgt);
+      c.quadraticCurveTo(fx + sz * 0.4 + sw, cy - hgt * 0.5, fx + sz * 0.32, cy + sz * 0.4);
+      c.fill();
+    }
+    c.globalAlpha = 0.85;
+    ell(c, 0, sz * 0.9, sz * 1.25, sz * 0.4, "rgba(15,0,30,.75)");
+    c.globalAlpha = 1;
+    const o = boss ? 1.1 : 1.13, sil = mon(null, -B.W / 2, B.top, B.W, B.bot - B.top), si = sil.getContext("2d");
+    si.setTransform(1, 0, 0, 1, 0, 0);
+    si.globalCompositeOperation = "source-in";
+    si.fillStyle = "#7a2cff";
+    si.fillRect(0, 0, sil.width, sil.height);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.shadowColor = "#9b4dff";
+    c.shadowBlur = (boss ? 18 : 12) * K / 2;
+    // scale the silhouette by o around the monster's middle
+    const ax = B.W / 2 * K, ay = (-B.top - sz * 0.4) * K;
+    c.globalAlpha = 0.9;
+    c.drawImage(sil, ax - ax * o, ay - ay * o, sil.width * o, sil.height * o);
+    c.globalAlpha = 1;
+    // front layer: dark tint and violet veins, kept only where the monster is
+    const vn = mon(null, -B.vW / 2, B.vTop, B.vW, B.vBot - B.vTop), body = corrCanvas(vn.width, vn.height);
+    body.getContext("2d").drawImage(vn, 0, 0);
+    const v = vn.getContext("2d");
+    v.setTransform(1, 0, 0, 1, 0, 0);
+    v.clearRect(0, 0, vn.width, vn.height);
+    v.setTransform(K, 0, 0, K, B.vW / 2 * K, -B.vTop * K);
+    const gr = v.createLinearGradient(0, -sz * 1.4, 0, sz);
+    gr.addColorStop(0, "rgba(40,10,70,.06)");
+    gr.addColorStop(1, "rgba(10,0,25,.24)");
+    v.fillStyle = gr;
+    v.fillRect(-B.vW / 2, B.vTop, B.vW, B.vBot - B.vTop);
+    v.shadowColor = "#b06bff";
+    v.shadowBlur = 5;
+    v.lineCap = "round";
+    for (let i = 0; i < (boss ? 5 : 3); i++) {
+      const r = (k) => corruptSeed(seed * 13 + i * 7 + k);
+      let x = (r(1) - 0.5) * sz * 1.1, y = -sz * 0.9 + r(2) * sz * 1.1;
+      v.beginPath();
+      v.moveTo(x, y);
+      for (let j = 0; j < 4; j++) {
+        x += (r(3 + j) - 0.5) * sz * 0.55;
+        y += r(9 + j) * sz * 0.24;
+        v.lineTo(x, y);
+      }
+      v.strokeStyle = `rgba(200,150,255,${0.55 + Math.sin(f / CORR_N * TAU3 + i) * 0.3})`;
+      v.lineWidth = boss ? 1.6 : 1.1;
+      v.stroke();
+    }
+    v.setTransform(1, 0, 0, 1, 0, 0);
+    v.shadowBlur = 0;
+    v.globalCompositeOperation = "destination-in";
+    v.drawImage(body, 0, 0);
+    e.back[f] = bk;
+    e.vein[f] = vn;
+    if (typeof createImageBitmap === "function") {
+      createImageBitmap(bk).then((bm) => e.back[f] = bm, () => 0);
+      createImageBitmap(vn).then((bm) => e.vein[f] = bm, () => 0);
+    }
+    return e;
+  }
+  function drawCorrupt(c, m, t2, flash, slowed, stunned) {
+    const def = MONSTERS[m.type];
+    if (!MON[m.type]) return drawMonster(c, m.type, m.x, m.y, m.dir, t2, flash, slowed, stunned);
+    const boss = !!def.boss, sz = def.size, B = corrBox(def), R = B.R, cx = m.x, cy = m.y - sz * 0.35;
+    const f = Math.floor((t2 % CORR_P + CORR_P) % CORR_P / CORR_P * CORR_N) % CORR_N, e = corrFrame(m.type, f);
+    const hop = Math.abs(Math.sin(t2 * 8 + m.x * 0.05)) * (boss ? 1.5 : 3);
+    c.save();
+    c.translate(m.x, m.y);
+    if (m.dir < 0) c.scale(-1, 1);
+    c.drawImage(e.back[f], -B.W / 2, B.top - hop, B.W, B.bot - B.top);
+    c.restore();
+    drawMonster(c, m.type, m.x, m.y, m.dir, t2, flash, slowed, stunned);
+    c.save();
+    c.translate(m.x, m.y);
+    if (m.dir < 0) c.scale(-1, 1);
+    c.drawImage(e.vein[f], -B.vW / 2, B.vTop - hop, B.vW, B.vBot - B.vTop);
+    c.restore();
+    // dark motes and orbiting shards, drawn live
+    for (let i = 0; i < 3; i++) {
+      const k = (t2 * 0.7 + i / 3 + corruptSeed(m.id + i)) % 1;
+      c.globalAlpha = (1 - k) * 0.9;
+      circ(c, cx + (corruptSeed(m.id * 3 + i) - 0.5) * R * 1.4, cy + sz * 0.5 - k * R * 1.6, 1.5 + (i % 2), i % 2 ? "#c58bff" : "#5a1fb0");
+    }
+    c.globalAlpha = 1;
+    for (let i = 0; i < (boss ? 3 : 2); i++) {
+      const ang = t2 * 2.2 + i * Math.PI * 2 / (boss ? 3 : 2), ox = cx + Math.cos(ang) * R * 0.95, oy = cy + Math.sin(ang) * R * 0.35;
+      if (Math.sin(ang) < 0) continue;
+      poly2(c, [ox, oy - 3.5, ox + 2.2, oy, ox, oy + 3.5, ox - 2.2, oy], "#1a0630", "#b06bff");
+    }
+  }
+  registerInfected();
   function drawProj(c, kind, x, y, ang, t2, col) {
     c.save();
     c.translate(x, y);
@@ -10523,7 +13001,8 @@
         c.rotate(Math.sin(m.slipT * 18) * 0.5);
         c.translate(-m.x, -m.y);
       }
-      drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, m.hitFlash > 0, m.slowT > 0, m.stunT > 0 || m.liftT > 0);
+      if (s2.annih) drawCorrupt(c, m, t2 + m.id, m.hitFlash > 0, m.slowT > 0, m.stunT > 0 || m.liftT > 0);
+      else drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, m.hitFlash > 0, m.slowT > 0, m.stunT > 0 || m.liftT > 0);
       if (m.elite) {
         for (let k = 0; k < 3; k++) {
           const a = t2 * 3 + k * 2.1 + m.id;
@@ -12537,7 +15016,7 @@
       { label: "Reading your save", run: () => {
         profile = loadProfile();
         const L = LEVEL_BY_ID[currentLevel(profile)];
-        $("loadribbon").textContent = `Chapter ${L.chapter + 1} \xB7 ${BOARDS[boardFor(L.chapter, L.kind, L.num)].name}`;
+        $("loadribbon").textContent = L.annih ? "After Annihilation" : `Chapter ${L.chapter + 1} \xB7 ${BOARDS[levelBoard(L)].name}`;
       } }
     ];
     for (let i = 0; i < steps.length; i++) {
@@ -12666,7 +15145,7 @@
   var titleHtml = (cls) => `<div class="tw"><h1 class="gtitle ${cls}" aria-label="Hero Pact Defense"><span class="ln" data-t="Hero Pact"><span class="fg">Hero Pact</span></span><span class="ln" data-t="Defense"><span class="fg">Defense</span></span></h1><i class="spk" style="left:-16px;top:18%">\u2726</i><i class="spk" style="right:-14px;top:52%;animation-delay:.8s">\u2726</i><i class="spk" style="right:-4px;top:-4%;font-size:13px;animation-delay:1.4s">\u2726</i></div>`;
   function homeHtml() {
     const stars = totalStars(profile), done = LEVELS.filter((l) => (l.kind === "level" || l.kind === "boss") && cleared(profile, l.id)).length;
-    const cur = currentLevel(profile), L = LEVEL_BY_ID[cur], board = BOARDS[boardFor(L.chapter, L.kind, L.num)];
+    const cur = currentLevel(profile), L = LEVEL_BY_ID[cur], board = BOARDS[levelBoard(L)];
     const gems = CRYSTAL_TYPES.reduce((a, t2) => a + crystalTotal(profile, t2), 0);
     const best = [...ownedHeroes(profile)].sort((a, b) => HERO_BY_ID[b].rarity - HERO_BY_ID[a].rarity)[0] ?? "squire";
     return `<div class="home dungeon2">
@@ -12719,7 +15198,12 @@
     const rail = `<div class="rmhead"><div class="rmtitle"><small>Chapter ${curCh + 1}</small><b>${MAPS[curCh].name}</b><span>${doneCur}/8</span></div>
     <div class="rmprog"><i style="width:${doneCur / 8 * 100}%"></i></div>
     <div class="rmrail">${MAPS.map((m, c) => `<button data-act="jumpch" data-ch="${c}" class="${c === curCh ? "on" : ""} ${chapterOpen(profile, c) ? "" : "lockedch"}">${c + 1}</button>`).join("")}</div></div>`;
-    return rail + `<div class="roadmap">${MAPS.map((m, c) => {
+    const AN = levelOpen(profile, "ANH"), ab = profile.endless.ANH;
+    const annCard = `<section class="annih ${AN ? "" : "locked"}"><button data-act="level" data-id="ANH" aria-label="After Annihilation${AN ? "" : " (locked)"}">
+      <img src="${asset("assets/maps/wasteland.jpg")}" alt="" aria-hidden="true"><span class="vortex" aria-hidden="true"></span>
+      <div><small>Endless \xB7 Hard mode</small><h3>After Annihilation</h3>
+      <p class="small">${AN ? ab ? `Best: wave <b>${ab.wave}</b> \xB7 score <b>${ab.score}</b>` : "Infected monsters, mid bosses every 5 waves, a dragon every 10." : "<b>Locked:</b> beat 5-8"}</p></div></button></section>`;
+    return rail + `<div class="roadmap">${annCard}${MAPS.map((m, c) => {
       const open = chapterOpen(profile, c), st = chapterStars(profile, c);
       const lv = chapterLevels(c);
       const H2 = 8 * STEP + 150;
@@ -12803,8 +15287,8 @@
     const best = profile.endless[id];
     const reward = L.reward ? `<div class="reward"><span data-portrait="${L.reward}" data-size="44" data-locked="${ownedHeroes(profile).includes(L.reward) ? 0 : 1}"></span>
       <div><small>First clear reward</small><b>${HERO_BY_ID[L.reward].name}</b> ${rarityTag(HERO_BY_ID[L.reward].rarity)}${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : L.kind === "boss" ? `<div class="reward">${sigilIcon}<div><small>First clear reward</small><b>Legend Sigil</b>${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : "";
-    openModal(`<h2>${L.kind === "level" ? `Level ${L.id}` : L.kind === "boss" ? `Boss level ${L.id}` : `${L.label} \xB7 Chapter ${L.chapter + 1}`}</h2>
-    <p class="lead">${m.name} \xB7 ${kindText[L.kind]}</p>
+    openModal(`<h2>${L.kind === "level" ? `Level ${L.id}` : L.kind === "boss" ? `Boss level ${L.id}` : L.annih ? "After Annihilation" : `${L.label} \xB7 Chapter ${L.chapter + 1}`}</h2>
+    <p class="lead">${L.annih ? "After Annihilation \xB7 Endless hard mode: every wave mixes 2 infected races, a mid boss comes every 5 waves and a dragon every 10. Monsters get tougher faster than in normal Endless. <b>Recommended: heroes level 5+</b>, and save luck stones for lucky pulls." : `${m.name} \xB7 ${kindText[L.kind]}`}</p>
     ${objectives2}
     ${reward}
     <h3>Drops</h3>
@@ -12877,7 +15361,7 @@
       const done = chapterLevels(c).filter((l) => (l.kind === "level" || l.kind === "boss") && cleared(profile, l.id)).length;
       return `<tr><td>${c + 1}. ${m.name}</td><td>\u2605 ${chapterStars(profile, c)}/${MAX_STARS_PER_CHAPTER}</td><td>${done}/8</td><td>${e ? `w${e.wave} \xB7 ${e.score}` : "\u2013"}</td></tr>`;
     }).join("");
-    const runs = profile.runs.length ? profile.runs.map((r, i) => `<tr><td>${i + 1}</td><td>${LEVEL_BY_ID[r.level]?.label === r.level ? r.level : `${LEVEL_BY_ID[r.level]?.label ?? ""} ${r.level}`}</td><td>${r.wave}</td><td><b>${r.score}</b></td><td>${r.won ? "Won" : "Lost"}</td></tr>`).join("") : `<tr><td colspan="5" class="dim">No runs yet.</td></tr>`;
+    const runs = profile.runs.length ? profile.runs.map((r, i) => `<tr><td>${i + 1}</td><td>${r.level === "ANH" ? "After Annihilation" : LEVEL_BY_ID[r.level]?.label === r.level ? r.level : `${LEVEL_BY_ID[r.level]?.label ?? ""} ${r.level}`}</td><td>${r.wave}</td><td><b>${r.score}</b></td><td>${r.won ? "Won" : "Lost"}</td></tr>`).join("") : `<tr><td colspan="5" class="dim">No runs yet.</td></tr>`;
     return `<div class="pad">
     <div class="stats">
       <span>\u2605 <b>${totalStars(profile)}</b> stars</span><span><b>${profile.totalRuns}</b> runs</span><span><b>${profile.totalKills}</b> monsters</span>
@@ -13029,7 +15513,7 @@
     $("speed").textContent = `${speed}\xD7`;
     playMusic(L.mapId);
     juice.reset();
-    setBackdrop({ ruins: "meadow", flora: "meadow", aqua: "frost", celestial: "frost", sand: "ember", forge: "ember", clock: "ember", crystal: "void", shadow: "void", astral: "void" }[s.board] ?? L.mapId);
+    setBackdrop({ ruins: "meadow", flora: "meadow", aqua: "frost", celestial: "frost", sand: "ember", forge: "ember", clock: "ember", crystal: "void", shadow: "void", astral: "void", wasteland: "void" }[s.board] ?? L.mapId);
     wtKey = "";
     objKey = "";
     $("mapbg").style.backgroundImage = `url(${asset(`assets/maps/${s.board}.jpg`)})`;
@@ -13262,7 +15746,7 @@
   }
   function pauseModal() {
     const sp = [1, 1.5, 2, 3].map((v2) => `<button data-act="gspeed" data-v="${v2}" aria-pressed="${v2 === speed}">${v2}\xD7</button>`).join("");
-    openModal(`<div class="gmenu"><h2>Menu</h2><p class="lead">Level ${s.levelId} \xB7 ${BOARDS[s.board].name} \xB7 wave ${s.wave}${s.maxWaves ? `/${s.maxWaves}` : ""} \xB7 ${paused ? "game paused" : "game running"}</p>
+    openModal(`<div class="gmenu"><h2>Menu</h2><p class="lead">${s.annih ? "After Annihilation" : `Level ${s.levelId} \xB7 ${BOARDS[s.board].name}`} \xB7 wave ${s.wave}${s.maxWaves ? `/${s.maxWaves}` : ""} \xB7 ${paused ? "game paused" : "game running"}</p>
     <span class="k">GAME SPEED</span><div class="mspeed" role="group" aria-label="Game speed">${sp}</div>
     <div class="col"><button class="big ptoggle" data-act="togglepause" aria-pressed="${paused}">${paused ? "\u25B6 Resume" : "\u275A\u275A Pause"}</button><button data-act="close">${paused ? "Close (stay paused)" : "Back to game"}</button><button data-act="runsettings">Settings</button><button class="quit" data-act="quit">Quit level</button></div></div>`);
   }
@@ -13284,7 +15768,7 @@
     const nextOpen = next && levelOpen(profile, next.id);
     openModal(`<h1>${title}</h1>
     ${why && !s.won ? `<p class="small dim">${why}</p>` : ""}
-    <p class="lead">${L.kind === "level" || L.kind === "boss" ? `Level ${L.id}` : `${L.label} ${L.id}`} \xB7 ${m.name} \xB7 wave ${s.wave}${s.maxWaves ? `/${s.maxWaves}` : ""} \xB7 ${s.kills} monsters</p>
+    <p class="lead">${L.annih ? "After Annihilation" : `${L.kind === "level" || L.kind === "boss" ? `Level ${L.id}` : `${L.label} ${L.id}`} \xB7 ${m.name}`} \xB7 wave ${s.wave}${s.maxWaves ? `/${s.maxWaves}` : ""} \xB7 ${s.kills} monsters</p>
     ${objectives2.length ? `<div class="bigstars">${r.stars.map((on, i) => `<i class="${on ? "on" : ""}" style="animation-delay:${0.15 + i * 0.25}s">\u2605</i>`).join("")}</div>
       <ul class="obj">${objectives2.map((o, i) => `<li class="${r.stars[i] ? "got" : ""}">${o}</li>`).join("")}</ul>` : ""}
     ${L.kind === "endless" ? `<div class="stats"><span>Score <b>${r.score}</b>${r.newBest ? ' <span class="ok">New best</span>' : ""}</span></div>` : ""}
@@ -13424,8 +15908,8 @@
       const lbl = L.kind === "level" || L.kind === "boss" ? "Level" : L.label, mn = $("mapname"), key = `${s.levelId}:${s.board}`;
       if (mn.dataset.k !== key) {
         mn.dataset.k = key;
-        mn.innerHTML = `<span class="lvw">${lbl}&nbsp;</span>${L.id} \xB7 ${BOARDS[s.board].name}`;
-        mn.title = `${lbl} ${L.id} \xB7 ${BOARDS[s.board].name}`;
+        mn.innerHTML = L.annih ? "After Annihilation" : `<span class="lvw">${lbl}&nbsp;</span>${L.id} \xB7 ${BOARDS[s.board].name}`;
+        mn.title = L.annih ? "After Annihilation" : `${lbl} ${L.id} \xB7 ${BOARDS[s.board].name}`;
       }
     }
     const lootN = Object.values(s.loot.cr).reduce((a, n) => a + n, 0);

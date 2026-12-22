@@ -221,6 +221,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .chead img{width:72px;height:80px;border-radius:10px;object-fit:cover}
 .chapter.locked .chead img{filter:grayscale(.7) brightness(.6)}
 .chead h3{margin:0!important;font-size:20px}
+.annih{margin-bottom:14px}
+.annih button{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;width:100%;padding:10px;border-radius:22px;border:3px solid #9b4dff;background:linear-gradient(135deg,#1a0b2e,#2e1250 60%,#14081f);color:#fff;text-align:left;box-shadow:0 6px 0 #0c0518,0 0 22px rgba(155,77,255,.45);cursor:pointer;overflow:hidden;font:inherit}
+.annih img{width:76px;height:84px;border-radius:12px;object-fit:cover;border:2px solid rgba(197,139,255,.6)}
+.annih h3{margin:0!important;font-size:20px;color:#e0c4ff;text-shadow:0 0 10px #9b4dff}
+.annih small{color:#c58bff;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.annih p{margin:4px 0 0}
+.annih .vortex{position:absolute;left:24px;top:22px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#0a0012 20%,#5a1fb0 55%,transparent 72%);animation:annspin 3s linear infinite;pointer-events:none;mix-blend-mode:screen;opacity:.8}
+@keyframes annspin{to{transform:rotate(360deg) scale(1.05)}}
+.annih.locked button{filter:grayscale(.6) brightness(.7)}
 .chead small{color:var(--dim)}
 .chead p{margin:2px 0}
 .rmhead{position:sticky;top:0;z-index:6;background:rgba(20,14,48,.94);backdrop-filter:blur(8px);padding:8px 14px 10px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
