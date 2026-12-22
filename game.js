@@ -7027,10 +7027,11 @@
       // rainbow scarf around the neck with a hanging tail
       const fl = Math.sin(t2 * 5) * 1;
       poly2(c, [-2.5, -5, 8.5, -5, 8.8, -1.6, -2.8, -1.6], "#e8364a", OUT);
-      line(c, -2.3, -3.3, 8.4, -3.3, "#ffb02e", 1.1);
-      poly2(c, [5.5, -2, 9, -2, 9.6 + fl, 6, 6.2 + fl, 6.4], "#3fbf6a", OUT);
-      line(c, 6.5 + fl * 0.5, 1.5, 9.2 + fl * 0.5, 1.3, "#3a8fe8", 1.1);
-      for (let i = 0; i < 3; i++) line(c, 6.6 + fl + i * 1.2, 6.3, 6.6 + fl + i * 1.2, 8, "#ffb02e", 0.9);
+      line(c, -2.3, -3.3, 8.4, -3.3, "#ffd23a", 1.1);
+      poly2(c, [5.5, -2, 9, -2, 9.6 + fl, 6, 6.2 + fl, 6.4], "#e8364a", OUT);
+      line(c, 6.5 + fl * 0.5, 1.5, 9.2 + fl * 0.5, 1.3, "#ffd23a", 1.1);
+      line(c, 6.8 + fl * 0.8, 3.8, 9.4 + fl * 0.8, 3.6, "#ffd23a", 1.1);
+      for (let i = 0; i < 3; i++) line(c, 6.6 + fl + i * 1.2, 6.3, 6.6 + fl + i * 1.2, 8, "#ffd23a", 0.9);
       // breath puff while spitting
       if (a > 0.2) {
         c.globalAlpha = 0.6;
