@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<script>
+/* Block page zoom: iOS Safari ignores user-scalable=no, and zooming breaks the board's touch input. */
+(function () {
+  var stop = function (e) { e.preventDefault(); };
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (t) { document.addEventListener(t, stop, { passive: false }); });
+  document.addEventListener("touchmove", function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+  document.addEventListener("dblclick", stop, { passive: false });
+  document.addEventListener("wheel", function (e) { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "_", "0"].indexOf(e.key) >= 0) e.preventDefault(); });
+})();
+</script>
 <title>Hero Pact Defense</title>
 <meta name="claude:search" content="A browser prototype of a random-summon merge tower defense game with five themed maps, hero unlocks, permanent hero upgrades and a local scoreboard. Players summon chibi heroes and creature summons, stack three of a kind to merge them, and stop waves of cute monsters on a looping road. It looks like a bright mobile merge-defense game with a loading screen, gold buttons and a twilight purple frame.">
 <style>
@@ -15,6 +26,7 @@
 :root{color-scheme:dark;--bg:#1d1636;--panel:#2c2350;--ink:#fff8ec;--dim:#c9bfe6;--gold:#ffc83a;--gold2:#e89a12;--red:#ff4d5e;--violet:#8f5cff}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:#140f2e;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow-x:clip;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 14px;background:var(--panel);box-shadow:0 4px 0 #120d24;transition:transform .08s}
 button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #120d24}
