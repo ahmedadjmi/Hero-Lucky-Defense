@@ -9987,7 +9987,16 @@
   }
   function corrFrame(type, f) {
     let e = CORR_CACHE.get(type);
-    if (!e) CORR_CACHE.set(type, e = { back: [], vein: [] });
+    if (!e) {
+      // keep the cache small: drop the type unused the longest
+      if (CORR_CACHE.size >= 24) {
+        const old = CORR_CACHE.keys().next().value;
+        for (const bm of [...CORR_CACHE.get(old).back, ...CORR_CACHE.get(old).vein]) bm?.close?.();
+        CORR_CACHE.delete(old);
+      }
+      e = { back: [], vein: [] };
+    } else CORR_CACHE.delete(type);
+    CORR_CACHE.set(type, e);
     if (e.back[f]) return e;
     const def = MONSTERS[type], boss = !!def.boss, sz = def.size, K = CORR_K, h = boss ? 1.5 : 3, t = f / CORR_N * CORR_P;
     const B = corrBox(def), R = B.R, cx = 0, cy = -sz * 0.35, seed = type.length * 31 + type.charCodeAt(4) + type.charCodeAt(type.length - 1);
@@ -14743,7 +14752,7 @@
     addEventListener("resize", resize);
     const loop = (now) => {
       const dt = Math.min(0.1, (now - last) / 1e3);
-      if (animate && !document.hidden && dt >= 1 / 30) {
+      if (animate && !document.hidden && mode !== "run" && dt >= 1 / 30) {
         last = now;
         t += dt;
         draw2();
@@ -14862,7 +14871,7 @@
   canvas.width = BW * dpr;
   canvas.height = BH * dpr;
   function fitCanvas() {
-    const want = Math.max(1, Math.min(3, Math.round(canvas.clientWidth * (window.devicePixelRatio || 1) / BW * 4) / 4));
+    const want = Math.max(1, Math.min(2, Math.round(canvas.clientWidth * (window.devicePixelRatio || 1) / BW * 4) / 4));
     if (!canvas.clientWidth || want === dpr) return;
     dpr = want;
     canvas.width = BW * dpr;
@@ -15411,7 +15420,7 @@
     </section>
     <section><h3>Graphics</h3>
       <div class="srow col"><span>Effects quality</span>${seg("setfx", settings.fx, [["high", "High"], ["low", "Low"]])}
-        <small class="dim">Low turns off glows and background particles. Smoother on older phones.</small></div>
+        <small class="dim">Low turns off glows and background particles and draws at 30 fps. Smoother and cooler on older phones.</small></div>
       <label class="srow"><span>Damage numbers</span><input type="checkbox" id="set-numbers" data-set="numbers" ${settings.numbers ? "checked" : ""}></label>
       <label class="srow"><span>Cinematic moments<br><small class="dim">Summon reveals, skill cut-ins and boss entrances</small></span><input type="checkbox" id="set-cinematic" data-set="cinematic" ${settings.cinematic ? "checked" : ""}></label>
       <label class="srow"><span>Screen shake</span><input type="checkbox" id="set-shake" data-set="shake" ${settings.shake ? "checked" : ""}></label>
@@ -15533,6 +15542,8 @@
   }
   function startRun(levelId) {
     const L = LEVEL_BY_ID[levelId];
+    for (const e of CORR_CACHE.values()) for (const bm of [...e.back, ...e.vein]) bm?.close?.();
+    CORR_CACHE.clear();
     s = newGame({ levelId, pool: ownedHeroes(profile), heroLv: profile.heroLv, best: profile.endless[levelId]?.wave ?? 0, pity: profile.pity, corePity: profile.corePity });
     s.started = true;
     queueFit();
@@ -15994,7 +16005,17 @@
   }
   var last2 = performance.now();
   var wasOver = false;
+  // Draw at most 60 fps (30 on Low effects), even on 90/120 Hz screens, and only ~10 fps while
+  // paused or behind a menu: the picture barely changes then, and full-rate drawing heats phones up.
+  var lastDraw = 0;
   function frame(now) {
+    const idle = mode !== "run" || paused || !modal.hidden;
+    const gap = idle ? 100 : settings.fx === "low" ? 1e3 / 30 : 1e3 / 60;
+    if (now - lastDraw < gap - 2.5) {
+      requestAnimationFrame(frame);
+      return;
+    }
+    lastDraw = now;
     const dt = Math.min(0.05, (now - last2) / 1e3);
     last2 = now;
     if (mode !== "run") $("pausedbadge").hidden = true;
