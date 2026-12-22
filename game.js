@@ -15122,9 +15122,11 @@
       }
     });
     screen.scrollTop = 0;
+    screen.onscroll = name === "roadmap" ? syncRoadmapHead : null;
     if (name === "roadmap") {
       const n = screen.querySelector(".node.current");
       if (n) screen.scrollTop = Math.max(0, n.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop - screen.clientHeight * 0.55);
+      syncRoadmapHead();
     }
   }
   var IC = {
@@ -15192,12 +15194,36 @@
     if (l.kind === "boss") return { type: f.bosses[(Math.floor(l.waves / CFG.bossEvery) - 1) % f.bosses.length], boss: true };
     return { type: f.normal[(l.num - 1) % 4 * 2 + (l.num > 4 ? 1 : 0)], boss: false };
   }
+  // keep the roadmap header (title, cleared count, chapter button) on the chapter in view
+  function syncRoadmapHead() {
+    const head = screen.querySelector(".rmhead");
+    if (!head) return;
+    const line = head.getBoundingClientRect().bottom + 40;
+    let best = null;
+    for (const sec of screen.querySelectorAll(".chapter[data-ch]")) {
+      const r = sec.getBoundingClientRect();
+      if (r.top <= line && r.bottom > line) best = sec;
+    }
+    best ??= screen.querySelector(".chapter[data-ch]");
+    if (!best || head.dataset.ch === best.dataset.ch) return;
+    const c = Number(best.dataset.ch);
+    head.dataset.ch = best.dataset.ch;
+    $("rmch").textContent = `Chapter ${c + 1}`;
+    $("rmname").textContent = best.dataset.name;
+    $("rmdone").textContent = `${best.dataset.done}/8 cleared`;
+    head.querySelectorAll(".rmrail button").forEach((b) => {
+      const on = Number(b.dataset.ch) === c;
+      b.classList.toggle("on", on);
+      on ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current");
+    });
+  }
   function roadmapHtml() {
     const cur = currentLevel(profile), curCh = LEVEL_BY_ID[cur]?.chapter ?? 0;
     const lvls = chapterLevels(curCh).filter((l) => l.kind === "level" || l.kind === "boss"), doneCur = lvls.filter((l) => cleared(profile, l.id)).length;
-    const rail = `<div class="rmhead"><div class="rmtitle"><small>Chapter ${curCh + 1}</small><b>${MAPS[curCh].name}</b><span>${doneCur}/8</span></div>
-    <div class="rmprog"><i style="width:${doneCur / 8 * 100}%"></i></div>
-    <div class="rmrail">${MAPS.map((m, c) => `<button data-act="jumpch" data-ch="${c}" class="${c === curCh ? "on" : ""} ${chapterOpen(profile, c) ? "" : "lockedch"}">${c + 1}</button>`).join("")}</div></div>`;
+    const nOpen = MAPS.filter((m, c) => chapterOpen(profile, c)).length;
+    const rail = `<div class="rmhead"><div class="rmtitle"><small id="rmch">Chapter ${curCh + 1}</small><b id="rmname">${MAPS[curCh].name}</b><span id="rmdone">${doneCur}/8 cleared</span></div>
+    <div class="rmprogrow"><div class="rmprog" role="progressbar" aria-label="Chapters unlocked" aria-valuemin="0" aria-valuemax="${MAPS.length}" aria-valuenow="${nOpen}"><i style="width:${nOpen / MAPS.length * 100}%"></i></div><span>${nOpen}/${MAPS.length} chapters</span></div>
+    <div class="rmrail">${MAPS.map((m, c) => `<button data-act="jumpch" data-ch="${c}" class="${c === curCh ? "on" : ""} ${chapterOpen(profile, c) ? "" : "lockedch"}" ${c === curCh ? 'aria-current="true"' : ""}>${c + 1}</button>`).join("")}</div></div>`;
     const AN = levelOpen(profile, "ANH"), ab = profile.endless.ANH;
     const annCard = `<section class="annih ${AN ? "" : "locked"}"><button data-act="level" data-id="ANH" aria-label="After Annihilation${AN ? "" : " (locked)"}">
       <img src="${asset("assets/maps/wasteland.jpg")}" alt="" aria-hidden="true"><span class="vortex" aria-hidden="true"></span>
@@ -15248,7 +15274,7 @@
       </button>`;
       }).join("");
       const pair = CHAPTER_BOARDS[c];
-      return `<section class="chapter ${open ? "" : "locked"}" id="ch${c}" style="--bg1:url(${asset(`assets/maps/${pair[0]}.jpg`)});--bg2:url(${asset(`assets/maps/${pair[1]}.jpg`)})">
+      return `<section class="chapter ${open ? "" : "locked"}" id="ch${c}" data-ch="${c}" data-name="${m.name}" data-done="${doneCount}" style="--bg1:url(${asset(`assets/maps/${pair[0]}.jpg`)});--bg2:url(${asset(`assets/maps/${pair[1]}.jpg`)})">
       <header class="chead">
         <img src="${asset(`assets/maps/${pair[0]}.jpg`)}" alt="" aria-hidden="true">
         <div><small>Chapter ${c + 1}</small><h3>${m.name}</h3>
@@ -15494,7 +15520,10 @@
     if (act === "level") levelSheet(b.dataset.id);
     if (act === "jumpch") {
       const el = screen.querySelector("#ch" + b.dataset.ch);
-      if (el) screen.scrollTo({ top: el.offsetTop - 120, behavior: "smooth" });
+      if (el) {
+        const head = screen.querySelector(".rmhead"), hb = head ? head.getBoundingClientRect().bottom - screen.getBoundingClientRect().top : 120;
+        screen.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop - hb - 8), behavior: "smooth" });
+      }
     }
   });
   function showScreenKeepScroll(name) {
