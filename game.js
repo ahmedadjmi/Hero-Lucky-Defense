@@ -15131,7 +15131,7 @@
       }
     });
     screen.scrollTop = 0;
-    screen.onscroll = name === "roadmap" ? syncRoadmapHead : null;
+    screen.onscroll = name === "roadmap" ? roadmapScrolled : null;
     if (name === "roadmap") {
       const n = screen.querySelector(".node.current");
       if (n) screen.scrollTop = Math.max(0, n.getBoundingClientRect().top - screen.getBoundingClientRect().top + screen.scrollTop - screen.clientHeight * 0.55);
@@ -15204,6 +15204,18 @@
     return { type: f.normal[(l.num - 1) % 4 * 2 + (l.num > 4 ? 1 : 0)], boss: false };
   }
   // keep the roadmap header (title, cleared count, chapter button) on the chapter in view
+  // hide the roadmap header while scrolling and bring it back, updated, once scrolling stops
+  var rmScrollT = 0;
+  function roadmapScrolled() {
+    const head = screen.querySelector(".rmhead");
+    if (!head) return;
+    head.classList.add("away");
+    clearTimeout(rmScrollT);
+    rmScrollT = setTimeout(() => {
+      syncRoadmapHead();
+      head.classList.remove("away");
+    }, 220);
+  }
   function syncRoadmapHead() {
     const head = screen.querySelector(".rmhead");
     if (!head) return;
