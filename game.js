@@ -1835,11 +1835,11 @@
     num: 0,
     label: "Annihilation",
     waves: 0,
-    offset: 8,
+    offset: 0,
     elite: DROP.eliteChance,
     dropBoost: 1.5,
     tierShift: 1,
-    hpBonus: 1.5,
+    hpBonus: 1,
     bonus: null,
     after: "5-8"
   });
@@ -2266,7 +2266,11 @@
   function waveHp(w) {
     return CFG.hpBase * Math.pow(CFG.hpGrowth, w - 1) + w * 6;
   }
-  var runHp = (s2) => waveHp(s2.wave + s2.offset) * MAP_BY_ID[s2.mapId].hpMult * s2.hpBonus * (s2.annih ? Math.pow(1.025, s2.wave) : 1);
+  var runHp = (s2) => waveHp(s2.wave + s2.offset) * MAP_BY_ID[s2.mapId].hpMult * s2.hpBonus * (s2.annih ? annihHard(s2.wave) : 1);
+  // After Annihilation vs normal Endless: +20% at wave 1, +30% by wave 30, +50% from wave 50
+  function annihHard(w) {
+    return w <= 30 ? 1.2 + 0.1 * Math.max(0, w - 1) / 29 : w <= 50 ? 1.3 + 0.2 * (w - 30) / 20 : 1.5;
+  }
   function spawn(s2, type) {
     const def = MONSTERS[type];
     const elite = !def.boss && s2.elitesThisWave < DROP.elitePerWave && Math.random() < s2.eliteChance;
@@ -9949,18 +9953,18 @@
       const P = RACE_PAL[race];
       mons.forEach(([name, fn], i) => {
         const id = `inf_${race}_${i}`;
-        MONSTERS[id] = { id, name, hp: [0.8, 0.9, 1, 1.25, 1.6][i], speed: [76, 68, 60, 52, 46][i], size: 12 + i * 0.6, weight: 1, gold: 2, stones: 0, role: "monster" };
+        MONSTERS[id] = { id, name, hp: [1.1, 1.25, 1.45, 1.7, 2][i], speed: [80, 72, 66, 58, 52][i], size: 12 + i * 0.6, weight: 1, gold: 2, stones: 0, role: "monster" };
         MON[id] = (c, t2) => NM[fn](c, t2, P);
         INF_IDS.push(id);
       });
       mids.forEach(([name, fn], j) => {
         const id = `inf_${race}_mid${j}`;
-        MONSTERS[id] = { id, name, hp: 9, speed: 40, size: 22, weight: 10, gold: 30, stones: 1, boss: true, role: "mid", armor: j ? 0.1 : 0 };
+        MONSTERS[id] = { id, name, hp: 21, speed: 38, size: 22, weight: 10, gold: 30, stones: 1, boss: true, role: "mid", armor: 0.15 };
         MON[id] = (c, t2) => NM[fn](c, t2, P);
         INF_IDS.push(id);
       });
       const id = `inf_${race}_dragon`, K = { ...P, ...kit };
-      MONSTERS[id] = { id, name: dname, hp: 30, speed: 32, size: 30, weight: 20, gold: 80, stones: 3, boss: true, role: "dragon", armor: 0.15 };
+      MONSTERS[id] = { id, name: dname, hp: 23, speed: 34, size: 30, weight: 20, gold: 80, stones: 3, boss: true, role: "dragon", armor: 0.15 };
       MON[id] = (c, t2) => superDragon(c, t2, K, K);
       INF_IDS.push(id);
     }
@@ -15335,7 +15339,7 @@
     const reward = L.reward ? `<div class="reward"><span data-portrait="${L.reward}" data-size="44" data-locked="${ownedHeroes(profile).includes(L.reward) ? 0 : 1}"></span>
       <div><small>First clear reward</small><b>${HERO_BY_ID[L.reward].name}</b> ${rarityTag(HERO_BY_ID[L.reward].rarity)}${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : L.kind === "boss" ? `<div class="reward">${sigilIcon}<div><small>First clear reward</small><b>Legend Sigil</b>${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : "";
     openModal(`<h2>${L.kind === "level" ? `Level ${L.id}` : L.kind === "boss" ? `Boss level ${L.id}` : L.annih ? "After Annihilation" : `${L.label} \xB7 Chapter ${L.chapter + 1}`}</h2>
-    <p class="lead">${L.annih ? "After Annihilation \xB7 Endless hard mode: every wave mixes 2 infected races, a mid boss comes every 5 waves and a dragon every 10. Monsters get tougher faster than in normal Endless. <b>Recommended: heroes level 5+</b>, and save luck stones for lucky pulls." : `${m.name} \xB7 ${kindText[L.kind]}`}</p>
+    <p class="lead">${L.annih ? "After Annihilation \xB7 Endless hard mode: every wave mixes 2 infected races, a mid boss comes every 5 waves and a dragon every 10. Monsters are about 20% tougher than normal Endless at first, 30% by wave 30 and 50% from wave 50. <b>Upgrade your heroes</b> and save luck stones for lucky pulls." : `${m.name} \xB7 ${kindText[L.kind]}`}</p>
     ${objectives2}
     ${reward}
     <h3>Drops</h3>
