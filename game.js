@@ -10003,9 +10003,9 @@
     const bk = corrCanvas(B.W * K, (B.bot - B.top) * K), c = bk.getContext("2d");
     c.setTransform(K, 0, 0, K, B.W / 2 * K, -B.top * K);
     const vg = c.createRadialGradient(cx, cy, R * 0.1, cx, cy, R);
-    vg.addColorStop(0, "rgba(5,0,15,.95)");
-    vg.addColorStop(0.55, "rgba(35,5,70,.75)");
-    vg.addColorStop(0.85, "rgba(110,40,200,.35)");
+    vg.addColorStop(0, "rgba(60,20,110,.42)");
+    vg.addColorStop(0.55, "rgba(70,25,140,.38)");
+    vg.addColorStop(0.85, "rgba(140,70,230,.3)");
     vg.addColorStop(1, "rgba(110,40,200,0)");
     c.fillStyle = vg;
     c.beginPath();
@@ -10020,7 +10020,7 @@
         const px = cx + Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr * 0.92;
         k ? c.lineTo(px, py) : c.moveTo(px, py);
       }
-      c.strokeStyle = i % 2 ? "rgba(176,107,255,.55)" : "rgba(90,30,170,.6)";
+      c.strokeStyle = i % 2 ? "rgba(190,130,255,.6)" : "rgba(120,60,210,.5)";
       c.lineWidth = boss ? 3 : 2.2;
       c.stroke();
     }
@@ -10028,8 +10028,8 @@
       const u = (i + 0.5) / (boss ? 7 : 5) - 0.5, fx = cx + u * R * 1.5;
       const hgt = R * (0.9 + corruptSeed(seed + i * 3) * 0.6) * (1 - Math.abs(u) * 0.8), sw = Math.sin(t * 4 + i * 1.7) * sz * 0.25;
       const fg = c.createLinearGradient(0, cy + sz * 0.4, 0, cy - hgt);
-      fg.addColorStop(0, "rgba(20,0,40,.85)");
-      fg.addColorStop(0.6, "rgba(80,20,160,.5)");
+      fg.addColorStop(0, "rgba(60,15,110,.5)");
+      fg.addColorStop(0.6, "rgba(110,50,200,.3)");
       fg.addColorStop(1, "rgba(150,80,255,0)");
       c.fillStyle = fg;
       c.beginPath();
@@ -10039,7 +10039,7 @@
       c.fill();
     }
     c.globalAlpha = 0.85;
-    ell(c, 0, sz * 0.9, sz * 1.25, sz * 0.4, "rgba(15,0,30,.75)");
+    ell(c, 0, sz * 0.9, sz * 1.25, sz * 0.4, "rgba(40,10,70,.45)");
     c.globalAlpha = 1;
     const o = boss ? 1.1 : 1.13, sil = mon(null, -B.W / 2, B.top, B.W, B.bot - B.top), si = sil.getContext("2d");
     si.setTransform(1, 0, 0, 1, 0, 0);
@@ -10062,8 +10062,8 @@
     v.clearRect(0, 0, vn.width, vn.height);
     v.setTransform(K, 0, 0, K, B.vW / 2 * K, -B.vTop * K);
     const gr = v.createLinearGradient(0, -sz * 1.4, 0, sz);
-    gr.addColorStop(0, "rgba(40,10,70,.06)");
-    gr.addColorStop(1, "rgba(10,0,25,.24)");
+    gr.addColorStop(0, "rgba(40,10,70,0)");
+    gr.addColorStop(1, "rgba(20,0,40,.08)");
     v.fillStyle = gr;
     v.fillRect(-B.vW / 2, B.vTop, B.vW, B.vBot - B.vTop);
     v.shadowColor = "#b06bff";
