@@ -16023,7 +16023,8 @@
   function frame(now) {
     const idle = mode !== "run" || paused || !modal.hidden;
     const gap = idle ? 100 : settings.fx === "low" ? 1e3 / 30 : 1e3 / 60;
-    if (now - lastDraw < gap - 2.5) {
+    // skip only frames that come far too early (120 Hz screens); normal timing jitter on 60 Hz must not drop frames
+    if (now - lastDraw < gap * 0.6) {
       requestAnimationFrame(frame);
       return;
     }
