@@ -14235,16 +14235,21 @@
     const h = HERO_BY_ID[id], lv = p.heroLv[id] || 0;
     return h.dmg * h.rate * (1 + HERO_LEVEL_BONUS * lv) * (1 + HERO_LEVEL_SPEED * lv);
   };
-  // the saved picks that are still owned, topped up with the strongest owned heroes
+  // strongest owned heroes of one rarity
+  var strongest = (p, r, n) => ownedHeroes(p).filter((id) => HERO_BY_ID[id].rarity === r).sort((a, b) => heroPower(p, b) - heroPower(p, a)).slice(0, n);
+  // exactly what the player picked (or the strongest team if they never edited it)
+  function pickedTeam(p) {
+    if (!Array.isArray(p.team)) return TEAM_SIZE.flatMap((n, r) => strongest(p, r, n));
+    const owned = ownedHeroes(p);
+    return TEAM_SIZE.flatMap((n, r) => p.team.filter((id) => owned.includes(id) && HERO_BY_ID[id]?.rarity === r).slice(0, n));
+  }
+  // the run pool: the picks, and for a rarity with no pick at all, the strongest heroes (merges need one)
   function teamOf(p) {
-    const owned = ownedHeroes(p), saved = (p.team ?? []).filter((id) => owned.includes(id) && HERO_BY_ID[id]?.rarity < 4);
-    const out = [];
-    TEAM_SIZE.forEach((n, r) => {
-      const pick = saved.filter((id) => HERO_BY_ID[id].rarity === r).slice(0, n);
-      const rest = owned.filter((id) => HERO_BY_ID[id].rarity === r && !pick.includes(id)).sort((a, b) => heroPower(p, b) - heroPower(p, a));
-      out.push(...pick, ...rest.slice(0, n - pick.length));
+    const picked = pickedTeam(p);
+    return TEAM_SIZE.flatMap((n, r) => {
+      const mine = picked.filter((id) => HERO_BY_ID[id].rarity === r);
+      return mine.length ? mine : strongest(p, r, n);
     });
-    return out;
   }
   var teamMythics = (team) => RECIPES.filter((r) => r.needs.every((id) => team.includes(id))).map((r) => r.mythic);
   function canUnlock(p, id) {
@@ -16065,16 +16070,17 @@
     <button class="teamedit" data-act="team" data-id="${id ?? ""}">Edit team</button></div>`;
   }
   function teamModal(back) {
-    const team = teamOf(profile), owned = ownedHeroes(profile);
+    const team = pickedTeam(profile), owned = ownedHeroes(profile);
     const rows = [3, 2, 1, 0].map((r) => {
       const list = HEROES.filter((h) => h.rarity === r && owned.includes(h.id));
       if (!list.length) return "";
-      const n = team.filter((id) => HERO_BY_ID[id].rarity === r).length;
-      return `<h3>${rarityTag(r)} <span class="small dim">${n}/${Math.min(TEAM_SIZE[r], list.length)}</span></h3>
-      <div class="tgrid">${list.map((h) => `<button class="tpick ${team.includes(h.id) ? "on" : ""}" data-act="teamtoggle" data-id="${h.id}" data-back="${back ?? ""}" style="--rc:${RARITIES[r].color}">
+      const n = team.filter((id) => HERO_BY_ID[id].rarity === r).length, max = Math.min(TEAM_SIZE[r], list.length), full = n >= max;
+      const note = n === 0 ? "none picked: your strongest are used" : full ? "full: tap a picked hero to remove it" : "tap to add or remove";
+      return `<h3>${rarityTag(r)} <span class="small dim">${n}/${max} \xB7 ${note}</span></h3>
+      <div class="tgrid">${list.map((h) => `<button class="tpick ${team.includes(h.id) ? "on" : full ? "full" : ""}" data-act="teamtoggle" data-id="${h.id}" data-back="${back ?? ""}" style="--rc:${RARITIES[r].color}">
         <span data-portrait="${h.id}" data-size="44"></span><small>${h.name}</small></button>`).join("")}</div>`;
     }).join("");
-    const myth = teamMythics(team);
+    const myth = teamMythics(teamOf(profile));
     openModal(`<h2>Team</h2>
     <p class="lead">Summons and merges only give heroes from your team. A smaller pool means more of the same hero, so you merge more often. Up to ${TEAM_SIZE[0]} Common, ${TEAM_SIZE[1]} Rare, ${TEAM_SIZE[2]} Epic and ${TEAM_SIZE[3]} Legendary.</p>
     ${rows}
@@ -16084,14 +16090,10 @@
   }
   function teamToggle(id) {
     const r = HERO_BY_ID[id].rarity;
-    let team = teamOf(profile);
+    let team = pickedTeam(profile);
     if (team.includes(id)) team = team.filter((x) => x !== id);
-    else {
-      const same = team.filter((x) => HERO_BY_ID[x].rarity === r);
-      // full: swap out the first pick of that rarity
-      if (same.length >= TEAM_SIZE[r]) team = team.filter((x) => x !== same[0]);
-      team.push(id);
-    }
+    else if (team.filter((x) => HERO_BY_ID[x].rarity === r).length < TEAM_SIZE[r]) team.push(id);
+    else return;
     profile.team = team;
     saveProfile(profile);
   }
@@ -16630,7 +16632,7 @@
       teamModal(b.dataset.back);
     }
     if (act === "teamauto") {
-      profile.team = [];
+      profile.team = null;
       saveProfile(profile);
       teamModal(b.dataset.back);
     }
