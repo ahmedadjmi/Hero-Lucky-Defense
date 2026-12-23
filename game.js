@@ -256,7 +256,7 @@
       proj: "cleave",
       projSpeed: 600,
       splash: 50,
-      skill: { name: "Rise, Legion!", desc: "Raises 3 skeleton soldiers that march into the monsters, cutting everything they meet.", every: 8, kind: "legion", mult: 1.5, minions: { n: 3, life: 6 } }
+      skill: { name: "Bone Blade Arc", desc: "His bone sword grows huge and swings out a green crescent that flies across the road, cutting every monster in its path for 3.5\xD7 damage.", every: 8, kind: "bonearc", mult: 3.5, w: 46 }
     },
     {
       id: "sovereign",
@@ -571,7 +571,7 @@
       proj: "cleave",
       projSpeed: 560,
       splash: 55,
-      skill: { name: "March of Ash", desc: "Three ash knights march down the road, cutting everything they meet.", every: 8, kind: "legion", mult: 1.5, minions: { n: 3, life: 6 } }
+      skill: { name: "Shadow Strike", desc: "Shadows rise behind 7 different monsters and slash each one for 3\xD7 damage.", every: 8, kind: "shadowstrike", mult: 3, n: 7 }
     },
     // ---------- Mythic (new roster) ----------
     {
@@ -2617,6 +2617,33 @@
         }
         break;
       }
+      case "bonearc": {
+        // the bone sword grows, swings, and a green crescent flies out cutting every monster on its way
+        let aim = t2, an = -1;
+        for (const m of foes) {
+          let n = 0;
+          for (const o of foes) if ((o.x - m.x) ** 2 + (o.y - m.y) ** 2 < 90 * 90) n++;
+          if (n > an) an = n, aim = m;
+        }
+        const ang = Math.atan2(aim.y - cp.y, aim.x - cp.x), dx = Math.cos(ang), dy = Math.sin(ang);
+        const start = 0.5, speed = 950, dist = 560, w = sk.w, once = new Set();
+        fx("bonearc", cp.x, cp.y, start + dist / speed + 0.4, { ang, dist, speed, start, w });
+        for (let k = 0; k < 7; k++) {
+          const a0 = dist * k / 7, a1 = dist * (k + 1) / 7;
+          s2.strikes.push({ t: start + a1 / speed, x: cp.x + dx * a0, y: cp.y + dy * a0, r: 0, dmg: D, hero: def.id, eff, once, line: { x2: cp.x + dx * a1, y2: cp.y + dy * a1, w }, boom: "#7dff9a" });
+        }
+        break;
+      }
+      case "shadowstrike": {
+        // shadows rise behind several different monsters, spread along the wave, and slash each one
+        const list = [...foes].sort((p, q) => q.dist - p.dist), n = Math.min(sk.n, list.length);
+        for (let k = 0; k < n; k++) {
+          const m = list[Math.floor(k * list.length / n)], d = 0.1 * k;
+          s2.fx.push({ kind: "skill", sub: "shadowstrike", x: m.x, y: m.y, mid: m.id, t: -d, life: 0.8, r: 22, color: "#9b6bff", side: k % 2 ? 1 : -1 });
+          s2.strikes.push({ t: d + 0.34, x: m.x, y: m.y, r: 0, dmg: D, hero: def.id, eff, target: m.id });
+        }
+        break;
+      }
       case "web":
         fx("web", t2.x, t2.y, 1.6);
         later(0.2, t2.x, t2.y, sk.r);
@@ -3061,6 +3088,10 @@
           const q = Math.max(0, Math.min(1, ((m.x - k.x) * vx + (m.y - k.y) * vy) / L2));
           const dx = m.x - (k.x + vx * q), dy = m.y - (k.y + vy * q);
           if (dx * dx + dy * dy > (w + (MONSTERS[m.type].size ?? 10)) ** 2) continue;
+          if (k.once) {
+            if (k.once.has(m.id)) continue;
+            k.once.add(m.id);
+          }
           s2.aoeHit = true;
           damage(s2, m, k.dmg, def, shown < 4, true, k.eff);
           s2.aoeHit = false;
@@ -7296,6 +7327,44 @@
       c.closePath();
       c.stroke();
     }
+  }
+  function boneSword(c, L) {
+    // bone greatsword lying along +x: dark grip, bone guard, pale blade with glowing green runes
+    const g = L * 0.2, bw = Math.max(3, L * 0.075);
+    c.lineCap = "round";
+    line(c, 0, 0, g, 0, OUT, bw * 0.9 + 2);
+    line(c, 0, 0, g, 0, "#4a3326", bw * 0.9);
+    circ(c, -1, 0, bw * 0.55, "#e9e2cc");
+    c.beginPath();
+    c.moveTo(g, -bw * 1.9);
+    c.quadraticCurveTo(g + bw * 0.9, 0, g, bw * 1.9);
+    c.lineWidth = bw * 0.9 + 2;
+    c.strokeStyle = OUT;
+    c.stroke();
+    c.lineWidth = bw * 0.9;
+    c.strokeStyle = "#e9e2cc";
+    c.stroke();
+    c.beginPath();
+    c.moveTo(g + bw * 0.4, -bw);
+    c.lineTo(L * 0.85, -bw * 0.85);
+    c.lineTo(L, 0);
+    c.lineTo(L * 0.85, bw * 0.85);
+    c.lineTo(g + bw * 0.4, bw);
+    c.closePath();
+    c.fillStyle = "#f2ecd8";
+    c.fill();
+    c.strokeStyle = OUT;
+    c.lineWidth = 1.6;
+    c.stroke();
+    line(c, g + bw, 0, L * 0.88, 0, "#c9c0a4", Math.max(0.8, bw * 0.22));
+    c.save();
+    c.shadowColor = "#7dff9a";
+    c.shadowBlur = 8;
+    for (let i = 1; i <= 4; i++) {
+      const x = g + (L * 0.82 - g) * i / 4.6;
+      line(c, x - bw * 0.35, -bw * 0.45, x + bw * 0.35, bw * 0.45, "#5aff8a", Math.max(0.9, bw * 0.2));
+    }
+    c.restore();
   }
   function staffSwirl(c, L, w, t2) {
     // golden wind spiralling around a staff lying along +x
@@ -13199,6 +13268,106 @@
         }
         break;
       }
+      case "bonearc": {
+        const el = f.t, dx = Math.cos(f.ang), dy = Math.sin(f.ang);
+        c.shadowBlur = 0;
+        // the sword grows over his head, then swings toward the target
+        if (el < f.start + 0.22) {
+          const grow = ease(Math.min(1, el / 0.3)), L = 22 + grow * 78;
+          const sw = el < 0.3 ? 0 : ease(Math.min(1, (el - 0.3) / (f.start - 0.3)));
+          const up = -Math.PI / 2 - (Math.cos(f.ang) >= 0 ? 0.5 : -0.5);
+          const rot = up + (f.ang - up) * sw;
+          c.globalAlpha = el < f.start ? 1 : 1 - (el - f.start) / 0.22;
+          c.save();
+          c.translate(f.x, f.y - 14);
+          c.shadowColor = "#7dff9a";
+          c.shadowBlur = 16 * grow;
+          if (sw > 0 && sw < 1) {
+            c.beginPath();
+            c.arc(0, 0, L * 0.85, up, rot, Math.cos(f.ang) < 0);
+            c.strokeStyle = "rgba(125,255,154,.45)";
+            c.lineWidth = 10;
+            c.stroke();
+          }
+          c.rotate(rot);
+          boneSword(c, L);
+          c.restore();
+        }
+        // the green crescent flies out and leaves a fading trail
+        if (el >= f.start) {
+          const d = Math.min(f.dist, (el - f.start) * f.speed), end = el - f.start - f.dist / f.speed;
+          const a = end > 0 ? Math.max(0, 1 - end / 0.4) : 1, R = f.w * 1.35 * (1 + Math.max(0, end) * 1.2);
+          c.globalAlpha = a * 0.25;
+          line(c, f.x + dx * 30, f.y + dy * 30, f.x + dx * d, f.y + dy * d, "#7dff9a", f.w * 0.9);
+          for (const [back, al] of [[60, 0.25], [30, 0.5], [0, 1]]) {
+            const px = f.x + dx * Math.max(0, d - back), py = f.y + dy * Math.max(0, d - back);
+            c.save();
+            c.translate(px, py);
+            c.rotate(f.ang);
+            c.globalAlpha = a * al;
+            c.shadowColor = "#7dff9a";
+            c.shadowBlur = 18;
+            c.beginPath();
+            c.arc(0, 0, R, -1.25, 1.25);
+            c.arc(-R * 0.42, 0, R * 0.92, 1.05, -1.05, true);
+            c.closePath();
+            c.fillStyle = "#3ee06a";
+            c.fill();
+            c.beginPath();
+            c.arc(0, 0, R * 0.97, -1.05, 1.05);
+            c.strokeStyle = "#eaffef";
+            c.lineWidth = 3;
+            c.stroke();
+            c.restore();
+          }
+        }
+        c.globalAlpha = 1;
+        break;
+      }
+      case "shadowstrike": {
+        const m = S_MON(f.mid), x = m ? m.x : f.x, y = m ? m.y : f.y, sd = f.side;
+        c.shadowBlur = 0;
+        // smoke where the shadow rises
+        if (k < 0.55) {
+          const q = k / 0.55;
+          c.globalAlpha = (1 - q) * 0.7;
+          for (let i = 0; i < 5; i++) disc(c, x + sd * 20 + Math.cos(i * 1.3) * 8 * (1 + q), y + 4 - q * 10 + Math.sin(i * 2.1) * 4, 6 + q * 6, i % 2 ? "#2a1640" : "#45266a");
+        }
+        // the shadow: hooded figure with glowing eyes, rises, then dashes through the monster
+        if (k < 0.6) {
+          const rise = Math.min(1, k / 0.3), dash = k < 0.36 ? 0 : Math.min(1, (k - 0.36) / 0.1);
+          const fx2 = x + sd * 20 * (1 - 2 * dash);
+          c.globalAlpha = k < 0.48 ? 0.95 : (0.6 - k) / 0.12;
+          c.save();
+          c.translate(fx2, y + 6);
+          c.scale(1, rise);
+          c.shadowColor = "#b46bff";
+          c.shadowBlur = 10;
+          poly2(c, [-8, 0, 8, 0, 5, -18, 0, -24, -5, -18], "#1a0d2a");
+          disc(c, 0, -22, 6, "#1a0d2a");
+          disc(c, -2.2, -22, 1.3, "#d9a8ff");
+          disc(c, 2.2, -22, 1.3, "#d9a8ff");
+          line(c, -sd * 2, -12, -sd * 16, -26, "#3a2056", 2.6);
+          c.restore();
+          if (dash > 0) {
+            c.globalAlpha = 0.55 * (1 - dash * 0.3);
+            line(c, x + sd * 20, y - 6, fx2, y - 6, "#9b6bff", 5);
+          }
+        }
+        // X slash on the monster
+        if (k > 0.4) {
+          const q = (k - 0.4) / 0.6, len = 16 + Math.min(1, q * 4) * 10;
+          c.globalAlpha = 1 - q;
+          c.shadowColor = "#b46bff";
+          c.shadowBlur = 12;
+          for (const s3 of [-1, 1]) {
+            line(c, x - len, y - 6 - s3 * len * 0.8, x + len, y - 6 + s3 * len * 0.8, "#9b6bff", 6 * (1 - q) + 1.5);
+            line(c, x - len, y - 6 - s3 * len * 0.8, x + len, y - 6 + s3 * len * 0.8, "#f2e6ff", 2 * (1 - q) + 0.6);
+          }
+        }
+        c.globalAlpha = 1;
+        break;
+      }
       case "giantstaff": {
         // 0-0.15 a small staff glints in the sky, 0.15-0.5 it grows upright, 0.5-0.66 it slams down, then shockwave
         const el = f.t, grow0 = 0.12, grow1 = 0.5, imp = 0.66, X = f.x, Y = f.y;
@@ -15205,6 +15374,8 @@
     blaze: "fire",
     thunder: "thunder",
     legion: "rise",
+    bonearc: "slash",
+    shadowstrike: "slash",
     horde: "rise",
     web: "web",
     archon: "dark",
