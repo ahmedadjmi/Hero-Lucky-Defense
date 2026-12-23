@@ -2888,7 +2888,7 @@
       }
       case "cataclysm": {
         const ts = pickN(sk.n, true);
-        fx("thunder", cp.x, cp.y, 0.55, { pts: ts.flatMap((m) => [m.x, m.y]) });
+        fx("thunder", cp.x, cp.y, 1.3, { pts: ts.flatMap((m) => [m.x, m.y]) });
         ts.forEach((m, k) => damage(s2, m, D, def, k < 3, true, eff));
         for (const m of s2.monsters) {
           m.slowPct = Math.max(m.slowPct, MONSTERS[m.type].boss ? 0.2 : 0.4);
@@ -3080,6 +3080,7 @@
     const def = HERO_BY_ID[p.hero];
     damage(s2, target, p.dmg, def, true, p.crit);
     vfx(s2, { k: "hit", x: target.x, y: target.y, color: projColor(p.kind), crit: p.crit, big: !!p.big || def.rarity >= 3 });
+    if (p.kind === "bolt") s2.fx.push({ kind: "skill", sub: "zaphit", x: target.x, y: target.y, t: 0, life: 0.3, r: def.rarity >= 4 ? 30 : 22, color: "#2a9cff" });
     if (def.splash) {
       s2.fx.push({ kind: "boom", x: target.x, y: target.y, t: 0, life: 0.35, r: def.splash, color: projColor(p.kind) });
       const r2 = def.splash * def.splash;
@@ -3113,6 +3114,10 @@
         if (!next) break;
         hitIds.add(next.id);
         s2.fx.push({ kind: "spark", x: next.x, y: next.y, t: 0, life: 0.3, color: projColor(p.kind) });
+        if (p.kind === "bolt") {
+          s2.fx.push({ kind: "skill", sub: "zap", x: from.x, y: from.y, x2: next.x, y2: next.y, t: 0, life: 0.28, seed: next.id, color: "#2a9cff" });
+          s2.fx.push({ kind: "skill", sub: "zaphit", x: next.x, y: next.y, t: 0, life: 0.26, r: 16, color: "#2a9cff" });
+        }
         damage(s2, next, d, def, false);
         from = next;
       }
@@ -3136,7 +3141,7 @@
       rock: "#b9b59a",
       fire: "#ff8a2a",
       holy: "#ffe07a",
-      bolt: "#bfe8ff",
+      bolt: "#5ab8ff",
       cleave: "#6ff0e0",
       rot: "#9dff7a",
       venom: "#7dff9a",
@@ -11170,17 +11175,32 @@
         poly2(c, [0, -7, 4, 0, 0, 7, -4, 0], col);
         circ(c, 0, 0, 2, "#fff");
         break;
-      case "bolt":
+      case "bolt": {
         c.beginPath();
-        c.moveTo(-10, 0);
-        c.lineTo(-4, -3);
-        c.lineTo(0, 2);
-        c.lineTo(6, -2);
-        c.lineTo(10, 0);
-        c.strokeStyle = col;
-        c.lineWidth = 2.5;
+        c.moveTo(-18, 0);
+        c.lineTo(-11, -4.5);
+        c.lineTo(-5, 3.5);
+        c.lineTo(1, -4);
+        c.lineTo(6, 2.5);
+        c.lineTo(11, 0);
+        c.lineJoin = "round";
+        c.lineCap = "round";
+        c.shadowBlur = 0;
+        c.strokeStyle = "#06204a";
+        c.lineWidth = 6.5;
         c.stroke();
+        c.shadowColor = "#2a9cff";
+        c.shadowBlur = 14;
+        c.strokeStyle = "#2a9cff";
+        c.lineWidth = 4.2;
+        c.stroke();
+        c.strokeStyle = "#ffffff";
+        c.lineWidth = 1.8;
+        c.stroke();
+        disc(c, 11, 0, 5, "#2a9cff");
+        disc(c, 11, 0, 2.8, "#ffffff");
         break;
+      }
       default:
         circ(c, 0, 0, 4.5, col);
         star(c, 0, 0, 6, "#fff7c0");
@@ -13058,6 +13078,37 @@
             const x = f.x - r * 0.6 + i * r * 0.3, y = f.y + sd * r * 0.55 * (1 - bite);
             poly2(c, [x - 6, y, x + 6, y, x, y - sd * 14], "#f0e6ff", "#2a1f33");
           }
+        }
+        break;
+      }
+      case "zap": {
+        // lightning arc jumping between two monsters
+        c.globalAlpha = 1 - k;
+        zigzag(c, f.x, f.y, f.x2, f.y2, 6, 7, f.seed + Math.floor(f.t * 30));
+        c.lineJoin = "round";
+        c.shadowBlur = 0;
+        c.strokeStyle = "#06204a";
+        c.lineWidth = 6;
+        c.stroke();
+        c.shadowColor = "#2a9cff";
+        c.shadowBlur = 14;
+        c.strokeStyle = "#2a9cff";
+        c.lineWidth = 4;
+        c.stroke();
+        c.strokeStyle = "#ffffff";
+        c.lineWidth = 1.8;
+        c.stroke();
+        break;
+      }
+      case "zaphit": {
+        const a = 1 - k;
+        c.globalAlpha = a;
+        disc(c, f.x, f.y, r * (1 - k * 0.5), "#2a9cff");
+        disc(c, f.x, f.y, r * 0.5 * (1 - k * 0.4), "#ffffff");
+        ring(c, f.x, f.y, r * 0.6 + k * r * 1.4, "#8ad8ff", 4 * a + 1);
+        for (let i = 0; i < 6; i++) {
+          const g = i * 1.047 + f.x * 0.1, d1 = r * (0.6 + k * 0.6), d2 = r * (1.1 + k);
+          line(c, f.x + Math.cos(g) * d1, f.y + Math.sin(g) * d1, f.x + Math.cos(g) * d2, f.y + Math.sin(g) * d2, "#ffffff", 2 * a + 0.4);
         }
         break;
       }
@@ -15790,7 +15841,7 @@
       ice: "#bff6ff",
       shade: "#b46bff",
       holy: "#ffe07a",
-      bolt: "#bfe8ff",
+      bolt: "#5ab8ff",
       star: "#fff3a0",
       spirit: "#ffb04a",
       skull: "#9dff9a",
