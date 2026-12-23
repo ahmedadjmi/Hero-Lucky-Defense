@@ -14775,7 +14775,7 @@
   var isUnlocked = (p, id) => testerMode || p.heroes.includes(id);
   var ownedHeroes = (p) => testerMode ? HEROES.map((h) => h.id) : p.heroes;
   // ---------- team: the heroes a run can summon. Fewer heroes per rarity = more merges ----------
-  var TEAM_SIZE = [4, 4, 4, 3];
+  var TEAM_SIZE = [5, 6, 6, 5];
   var heroPower = (p, id) => {
     const h = HERO_BY_ID[id], lv = p.heroLv[id] || 0;
     return h.dmg * h.rate * (1 + HERO_LEVEL_BONUS * lv) * (1 + HERO_LEVEL_SPEED * lv);
@@ -14788,12 +14788,13 @@
     const owned = ownedHeroes(p);
     return TEAM_SIZE.flatMap((n, r) => p.team.filter((id) => owned.includes(id) && HERO_BY_ID[id]?.rarity === r).slice(0, n));
   }
-  // the run pool: the picks, and for a rarity with no pick at all, the strongest heroes (merges need one)
+  // the run pool: the picks, with every empty slot filled by the strongest other heroes,
+  // so a tiny team can't make the same hero drop every time
   function teamOf(p) {
     const picked = pickedTeam(p);
     return TEAM_SIZE.flatMap((n, r) => {
       const mine = picked.filter((id) => HERO_BY_ID[id].rarity === r);
-      return mine.length ? mine : strongest(p, r, n);
+      return [...mine, ...strongest(p, r, n + mine.length).filter((id) => !mine.includes(id))].slice(0, n);
     });
   }
   var teamMythics = (team) => RECIPES.filter((r) => r.needs.every((id) => team.includes(id))).map((r) => r.mythic);
@@ -16642,7 +16643,7 @@
         <small>${status}</small></span></button>`;
     }).join("");
     openModal(`<h2>Team</h2>
-    <p class="lead">Summons and merges only give heroes from your team. A smaller pool means more of the same hero, so you merge more often. Up to ${TEAM_SIZE[0]} Common, ${TEAM_SIZE[1]} Rare, ${TEAM_SIZE[2]} Epic and ${TEAM_SIZE[3]} Legendary.</p>
+    <p class="lead">Summons and merges only give heroes from your team. Empty slots are filled with your strongest heroes when the run starts. Up to ${TEAM_SIZE[0]} Common, ${TEAM_SIZE[1]} Rare, ${TEAM_SIZE[2]} Epic and ${TEAM_SIZE[3]} Legendary.</p>
     <h3>${rarityTag(4)} <span class="small dim">tap one to put its 3 heroes in your team</span></h3>
     <div class="mgrid">${mcards}</div>
     ${rows}
@@ -16846,7 +16847,7 @@
     return `<ul class="how pad">
     <li><b>Summon</b> costs gold and gives a random hero you own. Odds: Common 70%, Rare 24.5%, Epic 5%, Legendary 0.5%.</li>
     <li><b>3 of the same hero</b> on a tile merge into a random hero one rarity higher. Drag a hero onto the same hero to stack it.</li>
-    <li><b>Team:</b> before a level, pick up to 4 Common, 4 Rare, 4 Epic and 3 Legendary heroes. Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
+    <li><b>Team:</b> before a level, pick up to 5 Common, 6 Rare, 6 Epic and 5 Legendary heroes (empty slots are filled with your strongest). Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
     <li>Each hero's <b>blue bar</b> fills as it attacks. When it's full, the hero casts its own skill.</li>
     <li>You lose when ${CFG.maxWeight} monsters are on the road (a boss counts as 20), <b>or</b> if a boss is still alive when the next one is due. Watch the boss timer.</li>
     <li><b>Roadmap:</b> beat a level to open the next. Each chapter ends with a boss level, and opening a new chapter also needs enough stars. Side paths hold <b>Treasure</b> levels (farming), <b>Elite</b> levels (better crystals) and <b>Endless</b> mode.</li>
