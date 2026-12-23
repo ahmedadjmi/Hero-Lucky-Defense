@@ -256,7 +256,7 @@
       proj: "cleave",
       projSpeed: 600,
       splash: 50,
-      skill: { name: "Bone Blade Arc", desc: "His bone sword grows huge and swings out a green crescent that flies across the road, cutting every monster in its path for 3.5\xD7 damage.", every: 8, kind: "bonearc", mult: 3.5, w: 46 }
+      skill: { name: "Rift Cleaver", desc: "His sword grows huge and cleaves the ground: a glowing rift splits the road and cuts every monster along it for 3.5\xD7 damage.", every: 8, kind: "bonearc", mult: 3.5, w: 40 }
     },
     {
       id: "sovereign",
@@ -2618,19 +2618,25 @@
         break;
       }
       case "bonearc": {
-        // the bone sword grows, swings, and a green crescent flies out cutting every monster on its way
-        let aim = t2, an = -1;
-        for (const m of foes) {
-          let n = 0;
-          for (const o of foes) if ((o.x - m.x) ** 2 + (o.y - m.y) ** 2 < 90 * 90) n++;
-          if (n > an) an = n, aim = m;
-        }
-        const ang = Math.atan2(aim.y - cp.y, aim.x - cp.x), dx = Math.cos(ang), dy = Math.sin(ang);
-        const start = 0.5, speed = 950, dist = 560, w = sk.w, once = new Set();
-        fx("bonearc", cp.x, cp.y, start + dist / speed + 0.4, { ang, dist, speed, start, w });
-        for (let k = 0; k < 7; k++) {
-          const a0 = dist * k / 7, a1 = dist * (k + 1) / 7;
-          s2.strikes.push({ t: start + a1 / speed, x: cp.x + dx * a0, y: cp.y + dy * a0, r: 0, dmg: D, hero: def.id, eff, once, line: { x2: cp.x + dx * a1, y2: cp.y + dy * a1, w }, boom: "#7dff9a" });
+        // his sword grows and swings, and a rift splits the straight side of the road holding the most monsters
+        const all = s2.monsters.filter((m) => m.hp > 0);
+        const segOf = (m) => {
+          const d = (m.dist % LOOP + LOOP) % LOOP;
+          let k = 0;
+          while (k < SEGS.length - 1 && SEGS[k + 1].at <= d) k++;
+          return k;
+        };
+        const count = new Map();
+        for (const m of all) count.set(segOf(m), (count.get(segOf(m)) ?? 0) + 1);
+        const g = SEGS[[...count.entries()].sort((p, q) => q[1] - p[1])[0]?.[0] ?? segOf(t2)];
+        const rx = g.x - g.dx * 20, ry = g.y - g.dy * 20, dist = g.len + 40, ang = Math.atan2(g.dy, g.dx);
+        const sang = Math.atan2(g.y + g.dy * g.len / 2 - cp.y, g.x + g.dx * g.len / 2 - cp.x);
+        const start = 0.5, speed = 1600, w = sk.w, once = new Set();
+        fx("bonearc", cp.x, cp.y, start + dist / speed + 0.75, { ang, sang, rx, ry, dist, speed, start, w, seed: Math.random() * 99 });
+        s2.strikes.push({ t: start, x: cp.x, y: cp.y, r: 0, dmg: 0, hero: def.id, eff, shake: 0.35 });
+        for (let k = 0; k < 8; k++) {
+          const a0 = dist * k / 8, a1 = dist * (k + 1) / 8;
+          s2.strikes.push({ t: start + a1 / speed, x: rx + g.dx * a0, y: ry + g.dy * a0, r: 0, dmg: D, hero: def.id, eff, once, line: { x2: rx + g.dx * a1, y2: ry + g.dy * a1, w }, boom: "#6ff0e0" });
         }
         break;
       }
@@ -7328,42 +7334,19 @@
       c.stroke();
     }
   }
-  function boneSword(c, L) {
-    // bone greatsword lying along +x: dark grip, bone guard, pale blade with glowing green runes
-    const g = L * 0.2, bw = Math.max(3, L * 0.075);
-    c.lineCap = "round";
-    line(c, 0, 0, g, 0, OUT, bw * 0.9 + 2);
-    line(c, 0, 0, g, 0, "#4a3326", bw * 0.9);
-    circ(c, -1, 0, bw * 0.55, "#e9e2cc");
-    c.beginPath();
-    c.moveTo(g, -bw * 1.9);
-    c.quadraticCurveTo(g + bw * 0.9, 0, g, bw * 1.9);
-    c.lineWidth = bw * 0.9 + 2;
-    c.strokeStyle = OUT;
-    c.stroke();
-    c.lineWidth = bw * 0.9;
-    c.strokeStyle = "#e9e2cc";
-    c.stroke();
-    c.beginPath();
-    c.moveTo(g + bw * 0.4, -bw);
-    c.lineTo(L * 0.85, -bw * 0.85);
-    c.lineTo(L, 0);
-    c.lineTo(L * 0.85, bw * 0.85);
-    c.lineTo(g + bw * 0.4, bw);
-    c.closePath();
-    c.fillStyle = "#f2ecd8";
-    c.fill();
-    c.strokeStyle = OUT;
-    c.lineWidth = 1.6;
-    c.stroke();
-    line(c, g + bw, 0, L * 0.88, 0, "#c9c0a4", Math.max(0.8, bw * 0.22));
+  function captainSword(c, L) {
+    // the Bone Captain's own blade lying along +x: grip, guard, steel blade with a teal rune line
+    const k = L / 31;
     c.save();
-    c.shadowColor = "#7dff9a";
-    c.shadowBlur = 8;
-    for (let i = 1; i <= 4; i++) {
-      const x = g + (L * 0.82 - g) * i / 4.6;
-      line(c, x - bw * 0.35, -bw * 0.45, x + bw * 0.35, bw * 0.45, "#5aff8a", Math.max(0.9, bw * 0.2));
-    }
+    c.scale(k, k);
+    line(c, -5, 0, 0, 0, OUT, 4);
+    line(c, -5, 0, 0, 0, "#4a3326", 2.4);
+    line(c, 0, -5, 0, 5, OUT, 3.6);
+    line(c, 0, -5, 0, 5, "#d9d2c0", 2);
+    poly2(c, [0, -2.8, 0, 2.8, 26, 2.4, 31, 0, 26, -2.4, 20, -2.8, 18, -1.4, 15, -2.8], "#b9c2d0", OUT);
+    c.shadowColor = "#6ff0e0";
+    c.shadowBlur = 6;
+    line(c, 2, 0, 24, 0, "#6ff0e0", 0.9);
     c.restore();
   }
   function staffSwirl(c, L, w, t2) {
@@ -13269,56 +13252,96 @@
         break;
       }
       case "bonearc": {
-        const el = f.t, dx = Math.cos(f.ang), dy = Math.sin(f.ang);
+        const el = f.t, dx = Math.cos(f.ang), dy = Math.sin(f.ang), nx = -dy, ny = dx, TEAL = "#6ff0e0";
         c.shadowBlur = 0;
-        // the sword grows over his head, then swings toward the target
-        if (el < f.start + 0.22) {
-          const grow = ease(Math.min(1, el / 0.3)), L = 22 + grow * 78;
+        // his sword grows over his head, then swings down toward the target
+        if (el < f.start + 0.3) {
+          const grow = ease(Math.min(1, el / 0.3)), L = 24 + grow * 86;
           const sw = el < 0.3 ? 0 : ease(Math.min(1, (el - 0.3) / (f.start - 0.3)));
-          const up = -Math.PI / 2 - (Math.cos(f.ang) >= 0 ? 0.5 : -0.5);
-          const rot = up + (f.ang - up) * sw;
-          c.globalAlpha = el < f.start ? 1 : 1 - (el - f.start) / 0.22;
+          const sx2 = Math.cos(f.sang), up = -Math.PI / 2 - (sx2 >= 0 ? 0.5 : -0.5), rot = up + (f.sang - up) * sw;
+          c.globalAlpha = el < f.start ? 1 : 1 - (el - f.start) / 0.3;
           c.save();
           c.translate(f.x, f.y - 14);
-          c.shadowColor = "#7dff9a";
-          c.shadowBlur = 16 * grow;
+          c.shadowColor = TEAL;
+          c.shadowBlur = 18 * grow;
           if (sw > 0 && sw < 1) {
             c.beginPath();
-            c.arc(0, 0, L * 0.85, up, rot, Math.cos(f.ang) < 0);
-            c.strokeStyle = "rgba(125,255,154,.45)";
-            c.lineWidth = 10;
+            c.arc(0, 0, L * 0.85, up, rot, sx2 < 0);
+            c.strokeStyle = "rgba(111,240,224,.5)";
+            c.lineWidth = 12;
             c.stroke();
           }
           c.rotate(rot);
-          boneSword(c, L);
+          captainSword(c, L);
           c.restore();
         }
-        // the green crescent flies out and leaves a fading trail
         if (el >= f.start) {
-          const d = Math.min(f.dist, (el - f.start) * f.speed), end = el - f.start - f.dist / f.speed;
-          const a = end > 0 ? Math.max(0, 1 - end / 0.4) : 1, R = f.w * 1.35 * (1 + Math.max(0, end) * 1.2);
-          c.globalAlpha = a * 0.25;
-          line(c, f.x + dx * 30, f.y + dy * 30, f.x + dx * d, f.y + dy * d, "#7dff9a", f.w * 0.9);
-          for (const [back, al] of [[60, 0.25], [30, 0.5], [0, 1]]) {
-            const px = f.x + dx * Math.max(0, d - back), py = f.y + dy * Math.max(0, d - back);
-            c.save();
-            c.translate(px, py);
-            c.rotate(f.ang);
-            c.globalAlpha = a * al;
-            c.shadowColor = "#7dff9a";
-            c.shadowBlur = 18;
-            c.beginPath();
-            c.arc(0, 0, R, -1.25, 1.25);
-            c.arc(-R * 0.42, 0, R * 0.92, 1.05, -1.05, true);
-            c.closePath();
-            c.fillStyle = "#3ee06a";
-            c.fill();
-            c.beginPath();
-            c.arc(0, 0, R * 0.97, -1.05, 1.05);
-            c.strokeStyle = "#eaffef";
-            c.lineWidth = 3;
+          // a teal cut races out, then the ground splits open along it and slowly closes
+          const run = Math.min(f.dist, (el - f.start) * f.speed), after = el - f.start - f.dist / f.speed;
+          const open = after <= 0 ? 0.35 : after < 0.15 ? 0.35 + 0.65 * ease(after / 0.15) : Math.max(0, 1 - (after - 0.15) / 0.6);
+          const fade = after < 0.5 ? 1 : Math.max(0, 1 - (after - 0.5) / 0.25);
+          const N = 22, pts = [];
+          for (let i = 0; i <= N; i++) {
+            const u = i / N, d = u * f.dist;
+            if (d > run) break;
+            const j = i === 0 || i === N ? 0 : Math.sin(f.seed + i * 2.7) * 6;
+            pts.push([f.rx + dx * d + nx * j, f.ry + dy * d + ny * j, Math.sin(u * Math.PI) * 0.7 + 0.3]);
+          }
+          if (pts.length > 1) {
+            const edge = (sd, wd) => {
+              c.beginPath();
+              pts.forEach(([x, y, tp], i) => {
+                const o = sd * f.w * 0.5 * open * tp + (sd * wd);
+                i ? c.lineTo(x + nx * o, y + ny * o) : c.moveTo(x + nx * o, y + ny * o);
+              });
+            };
+            // teal glow along the rift
+            c.globalAlpha = fade * 0.45;
+            c.shadowColor = TEAL;
+            c.shadowBlur = 20;
+            edge(0, 0);
+            c.lineCap = "round";
+            c.lineJoin = "round";
+            c.strokeStyle = TEAL;
+            c.lineWidth = f.w * (0.6 + open * 0.9);
             c.stroke();
-            c.restore();
+            // the dark split in the ground with glowing lips
+            c.globalAlpha = fade;
+            c.beginPath();
+            pts.forEach(([x, y, tp], i) => {
+              const o = f.w * 0.5 * open * tp;
+              i ? c.lineTo(x + nx * o, y + ny * o) : c.moveTo(x + nx * o, y + ny * o);
+            });
+            for (let i = pts.length - 1; i >= 0; i--) {
+              const [x, y, tp] = pts[i], o = f.w * 0.5 * open * tp;
+              c.lineTo(x - nx * o, y - ny * o);
+            }
+            c.closePath();
+            c.shadowBlur = 0;
+            c.fillStyle = "#0a2a2a";
+            c.fill();
+            for (const sd of [-1, 1]) {
+              edge(sd, 0);
+              c.shadowColor = TEAL;
+              c.shadowBlur = 10;
+              c.strokeStyle = "#dffffb";
+              c.lineWidth = 2.2;
+              c.stroke();
+            }
+            // the bright cutting line racing ahead
+            if (after <= 0.05) {
+              const [hx, hy] = pts[pts.length - 1];
+              c.shadowBlur = 16;
+              disc(c, hx, hy, 9, "#dffffb");
+            }
+            // rock chips flying out of the split
+            c.shadowBlur = 0;
+            for (let i = 1; i < pts.length; i += 2) {
+              const q = Math.max(0, Math.min(1, after / 0.5)), [x, y] = pts[i], sd = i % 4 === 1 ? 1 : -1;
+              if (q <= 0 || q >= 1) continue;
+              c.globalAlpha = (1 - q) * fade;
+              disc(c, x + nx * sd * (10 + q * 22), y + ny * sd * (10 + q * 22) - q * 14 + q * q * 18, 2.6, i % 3 ? "#8a8070" : TEAL);
+            }
           }
         }
         c.globalAlpha = 1;
@@ -13338,25 +13361,38 @@
           const rise = Math.min(1, k / 0.3), dash = k < 0.36 ? 0 : Math.min(1, (k - 0.36) / 0.1);
           const fx2 = x + sd * 20 * (1 - 2 * dash);
           c.globalAlpha = k < 0.48 ? 0.95 : (0.6 - k) / 0.12;
+          ell(c, fx2, y + 8, 14 * rise, 4.5 * rise, "rgba(20,8,36,.45)");
           c.save();
-          c.translate(fx2, y + 6);
-          c.scale(1, rise);
-          c.shadowColor = "#b46bff";
+          c.translate(fx2, y + 8);
+          c.scale(1.7, 1.7 * rise);
+          c.shadowColor = "#c88cff";
+          c.shadowBlur = 16;
+          // pale rim first so the dark body stands out on any map
+          poly2(c, [-9.4, 0.8, 9.4, 0.8, 6.2, -19, 0, -26, -6.2, -19], "#c88cff");
+          disc(c, 0, -22, 7.3, "#c88cff");
+          c.shadowBlur = 0;
+          poly2(c, [-8, 0, 8, 0, 5, -18, 0, -24, -5, -18], "#170a26");
+          disc(c, 0, -22, 6, "#170a26");
+          c.shadowColor = "#ffffff";
+          c.shadowBlur = 8;
+          disc(c, -2.3, -22, 1.5, "#f2dcff");
+          disc(c, 2.3, -22, 1.5, "#f2dcff");
+          c.shadowColor = "#c88cff";
           c.shadowBlur = 10;
-          poly2(c, [-8, 0, 8, 0, 5, -18, 0, -24, -5, -18], "#1a0d2a");
-          disc(c, 0, -22, 6, "#1a0d2a");
-          disc(c, -2.2, -22, 1.3, "#d9a8ff");
-          disc(c, 2.2, -22, 1.3, "#d9a8ff");
-          line(c, -sd * 2, -12, -sd * 16, -26, "#3a2056", 2.6);
+          line(c, -sd * 3, -12, -sd * 18, -28, "#e0c2ff", 2.2);
           c.restore();
           if (dash > 0) {
-            c.globalAlpha = 0.55 * (1 - dash * 0.3);
-            line(c, x + sd * 20, y - 6, fx2, y - 6, "#9b6bff", 5);
+            c.globalAlpha = 0.7 * (1 - dash * 0.3);
+            c.shadowColor = "#c88cff";
+            c.shadowBlur = 12;
+            line(c, x + sd * 20, y - 10, fx2, y - 10, "#9b6bff", 9);
+            line(c, x + sd * 20, y - 10, fx2, y - 10, "#f2e6ff", 2.5);
+            c.shadowBlur = 0;
           }
         }
         // X slash on the monster
         if (k > 0.4) {
-          const q = (k - 0.4) / 0.6, len = 16 + Math.min(1, q * 4) * 10;
+          const q = (k - 0.4) / 0.6, len = 20 + Math.min(1, q * 4) * 14;
           c.globalAlpha = 1 - q;
           c.shadowColor = "#b46bff";
           c.shadowBlur = 12;
