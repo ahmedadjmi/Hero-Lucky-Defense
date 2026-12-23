@@ -746,6 +746,22 @@
       skill: { name: "Giant Shuriken", desc: "Throws a giant shuriken that flies along the whole road and slices every monster in the wave for 2.5\xD7 damage.", every: 10, kind: "giantshuriken", mult: 2.5 }
     }
   );
+  // Balance pass: damage multipliers from a measured test (3 copies alone vs. a full road, skills,
+  // splash, minions and burns included). Weak heroes are raised; only extreme outliers are trimmed,
+  // because that test favors area damage. Burn damage (dot) scales with the same factor.
+  var BALANCE = {
+    spark: 0.85, acolyte: 1.4,
+    gravekid: 0.49, shadowhunter: 0.64, golem: 0.77, architect: 1.3, granny: 1.3, ironwolf: 1.35, alchemist: 1.35, binder: 1.56,
+    frost: 0.52, forgemaster: 1.3, paladin: 1.65, cyber: 1.15, duelist: 1.2,
+    sage: 0.55, tyrant: 0.85, chrono: 1.38, reaper: 1.3, abyssal: 1.59, dragon: 1.92, heavenfist: 2.25,
+    archon: 0.45, hollowking: 0.49, eternity: 0.64, seraph: 0.72, calamity: 2, swordgod: 1.82, emperor: 2.72, llama: 0.85, bastion: 0.9, leviathan: 1.4
+  };
+  for (const h of HEROES) {
+    const k = BALANCE[h.id];
+    if (!k) continue;
+    h.dmg = Math.round(h.dmg * k);
+    if (h.dot) h.dot = { ...h.dot, dps: Math.round(h.dot.dps * k) };
+  }
   var RECIPES = [
     { mythic: "archon", needs: ["captain", "gravekid", "weaver"] },
     { mythic: "hollowking", needs: ["shadowhunter", "sovereign", "weaver"] },
