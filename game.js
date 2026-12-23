@@ -16067,7 +16067,11 @@
   function teamStrip(id) {
     const team = teamOf(profile);
     return `<div class="teamrow"><div class="teamfaces">${team.map((h) => `<span data-portrait="${h}" data-size="30"></span>`).join("")}</div>
-    <button class="teamedit" data-act="team" data-id="${id ?? ""}">Edit team</button></div>`;
+    <button class="teamedit" data-act="team" data-id="${id ?? ""}">Edit team</button></div>
+    <p class="small">${rarityTag(4)} ${(() => {
+      const m = teamMythics(team);
+      return m.length ? m.map((x) => `<b>${HERO_BY_ID[x].name}</b>`).join(", ") : '<span class="dim">No Mythic ready: tap Edit team to pick one</span>';
+    })()}</p>`;
   }
   function teamModal(back) {
     const team = pickedTeam(profile), owned = ownedHeroes(profile);
@@ -16080,13 +16084,47 @@
       <div class="tgrid">${list.map((h) => `<button class="tpick ${team.includes(h.id) ? "on" : full ? "full" : ""}" data-act="teamtoggle" data-id="${h.id}" data-back="${back ?? ""}" style="--rc:${RARITIES[r].color}">
         <span data-portrait="${h.id}" data-size="44"></span><small>${h.name}</small></button>`).join("")}</div>`;
     }).join("");
-    const myth = teamMythics(teamOf(profile));
+    const mcards = RECIPES.map((rc) => {
+      const have = rc.needs.filter((id) => team.includes(id)).length, ready = have === rc.needs.length;
+      const locked = rc.needs.filter((id) => !owned.includes(id));
+      const status = locked.length ? `Locked: ${locked.map((id) => HERO_BY_ID[id].name).join(", ")}` : ready ? "Ready to craft" : `${have}/3 in team \xB7 tap to add`;
+      return `<button class="mpick ${ready ? "on" : ""} ${locked.length ? "lock" : ""}" data-act="teammythic" data-id="${rc.mythic}" data-back="${back ?? ""}">
+        <span data-portrait="${rc.mythic}" data-size="46" data-locked="${owned.includes(rc.mythic) || profile.crafted.includes(rc.mythic) ? 0 : 1}"></span>
+        <span class="mtxt"><b>${HERO_BY_ID[rc.mythic].name}</b>
+        <span class="mneeds">${rc.needs.map((id) => `<span class="mneed ${team.includes(id) ? "in" : ""}"><span data-portrait="${id}" data-size="24" data-locked="${owned.includes(id) ? 0 : 1}"></span></span>`).join("")}</span>
+        <small>${status}</small></span></button>`;
+    }).join("");
     openModal(`<h2>Team</h2>
     <p class="lead">Summons and merges only give heroes from your team. A smaller pool means more of the same hero, so you merge more often. Up to ${TEAM_SIZE[0]} Common, ${TEAM_SIZE[1]} Rare, ${TEAM_SIZE[2]} Epic and ${TEAM_SIZE[3]} Legendary.</p>
+    <h3>${rarityTag(4)} <span class="small dim">tap one to put its 3 heroes in your team</span></h3>
+    <div class="mgrid">${mcards}</div>
     ${rows}
-    <h3>${rarityTag(4)} <span class="small dim">you can craft with this team</span></h3>
-    <p class="small">${myth.length ? myth.map((id) => `<b>${HERO_BY_ID[id].name}</b>`).join(", ") : '<span class="dim">None: a Mythic needs all 3 of its heroes in the team.</span>'}</p>
     <div class="row"><button data-act="teamauto" data-back="${back ?? ""}">Strongest team</button><button class="big" data-act="teamdone" data-back="${back ?? ""}">Done</button></div>`);
+  }
+  // put a Mythic's 3 heroes in the team (making room in full rarities), or take them out if it is ready
+  function teamMythic(mid) {
+    const rc = RECIPES.find((x) => x.mythic === mid), owned = ownedHeroes(profile);
+    if (!rc || rc.needs.some((id) => !owned.includes(id))) return;
+    let team = pickedTeam(profile);
+    if (rc.needs.every((id) => team.includes(id))) {
+      profile.team = team.filter((id) => !rc.needs.includes(id));
+      saveProfile(profile);
+      return;
+    }
+    // heroes that complete another Mythic are kept if possible
+    const keep = new Set(RECIPES.filter((x) => x !== rc && x.needs.every((id) => team.includes(id))).flatMap((x) => x.needs));
+    for (const id of rc.needs) {
+      if (team.includes(id)) continue;
+      const r = HERO_BY_ID[id].rarity, same = team.filter((x) => HERO_BY_ID[x].rarity === r);
+      if (same.length >= TEAM_SIZE[r]) {
+        const out = same.find((x) => !rc.needs.includes(x) && !keep.has(x)) ?? same.find((x) => !rc.needs.includes(x));
+        if (!out) continue;
+        team = team.filter((x) => x !== out);
+      }
+      team.push(id);
+    }
+    profile.team = team;
+    saveProfile(profile);
   }
   function teamToggle(id) {
     const r = HERO_BY_ID[id].rarity;
@@ -16627,6 +16665,10 @@
     if (act === "next") startRun(b.dataset.id);
     if (act === "play") startRun(b.dataset.id);
     if (act === "team") teamModal(b.dataset.id);
+    if (act === "teammythic") {
+      teamMythic(b.dataset.id);
+      teamModal(b.dataset.back);
+    }
     if (act === "teamtoggle") {
       teamToggle(b.dataset.id);
       teamModal(b.dataset.back);

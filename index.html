@@ -215,6 +215,17 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tpick{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:rgba(255,255,255,.05);border:2px solid transparent;opacity:.55;min-height:0}
 .tpick small{font-size:10px;line-height:1.1;color:var(--ink)}
 .tpick.full{opacity:.3}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.mpick{display:flex;align-items:center;gap:6px;text-align:left;padding:6px;border-radius:12px;background:rgba(255,255,255,.05);border:2px solid transparent;min-height:0}
+.mpick .mtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mpick b{font-size:12px;line-height:1.1;color:var(--ink)}
+.mpick small{font-size:10px;line-height:1.1;color:var(--dim)}
+.mpick .mneeds{display:flex;gap:2px}
+.mpick .mneed{border-radius:7px;opacity:.4;outline:1.5px solid transparent}
+.mpick .mneed.in{opacity:1;outline-color:#7dff9a}
+.mpick.on{border-color:#ff4f7b;background:rgba(255,79,123,.14);box-shadow:0 0 10px rgba(255,79,123,.45)}
+.mpick.on small{color:#ffb3c6;font-weight:700}
+.mpick.lock{opacity:.5}
 .tpick.on{opacity:1;border-color:var(--rc);background:rgba(255,255,255,.12);box-shadow:0 0 10px color-mix(in srgb,var(--rc) 50%,transparent)}
 .lvl{margin-top:auto;min-height:38px;font-size:13px;width:100%;background:#2a5ad0}
 #screen h3{margin:18px 12px 8px;font-size:18px}
