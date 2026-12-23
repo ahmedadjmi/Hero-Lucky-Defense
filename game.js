@@ -1794,8 +1794,9 @@
     nolucky: "No lucky rolls",
     nolegend: "No Legendary heroes"
   };
-  var WAVES = [6, 7, 8, 9, 10, 10, 12, 15];
-  var OFFSET = [0, 1, 2, 3, 4, 4, 5, 6];
+  // the last wave of level N is as strong as wave 4 + 2N: an even step up to the chapter boss
+  var WAVES = [6, 7, 8, 9, 10, 11, 12, 15];
+  var OFFSET = [0, 1, 2, 3, 4, 5, 6, 5];
   var BONUSES = ["nosell", "nolucky", "nolegend"];
   var REWARDS = { "1-3": "gravekid", "1-6": "binder", "1-8": "summoner" };
   var STAR_GATE = [0, 10, 26, 44, 62];
