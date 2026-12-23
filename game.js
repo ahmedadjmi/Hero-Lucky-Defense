@@ -775,10 +775,12 @@
   var recipeFor = (id) => RECIPES.find((r) => r.mythic === id);
   var NECRO = ["acolyte", "binder", "gravekid", "weaver", "sovereign", "reaper", "captain", "archon", "shadowhunter", "alchemist", "abyssal", "legion", "hollowking"];
   var HOLY = ["squire", "warden", "paladin", "phoenix", "sage", "seraph", "bastion", "chrono", "emperor", "swordgod", "eternity"];
-  var factionOf = (id) => NECRO.includes(id) ? "necro" : HOLY.includes(id) ? "holy" : "neutral";
+  var WILD = ["monkey", "frog", "cyber", "mechrider", "granny", "llama", "ninja"];
+  var factionOf = (id) => NECRO.includes(id) ? "necro" : HOLY.includes(id) ? "holy" : WILD.includes(id) ? "wild" : "neutral";
   var FACTIONS = {
     necro: { name: "Necro", color: "#7dff9a", need: 3, bonus: "Slain monsters may rise as skeletons that fight for you (20%)" },
     holy: { name: "Holy", color: "#ffe07a", need: 3, bonus: "+20% damage to bosses for every hero" },
+    wild: { name: "Wild", color: "#ffa04a", need: 3, bonus: "+15% attack speed for every hero" },
     neutral: { name: "Neutral", color: "#c9bfe6", need: 0, bonus: "" }
   };
   var HERO_BY_ID = Object.fromEntries(HEROES.map((h) => [h.id, h]));
@@ -2026,7 +2028,7 @@
       events: [],
       bannerQ: [],
       allies: [],
-      fac: { necro: 0, holy: 0 },
+      fac: { necro: 0, holy: 0, wild: 0 },
       sounds: [],
       tutorial: false,
       merges: 0,
@@ -2283,7 +2285,7 @@
     return true;
   }
   function rateOf(s2, def) {
-    return def.rate * (1 + HERO_LEVEL_SPEED * (s2.heroLv[def.id] || 0));
+    return def.rate * (1 + HERO_LEVEL_SPEED * (s2.heroLv[def.id] || 0)) * (s2.fac?.wild >= FACTIONS.wild.need ? 1.15 : 1);
   }
   function dmgMult(s2, def) {
     return (1 + CFG.upgradeBonus * s2.upg[def.rarity < 2 ? 0 : 1]) * (1 + HERO_LEVEL_BONUS * (s2.heroLv[def.id] || 0));
@@ -2948,11 +2950,12 @@
     s2.peels = s2.peels.filter((p) => p.life > 0);
   }
   function countFactions(s2) {
-    let necro = 0, holy = 0;
+    let necro = 0, holy = 0, wild = 0;
     for (const c of s2.cells) for (const u of c.units) {
       const f = factionOf(u.hero);
       if (f === "necro") necro++;
       else if (f === "holy") holy++;
+      else if (f === "wild") wild++;
     }
     const was = s2.fac;
     if (necro >= FACTIONS.necro.need && was.necro < FACTIONS.necro.need) {
@@ -2963,7 +2966,11 @@
       toast(s2, "Holy bonus active: +20% boss damage");
       snd(s2, "faction");
     }
-    s2.fac = { necro, holy };
+    if (wild >= FACTIONS.wild.need && (was.wild ?? 0) < FACTIONS.wild.need) {
+      toast(s2, "Wild bonus active: +15% attack speed");
+      snd(s2, "faction");
+    }
+    s2.fac = { necro, holy, wild };
   }
   function runStrikes(s2, dt) {
     if (!s2.strikes.length) return;
@@ -16002,8 +16009,8 @@
       </div>`;
       }).join("")}</div>`;
     }).join("");
-    return `<div class="pad"><h3>Your team</h3>${teamStrip()}</div><p class="small pad">Unlock heroes with crystals of their faction: ${gemIcon("soul", 1)} Soul for Necro, ${gemIcon("radiant", 1)} Radiant for Holy, ${gemIcon("arcane", 1)} Arcane for Neutral. ${gemIcon("prism", 1)} Prism covers any type. Legendaries also need a ${sigilIcon} Legend Sigil from bosses.</p>
-  <p class="small pad dim">Factions: 3+ heroes of one faction on the board switch on its bonus. ${facTag("acolyte")} ${FACTIONS.necro.bonus}. ${facTag("paladin")} ${FACTIONS.holy.bonus}.</p>${rows}`;
+    return `<div class="pad"><h3>Your team</h3>${teamStrip()}</div><p class="small pad">Unlock heroes with crystals of their faction: ${gemIcon("soul", 1)} Soul for Necro, ${gemIcon("radiant", 1)} Radiant for Holy, ${gemIcon("arcane", 1)} Arcane for Neutral and Wild. ${gemIcon("prism", 1)} Prism covers any type. Legendaries also need a ${sigilIcon} Legend Sigil from bosses.</p>
+  <p class="small pad dim">Factions: 3+ heroes of one faction on the board switch on its bonus. ${facTag("acolyte")} ${FACTIONS.necro.bonus}. ${facTag("paladin")} ${FACTIONS.holy.bonus}. ${facTag("ninja")} ${FACTIONS.wild.bonus}.</p>${rows}`;
   }
   function forgeHtml() {
     const rows = CRYSTAL_TYPES.map((t2) => `<tr><th>${gemIcon(t2, 1)} ${CRYSTALS[t2].name}<br><small class="dim">${t2 === "prism" ? "Any faction" : FACTIONS[CRYSTALS[t2].faction].name}</small></th>
@@ -16145,7 +16152,7 @@
     <li><b>Crystals</b> come in 4 types (Soul, Radiant, Arcane, Prism) and 3 tiers (Shard, Crystal, Prime). Golden elite monsters and bosses drop them, and winning opens a chest. Later chapters drop better tiers. You keep drops even if you lose.</li>
     <li>Spend crystals in <b>Heroes</b> to unlock and level up heroes. Legendaries also need a <b>Legend Sigil</b> (bosses); Mythics need to be crafted once in a run plus a <b>Mythic Core</b> (Crypt & Altar bosses). The <b>Forge</b> fuses 5 crystals into 1 of the next tier.</li>
     <li><b>Mythic heroes</b> can't be summoned. Put the 3 ingredients of a recipe on the board and craft it from the Mythic button.</li>
-    <li><b>Factions:</b> 3+ Necro heroes on the board make slain monsters rise as skeletons that fight for you. 3+ Holy heroes give every hero +20% damage to bosses.</li>
+    <li><b>Factions:</b> 3+ Necro heroes on the board make slain monsters rise as skeletons that fight for you. 3+ Holy heroes give every hero +20% damage to bosses. 3+ Wild heroes (the creatures) give every hero +15% attack speed.</li>
   </ul>`;
   }
   screen.addEventListener("click", (e) => {
@@ -16643,10 +16650,10 @@
     bar.style.background = w > 75 ? "linear-gradient(90deg,#ff8a5a,#ff3d55)" : w > 50 ? "linear-gradient(90deg,#ffd35a,#ff9a2e)" : "linear-gradient(90deg,#4fdc7a,#9dff6a)";
     waveTrack();
     objectives();
-    const fk = `${s.fac.necro}:${s.fac.holy}`;
+    const fk = `${s.fac.necro}:${s.fac.holy}:${s.fac.wild}`;
     if (fk !== facKey) {
       facKey = fk;
-      $("facs").innerHTML = ["necro", "holy"].map((f) => {
+      $("facs").innerHTML = ["necro", "holy", "wild"].map((f) => {
         const F = FACTIONS[f], n = s.fac[f], on = n >= F.need;
         return `<span class="fchip ${on ? "on" : ""}" style="--fc:${F.color}" title="${F.bonus}" aria-label="${F.name} ${n}/${F.need}: ${F.bonus}"><i></i><span class="fn">${F.name}</span> ${on ? `<b>\xD7${n}</b>` : `<b>${n}/${F.need}</b>`}</span>`;
       }).join("");
