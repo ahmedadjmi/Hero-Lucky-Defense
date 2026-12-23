@@ -2520,6 +2520,15 @@
       for (let k = 0; k < n && a.length; k++) out.push(repeat ? a[Math.floor(Math.random() * a.length)] : a[k % a.length]);
       return out;
     };
+    // the spot in range with the most monsters around it
+    const packOf = (r) => foes.reduce((best, m) => {
+      const n = foes.filter((o) => (o.x - m.x) ** 2 + (o.y - m.y) ** 2 < r * r).length;
+      return n > best.n ? { m, n } : best;
+    }, { m: t2, n: 0 }).m;
+    // a marker drawn on each monster a skill touches, so every hit is easy to see
+    const mark = (ms, style, delay, life, color) => {
+      for (const m of ms.slice(0, 30)) s2.fx.push({ kind: "skill", sub: "mark", style, mid: m.id, x: m.x, y: m.y, t: -delay, life, color, seed: Math.random() * 9 });
+    };
     switch (sk.kind) {
       case "whirl":
         fx("whirl", t2.x, t2.y, 0.55);
@@ -2591,6 +2600,7 @@
       case "blaze":
         fx(sk.kind, cp.x, cp.y, 0.9, { r: def.range });
         later(0.35, cp.x, cp.y, def.range);
+        mark(foes, "flame", 0.25, 0.75, sk.kind === "blaze" ? "#ff8a2a" : "#9b5bff");
         s2.shake = Math.max(s2.shake, 0.25);
         break;
       case "meteor":
@@ -2757,7 +2767,9 @@
         break;
       }
       case "maw": {
+        t2 = packOf(sk.r);
         fx("maw", t2.x, t2.y, 1.1);
+        mark(inRange(s2, t2.x, t2.y, sk.r), "rift", 0.1, 0.9, "#b46bff");
         for (const m of inRange(s2, t2.x, t2.y, sk.r)) m.dist = Math.max(0, m.dist - (MONSTERS[m.type].boss ? sk.pull / 2 : sk.pull));
         later(0.5, t2.x, t2.y, sk.r, void 0, "#b46bff");
         s2.shake = Math.max(s2.shake, 0.3);
@@ -2772,7 +2784,9 @@
         break;
       }
       case "stasis":
+        t2 = packOf(sk.r);
         fx("stasis", t2.x, t2.y, 1.6);
+        mark(inRange(s2, t2.x, t2.y, sk.r), "clock", 0.1, 1.5, "#7fd0ff");
         for (const m of inRange(s2, t2.x, t2.y, sk.r)) m.stunT = Math.max(m.stunT, MONSTERS[m.type].boss ? sk.stun / 2 : sk.stun);
         s2.strikes.push({ t: 1.2, x: t2.x, y: t2.y, r: sk.r, dmg: D, hero: def.id, eff: {}, boom: "#bfe8ff" });
         break;
@@ -2797,13 +2811,18 @@
         for (const m of s2.monsters) m.dist = Math.max(0, m.dist - (MONSTERS[m.type].boss ? sk.push / 2 : sk.push));
         s2.waveT += sk.delay;
         fx("rewind", cp.x, cp.y, 1.2, { r: def.range });
+        mark(s2.monsters.filter((m) => m.hp > 0), "rewind", 0, 1, "#ffd86a");
+        t2 = packOf(sk.r);
+        fx("claw", t2.x, t2.y, 0.9, { r: sk.r, gold: true });
         later(0.4, t2.x, t2.y, sk.r, void 0, "#ffe7a0");
         s2.fx.push({ kind: "text", x: cp.x, y: cp.y - 52, t: 0, life: 1.2, text: `+${sk.delay}s`, color: "#ffe7a0" });
         break;
       }
       case "claw": {
+        t2 = packOf(sk.r);
         fx("claw", t2.x, t2.y, 0.9);
         later(0.4, t2.x, t2.y, sk.r, void 0, "#ff4a3a");
+        mark(inRange(s2, t2.x, t2.y, sk.r), "slash", 0.4, 0.6, "#ff4a3a");
         for (const m of s2.monsters) {
           m.slowPct = Math.max(m.slowPct, MONSTERS[m.type].boss ? 0.2 : 0.4);
           m.slowT = Math.max(m.slowT, 2.5);
@@ -13005,8 +13024,10 @@
       case "blaze": {
         const fire = f.sub === "blaze";
         const R2 = r * ease(k);
+        c.globalAlpha = (1 - k) * 0.22;
+        disc(c, f.x, f.y, R2, fire ? "#ff8a2a" : "#8a4ae0");
         c.globalAlpha = 1 - k;
-        ring(c, f.x, f.y, R2, fire ? "#ff8a2a" : "#8a4ae0", 16 * (1 - k) + 3);
+        ring(c, f.x, f.y, R2, fire ? "#ff8a2a" : "#8a4ae0", 20 * (1 - k) + 4);
         ring(c, f.x, f.y, R2 * 0.85, fire ? "#ffe07a" : "#d1a6ff", 3);
         for (let i = 0; i < 18; i++) {
           const a = i * TAU4 / 18 + k * 2, x = f.x + Math.cos(a) * R2, y = f.y + Math.sin(a) * R2;
@@ -13259,8 +13280,12 @@
       }
       case "maw": {
         const g = ease(Math.min(1, k * 2.5));
-        c.globalAlpha = (1 - k) * 0.85;
-        disc(c, f.x, f.y, r * 0.75 * g, "#140820");
+        c.globalAlpha = (1 - k) * 0.95;
+        c.shadowColor = "#b46bff";
+        c.shadowBlur = 22;
+        disc(c, f.x, f.y, r * 0.95 * g, "#7a3ad8");
+        c.shadowBlur = 0;
+        disc(c, f.x, f.y, r * 0.85 * g, "#140820");
         for (let i = 0; i < 3; i++) {
           c.beginPath();
           c.arc(f.x, f.y, r * (0.3 + i * 0.22) * g, k * 9 + i * 2, k * 9 + i * 2 + 4);
@@ -13271,8 +13296,8 @@
         if (k > 0.4) {
           const bite = Math.min(1, (k - 0.4) * 4);
           for (const sd of [-1, 1]) for (let i = 0; i < 5; i++) {
-            const x = f.x - r * 0.6 + i * r * 0.3, y = f.y + sd * r * 0.55 * (1 - bite);
-            poly2(c, [x - 6, y, x + 6, y, x, y - sd * 14], "#f0e6ff", "#2a1f33");
+            const x = f.x - r * 0.6 + i * r * 0.3, y = f.y + sd * r * 0.6 * (1 - bite);
+            poly2(c, [x - 10, y, x + 10, y, x, y - sd * 24], "#f0e6ff", "#2a1f33");
           }
         }
         break;
@@ -13367,6 +13392,65 @@
           const g = i * 1.047 + f.x * 0.1, d1 = r * (0.6 + k * 0.6), d2 = r * (1.1 + k);
           line(c, f.x + Math.cos(g) * d1, f.y + Math.sin(g) * d1, f.x + Math.cos(g) * d2, f.y + Math.sin(g) * d2, "#ffffff", 2 * a + 0.4);
         }
+        break;
+      }
+      case "mark": {
+        const m = S_MON(f.mid), x = m ? m.x : f.x, y = m ? m.y : f.y, C = f.color;
+        const pop = Math.min(1, k * 5), fade = k < 0.7 ? 1 : (1 - k) / 0.3;
+        c.shadowColor = C;
+        c.shadowBlur = 12;
+        c.globalAlpha = fade;
+        if (f.style === "flame") {
+          // flames licking up the monster
+          for (let i = 0; i < 3; i++) {
+            const h = (16 + i % 2 * 6) * pop * (1 + Math.sin(f.t * 20 + i * 2 + f.seed) * 0.15), fx2 = x - 7 + i * 7;
+            c.beginPath();
+            c.moveTo(fx2 - 5, y + 6);
+            c.quadraticCurveTo(fx2 - 6, y - h * 0.4, fx2, y - h);
+            c.quadraticCurveTo(fx2 + 6, y - h * 0.4, fx2 + 5, y + 6);
+            c.closePath();
+            c.fillStyle = C;
+            c.fill();
+          }
+          c.shadowBlur = 0;
+          disc(c, x, y + 2, 5 * pop, "#fff3d0");
+        } else if (f.style === "clock") {
+          // a frozen clock over the monster's head
+          const R = 9 * pop, yy = y - 26;
+          disc(c, x, yy, R + 2, "#ffffff");
+          c.shadowBlur = 0;
+          disc(c, x, yy, R, "#d8f0ff");
+          ring(c, x, yy, R, "#4fb8ff", 1.6);
+          line(c, x, yy, x, yy - R * 0.75, "#1a3a6a", 1.6);
+          line(c, x, yy, x + R * 0.5, yy, "#1a3a6a", 1.6);
+          c.globalAlpha = fade * 0.35;
+          disc(c, x, y, 14, "#9fdcff");
+        } else if (f.style === "rewind") {
+          // a golden arrow spinning backwards around the monster
+          const a0 = -f.t * 9 + f.seed;
+          c.beginPath();
+          c.arc(x, y - 4, 15 * pop, a0, a0 + 4.4);
+          c.strokeStyle = C;
+          c.lineWidth = 3;
+          c.stroke();
+          const ax = x + Math.cos(a0) * 15 * pop, ay = y - 4 + Math.sin(a0) * 15 * pop;
+          disc(c, ax, ay, 3.5, "#ffffff");
+        } else if (f.style === "slash") {
+          for (let i = 0; i < 3; i++) line(c, x - 10 + i * 7, y - 14, x - 4 + i * 7, y + 10, C, 4 * fade + 1);
+          c.shadowBlur = 0;
+          for (let i = 0; i < 3; i++) line(c, x - 10 + i * 7, y - 14, x - 4 + i * 7, y + 10, "#ffe0d0", 1.4);
+        } else if (f.style === "rift") {
+          // a purple swirl dragging the monster back
+          c.beginPath();
+          for (let i = 0; i <= 20; i++) {
+            const a = i * 0.6 + f.t * 10, rr = (2 + i * 0.75) * pop;
+            i ? c.lineTo(x + Math.cos(a) * rr, y + 4 + Math.sin(a) * rr * 0.5) : c.moveTo(x + Math.cos(a) * rr, y + 4 + Math.sin(a) * rr * 0.5);
+          }
+          c.strokeStyle = C;
+          c.lineWidth = 2.6;
+          c.stroke();
+        }
+        c.globalAlpha = 1;
         break;
       }
       case "sunrise": {
@@ -13939,10 +14023,13 @@
       }
       case "stasis": {
         const g = ease(Math.min(1, k * 4));
-        c.globalAlpha = (1 - k) * 0.3;
-        disc(c, f.x, f.y, r * g, "#bfe8ff");
+        c.globalAlpha = (1 - k) * 0.45;
+        disc(c, f.x, f.y, r * g, "#7fd0ff");
         c.globalAlpha = 1 - k * 0.7;
-        ring(c, f.x, f.y, r * g, "#e6f6ff", 3);
+        c.shadowColor = "#4fb8ff";
+        c.shadowBlur = 16;
+        ring(c, f.x, f.y, r * g, "#ffffff", 5);
+        ring(c, f.x, f.y, r * g * 0.92, "#4fb8ff", 3);
         for (let i = 0; i < 12; i++) {
           const a = i * TAU4 / 12;
           line(c, f.x + Math.cos(a) * r * g * 0.85, f.y + Math.sin(a) * r * g * 0.85, f.x + Math.cos(a) * r * g, f.y + Math.sin(a) * r * g, "#e6f6ff", i % 3 ? 1.4 : 3);
@@ -14008,8 +14095,8 @@
         for (let i = 0; i < 3; i++) {
           c.beginPath();
           c.arc(f.x, f.y, r * (0.4 + i * 0.25) * (1 - k * 0.3), -k * 8 - i, -k * 8 - i + 4.5);
-          c.strokeStyle = i === 1 ? "#ffffff" : "#ffe7a0";
-          c.lineWidth = 3;
+          c.strokeStyle = i === 1 ? "#ffffff" : "#ffcf4a";
+          c.lineWidth = 6;
           c.stroke();
         }
         break;
@@ -14020,16 +14107,25 @@
           const y = f.y - 200 * (1 - ease(drop));
           c.save();
           c.translate(f.x + 60 * (1 - drop), y);
-          c.shadowColor = "#ff4a1a";
+          c.scale(1.8, 1.8);
+          c.shadowColor = f.gold ? "#ffcf4a" : "#ff4a1a";
           c.shadowBlur = 20;
-          disc(c, 0, 0, 22, "#5a1214");
+          disc(c, 0, 0, 22, f.gold ? "#8a5a10" : "#5a1214");
           for (let i = 0; i < 3; i++) poly2(c, [-14 + i * 12, 10, -6 + i * 12, 10, -10 + i * 12, 34], "#fff0e0", "#2a1f33");
           c.restore();
         } else {
-          const q = (k - 0.4) / 0.6;
+          const q = (k - 0.4) / 0.6, C1 = f.gold ? "#ffcf4a" : "#ff4a3a", C2 = f.gold ? "#fff3c0" : "#ffd0b8";
           c.globalAlpha = 1 - q;
-          for (let i = 0; i < 3; i++) line(c, f.x - 40 + i * 30, f.y - 40, f.x - 10 + i * 30, f.y + 40, "#ff6a3a", 7 * (1 - q) + 2);
-          ring(c, f.x, f.y, r * (0.3 + q), "#ff4a3a", 5);
+          c.shadowColor = C1;
+          c.shadowBlur = 16;
+          for (let i = 0; i < 3; i++) {
+            line(c, f.x - 60 + i * 45, f.y - 60, f.x - 15 + i * 45, f.y + 60, C1, 14 * (1 - q) + 3);
+            line(c, f.x - 60 + i * 45, f.y - 60, f.x - 15 + i * 45, f.y + 60, C2, 4 * (1 - q) + 1);
+          }
+          c.globalAlpha = (1 - q) * 0.25;
+          disc(c, f.x, f.y, r * (0.3 + q), C1);
+          c.globalAlpha = 1 - q;
+          ring(c, f.x, f.y, r * (0.3 + q), C1, 8 * (1 - q) + 3);
         }
         break;
       }
