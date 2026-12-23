@@ -16411,6 +16411,9 @@
     if (name === "help") screen.innerHTML = head2("How to play") + helpHtml();
     if (name === "settings") screen.innerHTML = head2("Settings") + settingsHtml(false) + tabBar("settings");
     if (name === "bestiary") screen.innerHTML = head2("Bestiary") + bestiaryHtml() + tabBar("bestiary");
+    // the roadmap header sticks just under the back bar instead of covering it
+    const shBar = screen.querySelector(".sh"), rmHead = screen.querySelector(".rmhead");
+    if (shBar && rmHead) rmHead.style.top = shBar.offsetHeight + "px";
     playMusic("menu");
     fillPortraits(screen);
     stopScene(homeScene);
