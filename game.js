@@ -141,11 +141,11 @@
     {
       id: "golem",
       name: "Moss Golem",
-      rarity: 1,
+      rarity: 0,
       role: "Construct",
       lore: "A ruin guardian that woke up covered in moss.",
       creature: true,
-      dmg: 36,
+      dmg: 22,
       rate: 0.75,
       range: 160,
       proj: "rock",
@@ -389,6 +389,21 @@
       chain: 3,
       splash: 40,
       skill: { name: "Cataclysm", desc: "12 lightning strikes for 3\xD7 damage, and every monster is slowed by 40%.", every: 9, kind: "cataclysm", mult: 3, n: 12, stun: 0.4 }
+    },
+    {
+      id: "monkeyking",
+      name: "Monkey King",
+      rarity: 4,
+      role: "Mythic staff master",
+      lore: "The little bandit grew up, stole a staff from the sea, and now calls himself Great Sage.",
+      creature: true,
+      dmg: 600,
+      rate: 1.15,
+      range: 260,
+      proj: "staff",
+      projSpeed: 640,
+      splash: 50,
+      skill: { name: "Sky-Pillar Staff", desc: "His staff grows as tall as a tower and slams down along the road: 4\xD7 damage and a 1.2 s stun on every monster under it.", every: 9, kind: "giantstaff", mult: 4, stun: 1.2, w: 26 }
     }
   );
 
@@ -473,16 +488,16 @@
     {
       id: "forgemaster",
       name: "Rune Forgemaster",
-      rarity: 2,
+      rarity: 0,
       role: "Relic smith",
       lore: "Hammers runes into anything that stands still long enough.",
-      dmg: 58,
+      dmg: 12,
       rate: 0.95,
       range: 175,
       proj: "fire",
       projSpeed: 520,
       splash: 50,
-      skill: { name: "Temper Anvil", desc: "Tempers nearby heroes' weapons: they attack 50% faster for 5 s.", every: 8, kind: "anvil", mult: 0, r: 120, haste: { pct: 0.5, dur: 5 } }
+      skill: { name: "Temper Anvil", desc: "Tempers nearby heroes' weapons: they attack 50% faster for 5 s.", every: 10, kind: "anvil", mult: 0, r: 120, haste: { pct: 0.5, dur: 5 } }
     },
     // ---------- Legendary (new roster) ----------
     {
@@ -702,11 +717,11 @@
     {
       id: "granny",
       name: "Slipper Granny",
-      rarity: 1,
+      rarity: 0,
       role: "Furious grandma",
       lore: "Told the monsters to wipe their feet. They did not.",
       creature: true,
-      dmg: 24,
+      dmg: 14,
       rate: 1.1,
       range: 180,
       proj: "slipper",
@@ -751,8 +766,8 @@
   // because that test favors area damage. Burn damage (dot) scales with the same factor.
   var BALANCE = {
     spark: 0.85, acolyte: 1.4,
-    gravekid: 0.49, shadowhunter: 0.64, golem: 0.77, architect: 1.3, granny: 1.3, ironwolf: 1.35, alchemist: 1.35, binder: 1.56,
-    frost: 0.52, forgemaster: 1.3, paladin: 1.65, cyber: 1.15, duelist: 1.2,
+    gravekid: 0.49, shadowhunter: 0.64,  architect: 1.3,  ironwolf: 1.35, alchemist: 1.35, binder: 1.56,
+    frost: 0.52,  paladin: 1.65, cyber: 1.15, duelist: 1.2,
     sage: 0.55, tyrant: 0.85, chrono: 1.38, reaper: 1.3, abyssal: 1.59, dragon: 1.92, heavenfist: 2.25,
     archon: 0.45, hollowking: 0.49, eternity: 0.64, seraph: 0.72, calamity: 2, swordgod: 1.82, emperor: 2.72, llama: 0.85, bastion: 0.9, leviathan: 1.4
   };
@@ -770,12 +785,13 @@
     { mythic: "swordgod", needs: ["duelist", "reaper", "archer"] },
     { mythic: "eternity", needs: ["phoenix", "paladin", "sage"] },
     { mythic: "seraph", needs: ["phoenix", "paladin", "warden"] },
-    { mythic: "leviathan", needs: ["dragon", "wyvern", "ironwolf"] }
+    { mythic: "leviathan", needs: ["dragon", "wyvern", "ironwolf"] },
+    { mythic: "monkeyking", needs: ["monkey", "frog", "heavenfist"] }
   ];
   var recipeFor = (id) => RECIPES.find((r) => r.mythic === id);
   var NECRO = ["acolyte", "binder", "gravekid", "weaver", "sovereign", "reaper", "captain", "archon", "shadowhunter", "alchemist", "abyssal", "legion", "hollowking"];
   var HOLY = ["squire", "warden", "paladin", "phoenix", "sage", "seraph", "bastion", "chrono", "emperor", "swordgod", "eternity"];
-  var WILD = ["monkey", "frog", "cyber", "mechrider", "granny", "llama", "ninja"];
+  var WILD = ["monkey", "frog", "cyber", "mechrider", "granny", "llama", "ninja", "monkeyking"];
   var factionOf = (id) => NECRO.includes(id) ? "necro" : HOLY.includes(id) ? "holy" : WILD.includes(id) ? "wild" : "neutral";
   var FACTIONS = {
     necro: { name: "Necro", color: "#7dff9a", need: 3, bonus: "Slain monsters may rise as skeletons that fight for you (20%)" },
@@ -2835,6 +2851,23 @@
         s2.shake = Math.max(s2.shake, 0.2);
         break;
       }
+      case "giantstaff": {
+        // slam on the straight stretch of road that holds the biggest group of monsters
+        const all = s2.monsters.filter((m) => m.hp > 0);
+        const segOf = (m) => {
+          const d = (m.dist % LOOP + LOOP) % LOOP;
+          let k = 0;
+          while (k < SEGS.length - 1 && SEGS[k + 1].at <= d) k++;
+          return k;
+        };
+        const count = new Map();
+        for (const m of all) count.set(segOf(m), (count.get(segOf(m)) ?? 0) + 1);
+        const best = [...count.entries()].sort((p, q) => q[1] - p[1])[0]?.[0] ?? segOf(t2);
+        const g = SEGS[best], x1 = g.x - g.dx * 20, y1 = g.y - g.dy * 20, x2 = g.x + g.dx * (g.len + 20), y2 = g.y + g.dy * (g.len + 20);
+        s2.fx.push({ kind: "skill", sub: "giantstaff", x: cp.x, y: cp.y - 10, x1, y1, x2, y2, t: 0, life: 1.25, r: sk.w, color: "#ffcf4a" });
+        s2.strikes.push({ t: 0.6, x: x1, y: y1, r: 0, dmg: D, hero: def.id, eff, line: { x2, y2, w: sk.w }, boom: "#ffcf4a" });
+        break;
+      }
       case "missilestorm": {
         const ts = pickN(sk.n, true);
         const pts = ts.map((m, k) => {
@@ -3111,6 +3144,7 @@
       fist: "#ffd84a",
       banana: "#ffd83a",
       slipper: "#ff9ec4",
+      staff: "#ffcf4a",
       spit: "#8fdcff",
       shuriken: "#e6eef8",
       bubble: "#bfe8ff",
@@ -7211,6 +7245,158 @@
       }
     }
   });
+  function staffShape(c, L, w) {
+    // red staff with gold caps, lying along +x from 0 to L
+    c.fillStyle = OUT;
+    c.fillRect(-1.2, -w / 2 - 1.2, L + 2.4, w + 2.4);
+    c.fillStyle = "#c8302a";
+    c.fillRect(0, -w / 2, L, w);
+    c.fillStyle = "#e65a44";
+    c.fillRect(0, -w / 2, L, w * 0.3);
+    const cap = Math.max(4, L * 0.12);
+    for (const x0 of [0, L - cap]) {
+      c.fillStyle = "#ffcf4a";
+      c.fillRect(x0, -w / 2 - 0.6, cap, w + 1.2);
+      c.fillStyle = "#fff1a8";
+      c.fillRect(x0, -w / 2 - 0.6, cap, (w + 1.2) * 0.3);
+      c.fillStyle = "#b8860b";
+      for (let k = 1; k < 3; k++) c.fillRect(x0 + cap * k / 3 - 0.4, -w / 2 - 0.6, 0.8, w + 1.2);
+    }
+  }
+  Object.assign(CREATURES, {
+    monkeyking(c, t2, a) {
+      const FUR = "#c9873a", FD = "#9a5f24", FACE = "#f6d5ab", GOLD = "#ffcf4a", GD = "#c98f1a", RED = "#d8362e";
+      const bob = Math.sin(t2 * 2.2) * 1.2;
+      // little cloud he stands on
+      for (const [x, y, r] of [[-12, 18, 5], [-5, 19.5, 6], [3, 19.5, 6], [11, 18, 5], [0, 16.5, 5.5]]) eo(c, x, y + bob * 0.3, r, r * 0.7, "#f4f2ff", 1.4);
+      c.save();
+      c.translate(0, bob * 0.4 - 1);
+      // flowing red cape
+      const fl = Math.sin(t2 * 4) * 1.5;
+      poly2(c, [-7, 1, 7, 1, 12 + fl, 13, -12 + fl, 13], RED, OUT);
+      // tail
+      c.beginPath();
+      c.moveTo(-6, 11);
+      c.bezierCurveTo(-20, 12, -22, -4, -15, -6);
+      c.lineCap = "round";
+      c.strokeStyle = OUT;
+      c.lineWidth = 4.6;
+      c.stroke();
+      c.strokeStyle = FUR;
+      c.lineWidth = 2.6;
+      c.stroke();
+      // legs
+      const st = a * 2;
+      limb(c, -3.5, 10, -5 - st, 14.5, FUR, 3.4);
+      limb(c, 3.5, 10, 5 + st, 14.5, FUR, 3.4);
+      eo(c, -5.5 - st, 15.6, 3.2, 1.8, "#3a2a2a", 1.2);
+      eo(c, 5.5 + st, 15.6, 3.2, 1.8, "#3a2a2a", 1.2);
+      // tiger-stripe kilt
+      poly2(c, [-8, 6, 8, 6, 9.5, 11.5, -9.5, 11.5], "#f09a2a", OUT);
+      for (const x of [-6, -2, 2, 6]) line(c, x, 7, x + 0.8, 10.5, OUT, 1.1);
+      // golden armor
+      eo(c, 0, 3, 8, 6, GOLD, 1.8);
+      poly2(c, [-5, -1, 5, -1, 3.5, 6, -3.5, 6], GD);
+      for (const y of [1, 3.5]) line(c, -4, y, 4, y, "#fff1a8", 0.9);
+      circ(c, 0, 0.5, 1.6, RED);
+      // shoulder plates
+      for (const sd of [-1, 1]) eo(c, sd * 8, 0, 3.6, 2.8, GOLD, 1.4);
+      // head
+      const hy = -10;
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 12.5, hy + 1.5, 3.6, 3.8, FUR, 1.5);
+        ell(c, sd * 12.5, hy + 1.5, 2, 2.2, FACE);
+      }
+      eo(c, 0, hy, 12, 11, FUR, 1.9);
+      // two long pheasant plumes sweeping back from the circlet
+      for (const sd of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(sd * 4, hy - 9);
+        c.bezierCurveTo(sd * 8, hy - 26, sd * 22, hy - 30 + fl, sd * 28, hy - 22 + fl);
+        c.strokeStyle = OUT;
+        c.lineWidth = 3.6;
+        c.stroke();
+        c.strokeStyle = "#ff7a2a";
+        c.lineWidth = 2;
+        c.stroke();
+        for (let k = 1; k < 5; k++) {
+          const u = k / 5, x = sd * (4 + 24 * u), y = hy - 9 - 18 * Math.sin(u * 2.4) + fl * u;
+          circ(c, x, y, 0.8, "#ffe27a");
+        }
+      }
+      // heart-shaped face
+      c.beginPath();
+      c.moveTo(0, hy - 3);
+      c.bezierCurveTo(-5, hy - 8, -11, hy - 4, -9.5, hy + 2);
+      c.quadraticCurveTo(-8, hy + 9.5, 0, hy + 9.5);
+      c.quadraticCurveTo(8, hy + 9.5, 9.5, hy + 2);
+      c.bezierCurveTo(11, hy - 4, 5, hy - 8, 0, hy - 3);
+      c.fillStyle = FACE;
+      c.fill();
+      // golden circlet with front curls
+      c.beginPath();
+      c.moveTo(-11.6, hy - 4);
+      c.quadraticCurveTo(0, hy - 9.5, 11.6, hy - 4);
+      c.strokeStyle = OUT;
+      c.lineWidth = 3.4;
+      c.stroke();
+      c.strokeStyle = GOLD;
+      c.lineWidth = 2;
+      c.stroke();
+      for (const sd of [-1, 1]) {
+        c.beginPath();
+        c.arc(sd * 2.2, hy - 8.2, 1.7, 0, TAU3);
+        c.strokeStyle = GOLD;
+        c.lineWidth = 1.3;
+        c.stroke();
+      }
+      // fierce eyes with golden irises
+      for (const sd of [-1, 1]) {
+        ell(c, sd * 3.9, hy + 0.6, 2.4, 2.4, OUT);
+        circ(c, sd * 3.9, hy + 0.6, 1.3, "#ffcf4a");
+        circ(c, sd * 3.9, hy + 0.6, 0.6, OUT);
+        circ(c, sd * 3.9 + 0.8, hy - 0.2, 0.55, "#fff");
+        line(c, sd * 1.4, hy - 2, sd * 6.8, hy - 3.6, OUT, 1.9);
+      }
+      // grin
+      c.beginPath();
+      c.moveTo(-3.4, hy + 5.4);
+      c.quadraticCurveTo(0, hy + 8.6, 3.4, hy + 5.4);
+      c.closePath();
+      c.fillStyle = "#fff";
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.2;
+      c.stroke();
+      // arms + staff
+      if (a > 0.2) {
+        // thrusting the staff forward, arm extended to the side
+        limb(c, -7, 2, -10, 7, FUR, 3.2);
+        circ(c, -10.4, 7.6, 2.2, FACE);
+        limb(c, 7, 1, 15 + a * 3, -1, FUR, 3.2);
+        c.save();
+        c.translate(4 + a * 3, 3);
+        c.rotate(-0.35);
+        staffShape(c, 32, 3);
+        c.restore();
+        circ(c, 15.5 + a * 3, -1, 2.3, FACE);
+        c.globalAlpha = 0.55;
+        for (let i = 0; i < 3; i++) line(c, 24 + i * 2, -9 + i * 3, 31 + i * 2, -10 + i * 3, "#ffe27a", 1.1);
+        c.globalAlpha = 1;
+      } else {
+        limb(c, -7, 2, -10, 7, FUR, 3.2);
+        limb(c, 7, 2, 10, 6, FUR, 3.2);
+        c.save();
+        c.translate(13, 16);
+        c.rotate(-1.75);
+        staffShape(c, 36, 3);
+        c.restore();
+        circ(c, -10.4, 7.6, 2.2, FACE);
+        circ(c, 10.4, 6.4, 2.3, FACE);
+      }
+      c.restore();
+    }
+  });
   Object.assign(CREATURES, {
     monkey(c, t2, a) {
       const BR = "#9a5f34", BD = "#7a4524", FACE = "#f2c9a0", VEST = "#c8392e";
@@ -10662,6 +10848,15 @@
         c.rotate(t2 * 16);
         bananaShape(c, 0.9);
         break;
+      case "staff":
+        c.shadowBlur = 0;
+        c.globalAlpha = 0.45;
+        line(c, -6, 0, -18, 0, "#ffe27a", 3);
+        c.globalAlpha = 1;
+        c.rotate(t2 * 22);
+        c.translate(-9, 0);
+        staffShape(c, 18, 2.6);
+        break;
       case "slipper":
         c.shadowBlur = 0;
         c.globalAlpha = 0.5;
@@ -12703,6 +12898,55 @@
         }
         break;
       }
+      case "giantstaff": {
+        const el = f.t, imp = 0.6;
+        const ang = Math.atan2(f.y2 - f.y1, f.x2 - f.x1), L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1);
+        const cx = (f.x1 + f.x2) / 2, cy = (f.y1 + f.y2) / 2;
+        if (el < 0.3) {
+          // the staff grows straight up out of his hands
+          const q = ease(el / 0.3), len = 30 + q * (L - 30);
+          c.save();
+          c.translate(f.x, f.y);
+          c.rotate(-Math.PI / 2);
+          c.globalAlpha = 0.5;
+          disc(c, 0, 0, 10 + q * 10, "#fff1a8");
+          c.globalAlpha = 1;
+          staffShape(c, len, 4 + q * 10);
+          c.restore();
+        } else if (el < imp) {
+          // falls from upright onto the road, pivoting toward the target stretch
+          const q = (el - 0.3) / (imp - 0.3), e2 = q * q;
+          const sx = f.x + (cx - f.x) * e2, sy = f.y - L / 2 + (cy - (f.y - L / 2)) * e2;
+          c.save();
+          c.translate(sx, sy);
+          c.rotate(-Math.PI / 2 + (ang + Math.PI / 2) * e2);
+          c.translate(-L / 2, 0);
+          staffShape(c, L, 14);
+          c.restore();
+        } else {
+          const q = (el - imp) / (f.life - imp);
+          c.save();
+          c.globalAlpha = 1 - q;
+          c.translate(cx, cy);
+          c.rotate(ang);
+          // ground crack glow under the staff
+          c.globalAlpha = (1 - q) * 0.45;
+          c.fillStyle = "#ffcf4a";
+          c.fillRect(-L / 2, -r * (1 + q), L, r * 2 * (1 + q));
+          c.globalAlpha = 1 - q * q;
+          c.translate(-L / 2, 0);
+          staffShape(c, L, 14);
+          c.restore();
+          // dust puffs along the line
+          c.globalAlpha = (1 - q) * 0.7;
+          for (let i = 0; i <= 8; i++) {
+            const u = i / 8, x = f.x1 + (f.x2 - f.x1) * u, y = f.y1 + (f.y2 - f.y1) * u;
+            disc(c, x + Math.cos(i * 2.3) * q * 14, y - q * 14 + Math.sin(i * 1.7) * 4, 4 + q * 8, "#e9dcc0");
+          }
+          c.globalAlpha = 1;
+        }
+        break;
+      }
       case "slippers": {
         const el = f.t;
         f.pts.forEach(([tx, ty, delay], i) => {
@@ -14230,7 +14474,7 @@
   var isUnlocked = (p, id) => testerMode || p.heroes.includes(id);
   var ownedHeroes = (p) => testerMode ? HEROES.map((h) => h.id) : p.heroes;
   // ---------- team: the heroes a run can summon. Fewer heroes per rarity = more merges ----------
-  var TEAM_SIZE = [3, 4, 4, 3];
+  var TEAM_SIZE = [4, 4, 4, 3];
   var heroPower = (p, id) => {
     const h = HERO_BY_ID[id], lv = p.heroLv[id] || 0;
     return h.dmg * h.rate * (1 + HERO_LEVEL_BONUS * lv) * (1 + HERO_LEVEL_SPEED * lv);
@@ -14636,7 +14880,8 @@
     missilestorm: "fire",
     slippers: "slash",
     bigspit: "ice",
-    giantshuriken: "slash"
+    giantshuriken: "slash",
+    giantstaff: "meteor"
   };
   var lastPlayed = {};
   var MIN_GAP = { crystal: 0.08, coin: 0.07, slash: 0.05, spark: 0.05, rise: 0.1 };
@@ -16299,7 +16544,7 @@
     return `<ul class="how pad">
     <li><b>Summon</b> costs gold and gives a random hero you own. Odds: Common 70%, Rare 24.5%, Epic 5%, Legendary 0.5%.</li>
     <li><b>3 of the same hero</b> on a tile merge into a random hero one rarity higher. Drag a hero onto the same hero to stack it.</li>
-    <li><b>Team:</b> before a level, pick up to 3 Common, 4 Rare, 4 Epic and 3 Legendary heroes. Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
+    <li><b>Team:</b> before a level, pick up to 4 Common, 4 Rare, 4 Epic and 3 Legendary heroes. Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
     <li>Each hero's <b>blue bar</b> fills as it attacks. When it's full, the hero casts its own skill.</li>
     <li>You lose when ${CFG.maxWeight} monsters are on the road (a boss counts as 20), <b>or</b> if a boss is still alive when the next one is due. Watch the boss timer.</li>
     <li><b>Roadmap:</b> beat a level to open the next. Each chapter ends with a boss level, and opening a new chapter also needs enough stars. Side paths hold <b>Treasure</b> levels (farming), <b>Elite</b> levels (better crystals) and <b>Endless</b> mode.</li>
