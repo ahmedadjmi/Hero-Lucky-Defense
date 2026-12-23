@@ -14091,6 +14091,24 @@
   }
   var isUnlocked = (p, id) => testerMode || p.heroes.includes(id);
   var ownedHeroes = (p) => testerMode ? HEROES.map((h) => h.id) : p.heroes;
+  // ---------- team: the heroes a run can summon. Fewer heroes per rarity = more merges ----------
+  var TEAM_SIZE = [3, 4, 4, 3];
+  var heroPower = (p, id) => {
+    const h = HERO_BY_ID[id], lv = p.heroLv[id] || 0;
+    return h.dmg * h.rate * (1 + HERO_LEVEL_BONUS * lv) * (1 + HERO_LEVEL_SPEED * lv);
+  };
+  // the saved picks that are still owned, topped up with the strongest owned heroes
+  function teamOf(p) {
+    const owned = ownedHeroes(p), saved = (p.team ?? []).filter((id) => owned.includes(id) && HERO_BY_ID[id]?.rarity < 4);
+    const out = [];
+    TEAM_SIZE.forEach((n, r) => {
+      const pick = saved.filter((id) => HERO_BY_ID[id].rarity === r).slice(0, n);
+      const rest = owned.filter((id) => HERO_BY_ID[id].rarity === r && !pick.includes(id)).sort((a, b) => heroPower(p, b) - heroPower(p, a));
+      out.push(...pick, ...rest.slice(0, n - pick.length));
+    });
+    return out;
+  }
+  var teamMythics = (team) => RECIPES.filter((r) => r.needs.every((id) => team.includes(id))).map((r) => r.mythic);
   function canUnlock(p, id) {
     if (isUnlocked(p, id)) return false;
     const h = HEROES.find((x) => x.id === id);
@@ -15895,12 +15913,49 @@
     <p class="lead">${L.annih ? "After Annihilation \xB7 Endless hard mode: every wave mixes 2 infected races, a mid boss comes every 5 waves and a dragon every 10. Monsters are about 20% tougher than normal Endless at first, 30% by wave 30 and 50% from wave 50. <b>Upgrade your heroes</b> and save luck stones for lucky pulls." : `${m.name} \xB7 ${kindText[L.kind]}`}</p>
     ${objectives2}
     ${reward}
+    ${isOpen && profile.tutorialDone ? `<h3>Team</h3>${teamStrip(id)}` : ""}
     <h3>Drops</h3>
     <p class="small dim">Elite monsters (golden glow) ${L.kind === "treasure" ? "always" : `${Math.round(DROP.eliteDropChance * L.dropBoost * 100)}% of the time`} drop crystals; bosses always do. ${L.kind === "endless" ? "" : "Winning opens a chest, bigger on the first clear."}</p>
     <div class="types">${typeRows}</div>
     ${tierRows}
     ${best ? `<p class="small">Best: wave ${best.wave} \xB7 score ${best.score}</p>` : ""}
     <div class="row">${isOpen ? `<button class="big" data-act="play" data-id="${id}">${done ? "Play again" : "Play"}</button>` : "<button disabled>Locked</button>"}<button data-act="close">Close</button></div>`);
+  }
+  function teamStrip(id) {
+    const team = teamOf(profile);
+    return `<div class="teamrow"><div class="teamfaces">${team.map((h) => `<span data-portrait="${h}" data-size="30"></span>`).join("")}</div>
+    <button class="teamedit" data-act="team" data-id="${id ?? ""}">Edit team</button></div>`;
+  }
+  function teamModal(back) {
+    const team = teamOf(profile), owned = ownedHeroes(profile);
+    const rows = [3, 2, 1, 0].map((r) => {
+      const list = HEROES.filter((h) => h.rarity === r && owned.includes(h.id));
+      if (!list.length) return "";
+      const n = team.filter((id) => HERO_BY_ID[id].rarity === r).length;
+      return `<h3>${rarityTag(r)} <span class="small dim">${n}/${Math.min(TEAM_SIZE[r], list.length)}</span></h3>
+      <div class="tgrid">${list.map((h) => `<button class="tpick ${team.includes(h.id) ? "on" : ""}" data-act="teamtoggle" data-id="${h.id}" data-back="${back ?? ""}" style="--rc:${RARITIES[r].color}">
+        <span data-portrait="${h.id}" data-size="44"></span><small>${h.name}</small></button>`).join("")}</div>`;
+    }).join("");
+    const myth = teamMythics(team);
+    openModal(`<h2>Team</h2>
+    <p class="lead">Summons and merges only give heroes from your team. A smaller pool means more of the same hero, so you merge more often. Up to ${TEAM_SIZE[0]} Common, ${TEAM_SIZE[1]} Rare, ${TEAM_SIZE[2]} Epic and ${TEAM_SIZE[3]} Legendary.</p>
+    ${rows}
+    <h3>${rarityTag(4)} <span class="small dim">you can craft with this team</span></h3>
+    <p class="small">${myth.length ? myth.map((id) => `<b>${HERO_BY_ID[id].name}</b>`).join(", ") : '<span class="dim">None: a Mythic needs all 3 of its heroes in the team.</span>'}</p>
+    <div class="row"><button data-act="teamauto" data-back="${back ?? ""}">Strongest team</button><button class="big" data-act="teamdone" data-back="${back ?? ""}">Done</button></div>`);
+  }
+  function teamToggle(id) {
+    const r = HERO_BY_ID[id].rarity;
+    let team = teamOf(profile);
+    if (team.includes(id)) team = team.filter((x) => x !== id);
+    else {
+      const same = team.filter((x) => HERO_BY_ID[x].rarity === r);
+      // full: swap out the first pick of that rarity
+      if (same.length >= TEAM_SIZE[r]) team = team.filter((x) => x !== same[0]);
+      team.push(id);
+    }
+    profile.team = team;
+    saveProfile(profile);
   }
   function heroesHtml() {
     const rows = [4, 3, 2, 1, 0].map((r) => {
@@ -15931,7 +15986,7 @@
       </div>`;
       }).join("")}</div>`;
     }).join("");
-    return `<p class="small pad">Unlock heroes with crystals of their faction: ${gemIcon("soul", 1)} Soul for Necro, ${gemIcon("radiant", 1)} Radiant for Holy, ${gemIcon("arcane", 1)} Arcane for Neutral. ${gemIcon("prism", 1)} Prism covers any type. Legendaries also need a ${sigilIcon} Legend Sigil from bosses.</p>
+    return `<div class="pad"><h3>Your team</h3>${teamStrip()}</div><p class="small pad">Unlock heroes with crystals of their faction: ${gemIcon("soul", 1)} Soul for Necro, ${gemIcon("radiant", 1)} Radiant for Holy, ${gemIcon("arcane", 1)} Arcane for Neutral. ${gemIcon("prism", 1)} Prism covers any type. Legendaries also need a ${sigilIcon} Legend Sigil from bosses.</p>
   <p class="small pad dim">Factions: 3+ heroes of one faction on the board switch on its bonus. ${facTag("acolyte")} ${FACTIONS.necro.bonus}. ${facTag("paladin")} ${FACTIONS.holy.bonus}.</p>${rows}`;
   }
   function forgeHtml() {
@@ -16066,6 +16121,7 @@
     return `<ul class="how pad">
     <li><b>Summon</b> costs gold and gives a random hero you own. Odds: Common 70%, Rare 24.5%, Epic 5%, Legendary 0.5%.</li>
     <li><b>3 of the same hero</b> on a tile merge into a random hero one rarity higher. Drag a hero onto the same hero to stack it.</li>
+    <li><b>Team:</b> before a level, pick up to 3 Common, 4 Rare, 4 Epic and 3 Legendary heroes. Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
     <li>Each hero's <b>blue bar</b> fills as it attacks. When it's full, the hero casts its own skill.</li>
     <li>You lose when ${CFG.maxWeight} monsters are on the road (a boss counts as 20), <b>or</b> if a boss is still alive when the next one is due. Watch the boss timer.</li>
     <li><b>Roadmap:</b> beat a level to open the next. Each chapter ends with a boss level, and opening a new chapter also needs enough stars. Side paths hold <b>Treasure</b> levels (farming), <b>Elite</b> levels (better crystals) and <b>Endless</b> mode.</li>
@@ -16096,6 +16152,7 @@
       showScreenKeepScroll("forge");
     }
     if (act === "level") levelSheet(b.dataset.id);
+    if (act === "team") teamModal("");
     if (act === "jumpch") {
       const el = screen.querySelector("#ch" + b.dataset.ch);
       if (el) {
@@ -16113,7 +16170,7 @@
     const L = LEVEL_BY_ID[levelId];
     for (const e of CORR_CACHE.values()) for (const bm of [...e.back, ...e.vein]) bm?.close?.();
     CORR_CACHE.clear();
-    s = newGame({ levelId, pool: ownedHeroes(profile), heroLv: profile.heroLv, best: profile.endless[levelId]?.wave ?? 0, pity: profile.pity, corePity: profile.corePity });
+    s = newGame({ levelId, pool: teamOf(profile), heroLv: profile.heroLv, best: profile.endless[levelId]?.wave ?? 0, pity: profile.pity, corePity: profile.corePity });
     s.started = true;
     queueFit();
     mode = "run";
@@ -16428,6 +16485,23 @@
     if (act === "retry") startRun(s.levelId);
     if (act === "next") startRun(b.dataset.id);
     if (act === "play") startRun(b.dataset.id);
+    if (act === "team") teamModal(b.dataset.id);
+    if (act === "teamtoggle") {
+      teamToggle(b.dataset.id);
+      teamModal(b.dataset.back);
+    }
+    if (act === "teamauto") {
+      profile.team = [];
+      saveProfile(profile);
+      teamModal(b.dataset.back);
+    }
+    if (act === "teamdone") {
+      if (b.dataset.back) levelSheet(b.dataset.back);
+      else {
+        closeModal();
+        if (mode !== "run") showScreenKeepScroll("heroes");
+      }
+    }
     if (act === "toroad") {
       closeModal();
       showScreen("roadmap");

@@ -208,6 +208,13 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:0 12px}
 .hcard{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;background:var(--panel);border-radius:16px;padding:10px 8px;border-top:4px solid var(--rc)}
 .hcard.locked>b{color:var(--dim)}
+.teamrow{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:8px 10px;margin:6px 0 10px}
+.teamfaces{display:flex;flex-wrap:wrap;gap:2px;flex:1}
+.teamedit{flex:none;font:700 13px Fredoka,system-ui,sans-serif;padding:8px 12px;border:0;border-radius:12px;background:linear-gradient(#ffd45a,#f3a81c);color:#3a2410;box-shadow:0 3px 0 #b8740c}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
+.tpick{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:12px;background:rgba(255,255,255,.05);border:2px solid transparent;opacity:.55;min-height:0}
+.tpick small{font-size:10px;line-height:1.1;color:var(--ink)}
+.tpick.on{opacity:1;border-color:var(--rc);background:rgba(255,255,255,.12);box-shadow:0 0 10px color-mix(in srgb,var(--rc) 50%,transparent)}
 .lvl{margin-top:auto;min-height:38px;font-size:13px;width:100%;background:#2a5ad0}
 #screen h3{margin:18px 12px 8px;font-size:18px}
 .tbl{width:100%;border-collapse:collapse;font-size:15px;background:var(--panel);border-radius:14px;overflow:hidden}
