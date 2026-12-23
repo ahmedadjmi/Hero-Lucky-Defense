@@ -3079,7 +3079,7 @@
     const def = HERO_BY_ID[p.hero];
     damage(s2, target, p.dmg, def, true, p.crit);
     vfx(s2, { k: "hit", x: target.x, y: target.y, color: projColor(p.kind), crit: p.crit, big: !!p.big || def.rarity >= 3 });
-    if (p.kind === "fin") s2.fx.push({ kind: "skill", sub: "bite", x: target.x, y: target.y - 4, t: 0, life: 0.6, r: def.splash ?? 40, color: "#cfefff" });
+    if (p.kind === "fin") s2.fx.push({ kind: "skill", sub: "bite", x: target.x, y: target.y - 4, t: 0, life: 0.6, r: def.splash ?? 40, color: "#5ab8ff" });
     if (p.kind === "bolt") s2.fx.push({ kind: "skill", sub: "zaphit", x: target.x, y: target.y, t: 0, life: 0.3, r: def.rarity >= 4 ? 30 : 22, color: "#2a9cff" });
     if (def.splash) {
       if (p.kind !== "fin") s2.fx.push({ kind: "boom", x: target.x, y: target.y, t: 0, life: 0.35, r: def.splash, color: projColor(p.kind) });
@@ -11183,20 +11183,20 @@
         const back = Math.cos(ang) >= 0 ? -1 : 1;
         c.scale(1.5, 1.5);
         c.globalAlpha = 0.7;
-        for (const sd of [-1, 1]) line(c, back * 4, 4, back * 20, 4 + sd * 5, "#ffffff", 2.2);
+        for (const sd of [-1, 1]) line(c, back * 4, 4, back * 20, 4 + sd * 4, "#5ab8ff", 2.4);
         c.globalAlpha = 1;
-        ell(c, 0, 5, 12, 3.2, "#7fd8ff");
+        ell(c, 0, 5, 12, 3, "#5ab8ff");
         c.beginPath();
         c.moveTo(-back * 8, 5);
         c.quadraticCurveTo(-back * 2, -6, back * 6, -14);
         c.quadraticCurveTo(back * 5, -3, back * 9, 5);
         c.closePath();
-        c.fillStyle = "#5a6e8e";
+        c.fillStyle = "#2e5f96";
         c.fill();
         c.strokeStyle = OUT;
-        c.lineWidth = 2;
+        c.lineWidth = 1.6;
         c.stroke();
-        line(c, -back * 3, 2, back * 4, -8, "#8fa4c4", 1.4);
+        line(c, -back * 3, 2, back * 4, -8, "#5a8cc8", 1.4);
         break;
       }
       case "bolt": {
@@ -13125,59 +13125,63 @@
         break;
       }
       case "bite": {
-        // huge shark jaws open over the target and snap shut
-        const R = r * 0.85, open = 0.28, snap = 0.4;
-        const g = k < open ? R * 0.95 : k < snap ? R * 0.95 * (1 - ease((k - open) / (snap - open))) : 0;
-        const sc = k < open ? 0.7 + 0.3 * ease(k / open) : 1;
-        const shake = k > snap && k < snap + 0.15 ? Math.sin(k * 120) * 2.5 : 0;
+        // two rows of fangs close in from the left and right and snap shut on the target
+        const W = r * 0.4, H = r * 0.6, L = W * 1.55, open = 0.28, snap = 0.4;
+        const g = k < open ? W * 1.8 : k < snap ? W * 1.8 * (1 - ease((k - open) / (snap - open))) : 0;
+        const sc = k < open ? 0.75 + 0.25 * ease(k / open) : 1;
+        const shake = k > snap && k < snap + 0.15 ? Math.sin(k * 120) * 2 : 0;
+        const fade = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
+        const TEETH = "#2e5f96", GLOW = "#5ab8ff";
+        c.save();
+        c.translate(f.x, f.y + shake);
+        c.scale(sc, sc);
+        c.globalAlpha = fade;
         c.shadowBlur = 0;
-        c.globalAlpha = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25;
-        const jaw = (dir) => {
-          c.save();
-          c.translate(f.x + shake, f.y + dir * g / 2);
-          c.scale(sc, -dir * sc);
+        // glowing light inside the mouth
+        const gl = c.createRadialGradient(0, 0, 2, 0, 0, H * 1.3);
+        gl.addColorStop(0, k >= snap ? "rgba(200,240,255,.95)" : "rgba(120,200,255,.55)");
+        gl.addColorStop(1, "rgba(90,184,255,0)");
+        c.fillStyle = gl;
+        c.beginPath();
+        c.ellipse(0, 0, W * 1.3 + g / 2, H * 1.3, 0, 0, Math.PI * 2);
+        c.fill();
+        c.shadowColor = GLOW;
+        c.shadowBlur = 12;
+        for (const side of [-1, 1]) {
+          const n = side < 0 ? 5 : 4, x0 = side * (W * 0.95 + g / 2);
+          // the curved jaw holding the teeth
           c.beginPath();
-          c.ellipse(0, 0, R, R * 0.55, 0, Math.PI, Math.PI * 2);
-          c.closePath();
-          c.fillStyle = "#4a5e80";
-          c.fill();
-          c.strokeStyle = OUT;
-          c.lineWidth = 2.6;
+          c.moveTo(x0, -H);
+          c.quadraticCurveTo(x0 + side * W * 0.7, 0, x0, H);
+          c.lineCap = "round";
+          c.strokeStyle = TEETH;
+          c.lineWidth = W * 0.42;
           c.stroke();
-          c.beginPath();
-          c.ellipse(0, 0, R * 0.84, R * 0.36, 0, Math.PI, Math.PI * 2);
-          c.closePath();
-          c.fillStyle = "#7a1a2e";
-          c.fill();
-          // row of teeth pointing into the mouth (lower row offset half a tooth)
-          const n = 8, off = dir > 0 ? 0.5 : 0;
-          for (let i = 0; i < n - (off ? 1 : 0); i++) {
-            const th = Math.PI + (i + 0.5 + off) / n * Math.PI;
-            const px = Math.cos(th) * R * 0.84, py = Math.sin(th) * R * 0.36, w = R * 0.11, len = R * 0.34 * (1 - Math.abs(Math.cos(th)) * 0.35);
+          for (let i = 0; i < n; i++) {
+            const u = (i + 0.5) / n * 2 - 1, by = u * H * 0.92, bx = x0 + side * W * 0.3 * (1 - u * u), w = H / n * 0.92;
+            const len = L * (1 - Math.abs(u) * 0.3), tx = bx - side * len, ty = by * 0.8;
             c.beginPath();
-            c.moveTo(px - w, py);
-            c.lineTo(px + w, py);
-            c.lineTo(px * 0.96, py + len);
+            c.moveTo(bx, by - w);
+            c.quadraticCurveTo(bx - side * len * 0.5, by - w * 0.55, tx, ty);
+            c.quadraticCurveTo(bx - side * len * 0.5, by + w * 0.55, bx, by + w);
             c.closePath();
-            c.fillStyle = "#ffffff";
+            c.fillStyle = TEETH;
             c.fill();
-            c.strokeStyle = "#9aa8c0";
-            c.lineWidth = 0.9;
-            c.stroke();
           }
-          c.restore();
-        };
-        jaw(-1);
-        jaw(1);
+        }
+        c.restore();
         if (k > snap) {
-          // spray bursting out of the bite
-          const q = (k - snap) / (1 - snap);
+          // glowing ring and spikes bursting out of the bite
+          const q = (k - snap) / (1 - snap), R2 = H * (1.15 + q * 0.6);
           c.globalAlpha = 1 - q;
-          ring(c, f.x, f.y, R * (0.9 + q * 0.7), "#ffffff", 4 * (1 - q) + 1);
-          for (let i = 0; i < 10; i++) {
-            const a2 = i * 0.628, d = R * (0.9 + q * 0.8);
-            disc(c, f.x + Math.cos(a2) * d, f.y + Math.sin(a2) * d * 0.7 - q * 10, 3 * (1 - q) + 1, i % 2 ? "#ffffff" : "#7fd8ff");
-          }
+          c.shadowColor = GLOW;
+          c.shadowBlur = 12;
+          ring(c, f.x, f.y, R2, GLOW, 5 * (1 - q) + 1.5);
+          if (q < 0.6)
+            for (let i = 0; i < 6; i++) {
+              const a2 = i * 1.047 + 0.5, d1 = R2 * 0.95, d2 = R2 * (1.12 + q * 0.4);
+              line(c, f.x + Math.cos(a2) * d1, f.y + Math.sin(a2) * d1, f.x + Math.cos(a2) * d2, f.y + Math.sin(a2) * d2, GLOW, 3 * (1 - q) + 1);
+            }
         }
         break;
       }
