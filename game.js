@@ -2062,7 +2062,21 @@
     };
   }
   var summonCost = (s2) => CFG.summonBase + s2.summons * CFG.summonStep;
-  var weight = (s2) => s2.monsters.reduce((a, m) => a + MONSTERS[m.type].weight, 0);
+  var weight = (s2) => s2.monsters.reduce((a, m) => a + MONSTERS[m.type].weight * (m.child ? 0.5 : 1), 0);
+  // ---------- special monster traits: from mid-game, each normal wave has one trait on ~35% of its monsters ----------
+  var TRAITS = {
+    shield: { name: "Shielded", color: "#7ad8ff", desc: "a bubble blocks the first 2 hits" },
+    flying: { name: "Flying", color: "#e8f4ff", desc: "area attacks deal half damage" },
+    steadfast: { name: "Steadfast", color: "#ffa04a", desc: "can't be slowed, stuns are halved" },
+    split: { name: "Splitter", color: "#9dff7a", desc: "splits in 2 when it dies" }
+  };
+  var TRAIT_ORDER = ["shield", "flying", "steadfast", "split"];
+  function traitFor(s2, w) {
+    if (isBossWave(w)) return null;
+    const eff = s2.annih ? w : w + s2.offset;
+    if (eff < (s2.annih ? 8 : 9)) return null;
+    return TRAIT_ORDER[(w + (LEVEL_BY_ID[s2.levelId]?.chapter ?? 0)) % TRAIT_ORDER.length];
+  }
   var isBossWave = (w) => w > 0 && w % CFG.bossEvery === 0;
   function toast(s2, text) {
     s2.toast = { text, t: 1.8 };
@@ -2315,6 +2329,7 @@
     if (isBossWave(s2.wave)) {
       const bl = BOARD_MONSTERS[s2.board]?.bosses ?? map.bosses;
       const boss = s2.annih ? annihBoss(s2.wave) : bl[(s2.wave / CFG.bossEvery - 1) % bl.length];
+      s2.waveTrait = null;
       spawn(s2, boss);
       s2.spawnLeft = 6;
       vfx(s2, { k: "bossin", type: boss });
@@ -2323,6 +2338,8 @@
       snd(s2, "boss");
     } else {
       s2.spawnLeft = CFG.spawnCount;
+      s2.waveTrait = traitFor(s2, s2.wave);
+      if (s2.waveTrait) toast(s2, `${TRAITS[s2.waveTrait].name} monsters: ${TRAITS[s2.waveTrait].desc}`);
       banner(s2, s2.annih ? annihBanner(s2.wave) : s2.maxWaves && s2.wave === s2.maxWaves ? "Final wave!" : `Wave ${s2.wave}`, s2.annih ? "#c58bff" : "#ffc83a");
       snd(s2, "wave");
     }
@@ -2360,6 +2377,11 @@
       y: p.y,
       dir: 1
     });
+    if (s2.waveTrait && !def.boss && Math.random() < 0.35) {
+      const m = s2.monsters[s2.monsters.length - 1];
+      m.trait = s2.waveTrait;
+      if (m.trait === "shield") m.shield = 2;
+    }
   }
   // After Annihilation: each wave mixes 2 infected races; bigger monsters join as waves go on
   function annihRaces(w) {
@@ -2397,6 +2419,13 @@
   function damage(s2, m, d, def, showNum, crit = false, eff) {
     if (m.hp <= 0) return;
     const mdef = MONSTERS[m.type];
+    if (m.shield > 0) {
+      m.shield--;
+      m.hitFlash = 0.12;
+      if (s2.fx.length < 120) s2.fx.push({ kind: "text", x: m.x, y: m.y - 24, t: 0, life: 0.6, text: m.shield ? "block" : "pop!", color: "#7ad8ff" });
+      return;
+    }
+    if (m.trait === "flying" && s2.aoeHit) d *= 0.5;
     if (mdef.armor && !def.pierce) d *= 1 - mdef.armor;
     if (mdef.boss && s2.fac.holy >= FACTIONS.holy.need) d *= 1.2;
     if (def.eliteBonus && m.elite) d *= 1 + def.eliteBonus;
@@ -2409,7 +2438,7 @@
     }
     m.hitFlash = 0.12;
     const boss = !!MONSTERS[m.type].boss;
-    const slow = eff ? eff.slow : def.slow;
+    const slow = m.trait === "steadfast" ? null : eff ? eff.slow : def.slow;
     if (slow) {
       const pct = boss ? slow.pct / 2 : slow.pct;
       if (pct >= m.slowPct || m.slowT <= 0) {
@@ -2418,7 +2447,7 @@
       }
     }
     const stun = eff ? eff.stun : def.stun && Math.random() < def.stun.chance ? def.stun.dur : 0;
-    if (stun) m.stunT = Math.max(m.stunT, boss ? stun / 2 : stun);
+    if (stun) m.stunT = Math.max(m.stunT, (boss ? stun / 2 : stun) * (m.trait === "steadfast" ? 0.5 : 1));
     const dot = eff ? eff.dot : def.dot && { dps: def.dot.dps * dmgMult(s2, def), dur: def.dot.dur };
     if (dot) {
       if (dot.dps >= m.dotDps || m.dotT <= 0) {
@@ -2447,10 +2476,12 @@
   }
   function area(s2, x, y, r, d, def, eff) {
     let first = true;
+    s2.aoeHit = true;
     for (const m of inRange(s2, x, y, r)) {
       damage(s2, m, d, def, first, first, eff);
       first = false;
     }
+    s2.aoeHit = false;
   }
   function castSkill(s2, i, def, t2) {
     const sk = def.skill, cp = cellCenter(i), col = RARITIES[def.rarity].glow;
@@ -2923,7 +2954,9 @@
         const sweep = prev - b.dist + 18;
         if (d < sweep || LOOP - d < 18) {
           b.hit.add(m.id);
+          s2.aoeHit = true;
           damage(s2, m, b.dmg, def, b.hit.size <= 6, true, b.eff);
+          s2.aoeHit = false;
           if (s2.fx.length < 110) s2.fx.push({ kind: "spark", x: m.x, y: m.y, t: 0, life: 0.3, color: "#e6eef8" });
         }
       }
@@ -2939,7 +2972,7 @@
       }
       pl.life -= dt;
       if (pl.life <= 0) continue;
-      const m = s2.monsters.find((mm) => mm.hp > 0 && !(mm.stunT > 0) && !(mm.liftT > 0) && Math.abs(mm.dist - pl.dist) < 10);
+      const m = s2.monsters.find((mm) => mm.hp > 0 && mm.trait !== "flying" && !(mm.stunT > 0) && !(mm.liftT > 0) && Math.abs(mm.dist - pl.dist) < 10);
       if (!m) continue;
       m.stunT = Math.max(m.stunT, MONSTERS[m.type].boss ? pl.stun / 2 : pl.stun);
       m.slipT = 0.5;
@@ -2997,7 +3030,9 @@
           const q = Math.max(0, Math.min(1, ((m.x - k.x) * vx + (m.y - k.y) * vy) / L2));
           const dx = m.x - (k.x + vx * q), dy = m.y - (k.y + vy * q);
           if (dx * dx + dy * dy > (w + (MONSTERS[m.type].size ?? 10)) ** 2) continue;
+          s2.aoeHit = true;
           damage(s2, m, k.dmg, def, shown < 4, true, k.eff);
+          s2.aoeHit = false;
           shown++;
           if (k.boom) s2.fx.push({ kind: "spark", x: m.x, y: m.y, t: 0, life: 0.3, color: k.boom });
         }
@@ -3018,7 +3053,11 @@
       for (const m of s2.monsters) {
         if (m === target) continue;
         const dx = m.x - target.x, dy = m.y - target.y;
-        if (dx * dx + dy * dy <= r2) damage(s2, m, p.dmg * 0.7, def, false);
+        if (dx * dx + dy * dy <= r2) {
+          s2.aoeHit = true;
+          damage(s2, m, p.dmg * 0.7, def, false);
+          s2.aoeHit = false;
+        }
       }
     } else {
       s2.fx.push({ kind: "spark", x: target.x, y: target.y, t: 0, life: 0.25, color: projColor(p.kind) });
@@ -3230,9 +3269,17 @@
       p.y += dy / d * step2;
       return p.age < 3;
     });
+    const splits = [];
     s2.monsters = s2.monsters.filter((m) => {
       if (m.hp > 0) return true;
       const def = MONSTERS[m.type];
+      if (m.trait === "split" && !m.child) {
+        for (const off of [-10, 10]) {
+          const d2 = Math.max(0, m.dist + off), q = pathPos(d2);
+          splits.push({ ...m, id: s2.nextId++, trait: null, child: true, hp: m.maxHp * 0.35, maxHp: m.maxHp * 0.35, dist: d2, x: q.x, y: q.y, elite: false, dotT: 0, stunT: 0.3, hitFlash: 0 });
+        }
+        if (s2.fx.length < 130) s2.fx.push({ kind: "text", x: m.x, y: m.y - 24, t: 0, life: 0.7, text: "split!", color: "#9dff7a" });
+      }
       const g = def.gold + Math.floor(s2.wave / 6);
       vfx(s2, { k: "die", x: m.x, y: m.y, type: m.type, gold: g });
       s2.gold += g;
@@ -3255,6 +3302,7 @@
       }
       return false;
     });
+    if (splits.length) s2.monsters.push(...splits);
     s2.fx = s2.fx.filter((f) => (f.t += dt) < f.life);
     const btl = bossTimeLeft(s2);
     if (btl !== null && btl < 20 && !s2.bossWarned) {
@@ -13544,6 +13592,34 @@
         c.fill();
         c.restore();
       }
+      if (m.child) {
+        c.translate(m.x, m.y);
+        c.scale(0.72, 0.72);
+        c.translate(-m.x, -m.y);
+      }
+      if (m.trait === "flying") {
+        c.fillStyle = "rgba(0,0,0,.22)";
+        c.beginPath();
+        c.ellipse(m.x, m.y + def.size * 0.7, def.size * 0.8, def.size * 0.25, 0, 0, Math.PI * 2);
+        c.fill();
+        const fy = 9 + Math.sin(t2 * 5 + m.id) * 2;
+        c.translate(0, -fy);
+        // little wings behind the body
+        const fl = Math.sin(t2 * 18 + m.id) * 0.35;
+        for (const sd of [-1, 1]) {
+          c.save();
+          c.translate(m.x + sd * def.size * 0.55, m.y - def.size * 0.2);
+          c.rotate(sd * (0.5 + fl));
+          c.beginPath();
+          c.ellipse(sd * 7, -2, 8, 4, 0, 0, Math.PI * 2);
+          c.fillStyle = "#f4f8ff";
+          c.fill();
+          c.strokeStyle = "#2a1f33";
+          c.lineWidth = 1.3;
+          c.stroke();
+          c.restore();
+        }
+      }
       if (m.liftT > 0) c.translate(0, -Math.min(1, (m.liftMax - m.liftT) * 4, m.liftT * 5) * 18);
       if (m.slipT > 0) {
         c.translate(m.x, m.y);
@@ -13552,6 +13628,45 @@
       }
       if (s2.annih) drawCorrupt(c, m, t2 + m.id, m.hitFlash > 0, m.slowT > 0, m.stunT > 0 || m.liftT > 0);
       else drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, m.hitFlash > 0, m.slowT > 0, m.stunT > 0 || m.liftT > 0);
+      if (m.shield > 0) {
+        c.globalAlpha = 0.35 + m.shield * 0.12;
+        c.beginPath();
+        c.arc(m.x, m.y - 2, def.size * 1.15, 0, Math.PI * 2);
+        c.fillStyle = "rgba(122,216,255,.18)";
+        c.fill();
+        c.strokeStyle = "#bfeaff";
+        c.lineWidth = 2;
+        c.stroke();
+        c.beginPath();
+        c.arc(m.x - def.size * 0.4, m.y - def.size * 0.5, def.size * 0.3, 3.6, 4.6);
+        c.strokeStyle = "#ffffff";
+        c.stroke();
+        c.globalAlpha = 1;
+      }
+      if (m.trait === "steadfast") {
+        // orange chain ring around the feet, drawn over the body so it shows
+        c.beginPath();
+        c.ellipse(m.x, m.y + def.size * 0.55, def.size * 1.1, def.size * 0.42, 0, 0, Math.PI);
+        c.strokeStyle = "#2a1f33";
+        c.lineWidth = 4.5;
+        c.stroke();
+        c.strokeStyle = "#ffa04a";
+        c.lineWidth = 2.6;
+        c.setLineDash([4, 2.5]);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      if (m.trait === "split") {
+        for (const sd of [-1, 1]) {
+          c.beginPath();
+          c.arc(m.x + sd * 3.5, m.y - def.size - 5, 3, 0, Math.PI * 2);
+          c.fillStyle = "#9dff7a";
+          c.fill();
+          c.strokeStyle = "#2a1f33";
+          c.lineWidth = 1.1;
+          c.stroke();
+        }
+      }
       if (m.elite) {
         for (let k = 0; k < 3; k++) {
           const a = t2 * 3 + k * 2.1 + m.id;
@@ -16153,6 +16268,7 @@
     <li>Spend crystals in <b>Heroes</b> to unlock and level up heroes. Legendaries also need a <b>Legend Sigil</b> (bosses); Mythics need to be crafted once in a run plus a <b>Mythic Core</b> (Crypt & Altar bosses). The <b>Forge</b> fuses 5 crystals into 1 of the next tier.</li>
     <li><b>Mythic heroes</b> can't be summoned. Put the 3 ingredients of a recipe on the board and craft it from the Mythic button.</li>
     <li><b>Factions:</b> 3+ Necro heroes on the board make slain monsters rise as skeletons that fight for you. 3+ Holy heroes give every hero +20% damage to bosses. 3+ Wild heroes (the creatures) give every hero +15% attack speed.</li>
+    <li><b>Special monsters:</b> from the middle of a chapter, each wave brings one trait. <b>Shielded</b>: a bubble blocks 2 hits. <b>Flying</b>: area attacks deal half damage. <b>Steadfast</b>: can't be slowed, stuns are halved. <b>Splitter</b>: splits in 2 when it dies.</li>
   </ul>`;
   }
   screen.addEventListener("click", (e) => {
