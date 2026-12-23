@@ -372,7 +372,7 @@
       proj: "holy",
       projSpeed: 620,
       splash: 70,
-      skill: { name: "Daybreak", desc: "Light floods the whole map: 4\xD7 damage and a 1 s stun on every monster.", every: 10, kind: "daybreak", mult: 4, stun: 1 }
+      skill: { name: "Daybreak", desc: "She spreads her wings and a sun rises over the map: a ray of light strikes every monster for 4\xD7 damage and a 1 s stun.", every: 10, kind: "sunrise", mult: 4, stun: 1 }
     },
     {
       id: "leviathan",
@@ -648,7 +648,7 @@
       proj: "holy",
       projSpeed: 640,
       splash: 60,
-      skill: { name: "Edict of Dawn", desc: "A beam sweeps the whole map: 4.5\xD7 damage and a 1.5 s stun on every monster.", every: 10, kind: "daybreak", mult: 4.5, stun: 1.5 }
+      skill: { name: "Edict of Dawn", desc: "A golden seal opens in the sky and a wall of light sweeps across the whole map: 4.5\xD7 damage and a 1.5 s stun on every monster it passes.", every: 10, kind: "edict", mult: 4.5, stun: 1.5 }
     }
   );
   HEROES.push(
@@ -2925,6 +2925,22 @@
         s2.shake = Math.max(s2.shake, 0.3);
         for (const m of s2.monsters.slice(0, 10)) s2.fx.push({ kind: "skill", sub: "beam", x: m.x, y: m.y, t: 0, life: 0.8, r: 22, color: "#fff3c0" });
         for (const m of [...s2.monsters]) damage(s2, m, D, def, MONSTERS[m.type].boss === true, true, eff);
+        break;
+      }
+      case "sunrise": {
+        // a sun rises over the middle of the map and sends a ray of light to every monster
+        const SX = BW / 2, SY = 135, all = s2.monsters.filter((m) => m.hp > 0);
+        fx("sunrise", SX, SY, 1.5, { ids: all.map((m) => m.id), hx: cp.x, hy: cp.y });
+        all.forEach((m, k) => s2.strikes.push({ t: 0.55 + (k % 6) * 0.03, x: m.x, y: m.y, r: 0, dmg: D, hero: def.id, eff, target: m.id, boom: "#ffe07a" }));
+        s2.strikes.push({ t: 0.55, x: SX, y: SY, r: 0, dmg: 0, hero: def.id, eff: {}, shake: 0.3 });
+        break;
+      }
+      case "edict": {
+        // a golden seal opens over her, then a wall of light sweeps the map from left to right
+        const x0 = -30, x1 = BW + 30, t0 = 0.45, dur = 0.9;
+        fx("edict", cp.x, cp.y, t0 + dur + 0.5, { x0, x1, t0, dur });
+        for (const m of s2.monsters) if (m.hp > 0) s2.strikes.push({ t: t0 + dur * Math.max(0, Math.min(1, (m.x - x0) / (x1 - x0))), x: m.x, y: m.y, r: 0, dmg: D, hero: def.id, eff, target: m.id, boom: "#fff3c0" });
+        s2.strikes.push({ t: t0, x: cp.x, y: cp.y, r: 0, dmg: 0, hero: def.id, eff: {}, shake: 0.25 });
         break;
       }
       case "cataclysm": {
@@ -13353,6 +13369,151 @@
         }
         break;
       }
+      case "sunrise": {
+        const el = f.t, GOLD = "#ffcf4a", PALE = "#fff6d6";
+        c.shadowBlur = 0;
+        // wings of light open behind the Seraph
+        if (el < 0.9) {
+          const q = Math.min(1, el / 0.25), a = el < 0.6 ? 1 : 1 - (el - 0.6) / 0.3;
+          c.globalAlpha = a * 0.8;
+          c.shadowColor = GOLD;
+          c.shadowBlur = 14;
+          for (const sd of [-1, 1]) for (const [ang, len] of [[-0.5, 46], [0.15, 38]]) {
+            c.save();
+            c.translate(f.hx, f.hy - 12);
+            c.scale(sd, 1);
+            c.rotate(ang - 0.6 * (1 - q));
+            c.beginPath();
+            c.moveTo(4, 0);
+            c.quadraticCurveTo(len * 0.6 * q, -16 * q, len * q, -4);
+            c.quadraticCurveTo(len * 0.6 * q, 6, 4, 6);
+            c.closePath();
+            c.fillStyle = PALE;
+            c.fill();
+            c.strokeStyle = GOLD;
+            c.lineWidth = 1.5;
+            c.stroke();
+            c.restore();
+          }
+        }
+        // the sun rises into place and shines
+        const rise = ease(Math.min(1, el / 0.45)), sy = f.y + 50 * (1 - rise), sa = el < 1.05 ? 1 : Math.max(0, 1 - (el - 1.05) / 0.45);
+        const R = 26 + 6 * rise;
+        c.globalAlpha = sa * rise;
+        c.save();
+        c.translate(f.x, sy);
+        c.rotate(el * 0.8);
+        c.shadowColor = GOLD;
+        c.shadowBlur = 26;
+        for (let i = 0; i < 12; i++) {
+          c.rotate(Math.PI / 6);
+          poly2(c, [-5, -R - 2, 5, -R - 2, 0, -R - (i % 2 ? 14 : 24)], GOLD);
+        }
+        c.restore();
+        c.globalAlpha = sa * rise * 0.3;
+        disc(c, f.x, sy, R * 2.2, GOLD);
+        c.globalAlpha = sa * rise;
+        c.shadowColor = GOLD;
+        c.shadowBlur = 30;
+        disc(c, f.x, sy, R, "#ffe07a");
+        c.shadowBlur = 0;
+        disc(c, f.x, sy, R * 0.68, PALE);
+        // rays of light shoot from the sun to every monster
+        if (el > 0.42 && el < 1.2) {
+          const q = Math.min(1, (el - 0.42) / 0.13), a = el < 0.8 ? 1 : 1 - (el - 0.8) / 0.4;
+          c.shadowColor = GOLD;
+          c.shadowBlur = 12;
+          for (const id of f.ids) {
+            const m = S_MON(id);
+            if (!m) continue;
+            const ex = f.x + (m.x - f.x) * q, ey = sy + (m.y - sy) * q;
+            c.globalAlpha = a * 0.5;
+            line(c, f.x, sy, ex, ey, GOLD, 5);
+            c.globalAlpha = a;
+            line(c, f.x, sy, ex, ey, PALE, 1.6);
+            if (q >= 1) {
+              c.globalAlpha = a * 0.8;
+              c.beginPath();
+              c.ellipse(m.x, m.y + 6, 12, 4.5, 0, 0, Math.PI * 2);
+              c.strokeStyle = GOLD;
+              c.lineWidth = 2;
+              c.stroke();
+            }
+          }
+        }
+        c.globalAlpha = 1;
+        break;
+      }
+      case "edict": {
+        const el = f.t, GOLD = "#ffcf4a", PALE = "#fff6d6";
+        c.shadowBlur = 0;
+        // a golden seal turns open above her
+        const sa = el < 0.3 ? el / 0.3 : el < f.t0 + 0.3 ? 1 : Math.max(0, 1 - (el - f.t0 - 0.3) / 0.3);
+        if (sa > 0) {
+          c.save();
+          c.translate(f.x, f.y - 58);
+          c.globalAlpha = sa;
+          c.shadowColor = GOLD;
+          c.shadowBlur = 14;
+          const R = 30 * (0.5 + 0.5 * Math.min(1, el / 0.3));
+          c.rotate(el * 1.6);
+          c.strokeStyle = GOLD;
+          c.lineWidth = 2.5;
+          c.beginPath();
+          c.arc(0, 0, R, 0, Math.PI * 2);
+          c.stroke();
+          c.lineWidth = 1.5;
+          c.beginPath();
+          c.arc(0, 0, R * 0.72, 0, Math.PI * 2);
+          c.stroke();
+          for (let i = 0; i < 2; i++) {
+            c.beginPath();
+            for (let j = 0; j < 3; j++) {
+              const a2 = i * Math.PI / 3 + j * Math.PI * 2 / 3;
+              j ? c.lineTo(Math.cos(a2) * R * 0.72, Math.sin(a2) * R * 0.72) : c.moveTo(Math.cos(a2) * R * 0.72, Math.sin(a2) * R * 0.72);
+            }
+            c.closePath();
+            c.stroke();
+          }
+          for (let i = 0; i < 8; i++) {
+            const a2 = i * Math.PI / 4;
+            disc(c, Math.cos(a2) * R * 0.86, Math.sin(a2) * R * 0.86, 2, PALE);
+          }
+          c.rotate(-el * 1.6);
+          disc(c, 0, 0, 6, PALE);
+          c.restore();
+        }
+        // the wall of light sweeps from left to right and leaves a fading glow behind it
+        if (el >= f.t0) {
+          const q = Math.min(1, (el - f.t0) / f.dur), bx = f.x0 + (f.x1 - f.x0) * ease(q), end = Math.max(0, el - f.t0 - f.dur), a = Math.max(0, 1 - end / 0.5);
+          const tg = c.createLinearGradient(bx - 160, 0, bx, 0);
+          tg.addColorStop(0, "rgba(255,230,150,0)");
+          tg.addColorStop(1, "rgba(255,230,150,.35)");
+          c.globalAlpha = a;
+          c.fillStyle = tg;
+          c.fillRect(bx - 160, 0, 160, BH);
+          const g = c.createLinearGradient(bx - 22, 0, bx + 22, 0);
+          g.addColorStop(0, "rgba(255,207,74,0)");
+          g.addColorStop(0.35, "rgba(255,207,74,.85)");
+          g.addColorStop(0.5, "rgba(255,255,240,1)");
+          g.addColorStop(0.65, "rgba(255,207,74,.85)");
+          g.addColorStop(1, "rgba(255,207,74,0)");
+          c.globalAlpha = a * (end > 0 ? 0.6 : 1);
+          c.shadowColor = GOLD;
+          c.shadowBlur = 24;
+          c.fillStyle = g;
+          c.fillRect(bx - 22, 0, 44, BH);
+          c.shadowBlur = 0;
+          // sparks along the front
+          for (let i = 0; i < 9; i++) {
+            const y = (i * 57 + el * 300) % BH;
+            c.globalAlpha = a * 0.9;
+            disc(c, bx + Math.sin(i * 3 + el * 20) * 10, y, 2.2, PALE);
+          }
+        }
+        c.globalAlpha = 1;
+        break;
+      }
       case "bonearc": {
         const el = f.t, dx = Math.cos(f.ang), dy = Math.sin(f.ang), nx = -dy, ny = dx, TEAL = "#6ff0e0";
         c.shadowBlur = 0;
@@ -15518,6 +15679,8 @@
     web: "web",
     archon: "dark",
     daybreak: "holy",
+    sunrise: "holy",
+    edict: "holy",
     cataclysm: "thunder",
     shadowrise: "rise",
     domain: "dark",
