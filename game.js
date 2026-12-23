@@ -2594,7 +2594,7 @@
         break;
       case "thunder": {
         const ts = pickN(sk.n, true);
-        fx("thunder", cp.x, cp.y, 0.45, { pts: ts.flatMap((m) => [m.x, m.y]) });
+        fx("thunder", cp.x, cp.y, 1.1, { pts: ts.flatMap((m) => [m.x, m.y]) });
         ts.forEach((m, k) => damage(s2, m, D, def, k < 3, true, eff));
         s2.flash = { color: "rgba(230,240,255,", t: 0.2 };
         s2.shake = Math.max(s2.shake, 0.25);
@@ -12819,22 +12819,54 @@
         break;
       }
       case "thunder": {
-        const p = f.pts ?? [];
-        c.globalAlpha = 1 - k;
-        c.shadowColor = "#bfe8ff";
-        c.shadowBlur = 16;
-        for (let i = 0; i < p.length; i += 2) {
-          if (k < i / 40) continue;
-          zigzag(c, p[i] + 20, p[i + 1] - 240, p[i], p[i + 1], 7, 10, i + Math.floor(t2 * 20));
-          c.strokeStyle = "#ffffff";
-          c.lineWidth = 3;
+        const p = f.pts ?? [], el = f.t;
+        const P = { core: "#ffffff", glow: "#2a9cff", dark: "#06204a", ring: "#8ad8ff", cloud: "#2e3a52", lw: 7 };
+        for (let i = 0, j = 0; i < p.length; i += 2, j++) {
+          const x = p[i], y = p[i + 1], top = Math.max(-10, y - 230), lt = el - j * 0.04;
+          if (lt < 0) continue;
+          // storm cloud the bolt drops from
+          const ca = Math.min(1, lt * 6) * Math.max(0, 1 - Math.max(0, lt - 0.4) * 3);
+          c.save();
+          c.shadowBlur = 0;
+          c.globalAlpha = ca * 0.9;
+          for (const [dx, dy, rr] of [[-16, 2, 14], [0, -4, 18], [16, 2, 14], [6, 6, 12], [-8, 6, 12]]) disc(c, x + dx, top + dy, rr, P.cloud);
+          c.restore();
+          // scorch mark that stays a moment
+          if (lt < 0.8) {
+            c.save();
+            c.shadowBlur = 0;
+            c.globalAlpha = 0.35 * (1 - lt / 0.8);
+            ell(c, x, y + 4, 22, 9, P.dark);
+            c.restore();
+          }
+          if (lt > 0.35) continue;
+          const q = lt / 0.35, a = 1 - q;
+          zigzag(c, x, top + 6, x, y, 9, 13, j * 7 + Math.floor(el * 25));
+          c.lineJoin = "round";
+          c.shadowBlur = 0;
+          c.globalAlpha = a * 0.75;
+          c.strokeStyle = P.dark;
+          c.lineWidth = P.lw + 6;
           c.stroke();
-          c.strokeStyle = "#9fd8ff";
-          c.lineWidth = 6;
-          c.globalAlpha = (1 - k) * 0.4;
+          c.shadowColor = P.glow;
+          c.shadowBlur = 22;
+          c.globalAlpha = a * 0.7;
+          c.strokeStyle = P.glow;
+          c.lineWidth = P.lw + 4;
           c.stroke();
-          c.globalAlpha = 1 - k;
-          disc(c, p[i], p[i + 1], 10 * (1 - k) + 2, "#e8f6ff");
+          c.globalAlpha = a;
+          c.strokeStyle = P.core;
+          c.lineWidth = P.lw * 0.6;
+          c.stroke();
+          // impact: flash, expanding ring, sparks
+          c.globalAlpha = a;
+          disc(c, x, y, 30 * (1 - q * 0.6), P.glow);
+          disc(c, x, y, 16 * (1 - q * 0.5), P.core);
+          ring(c, x, y, 12 + q * 64, P.ring, 6 * a + 1);
+          for (let r2 = 0; r2 < 8; r2++) {
+            const g = r2 * 0.785 + j, d1 = 14 + q * 18, d2 = 26 + q * 30;
+            line(c, x + Math.cos(g) * d1, y + Math.sin(g) * d1 * 0.7, x + Math.cos(g) * d2, y + Math.sin(g) * d2 * 0.7, P.core, 2.4 * a + 0.5);
+          }
         }
         break;
       }
