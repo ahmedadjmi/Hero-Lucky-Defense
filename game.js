@@ -384,10 +384,10 @@
       dmg: 560,
       rate: 1.2,
       range: 270,
-      proj: "bolt",
-      projSpeed: 900,
-      chain: 3,
-      splash: 40,
+      proj: "wave",
+      projSpeed: 560,
+      splash: 62,
+      knock: 22,
       skill: { name: "Cataclysm", desc: "12 lightning strikes for 3\xD7 damage, and every monster is slowed by 40%.", every: 9, kind: "cataclysm", mult: 3, n: 12, stun: 0.4 }
     },
     {
@@ -3076,13 +3076,23 @@
     }
     s2.strikes = keep;
   }
+  function knock(m, d) {
+    // pushes a monster back along the road for a moment
+    if (m.hp <= 0 || m.trait === "steadfast" || m.kbCd > 0) return;
+    if (MONSTERS[m.type].boss) d *= 0.3;
+    m.kbT = 0.16;
+    m.kbV = -d / 0.16;
+    m.kbCd = 0.5;
+  }
   function hit(s2, p, target) {
     const def = HERO_BY_ID[p.hero];
     damage(s2, target, p.dmg, def, true, p.crit);
     vfx(s2, { k: "hit", x: target.x, y: target.y, color: projColor(p.kind), crit: p.crit, big: !!p.big || def.rarity >= 3 });
+    if (def.knock) knock(target, def.knock);
+    if (p.kind === "wave") s2.fx.push({ kind: "skill", sub: "splashhit", x: target.x, y: target.y, t: 0, life: 0.65, r: def.splash ?? 40, color: "#3ab0ff" });
     if (p.kind === "bolt") s2.fx.push({ kind: "skill", sub: "zaphit", x: target.x, y: target.y, t: 0, life: 0.3, r: def.rarity >= 4 ? 30 : 22, color: "#2a9cff" });
     if (def.splash) {
-      s2.fx.push({ kind: "boom", x: target.x, y: target.y, t: 0, life: 0.35, r: def.splash, color: projColor(p.kind) });
+      if (p.kind !== "wave") s2.fx.push({ kind: "boom", x: target.x, y: target.y, t: 0, life: 0.35, r: def.splash, color: projColor(p.kind) });
       const r2 = def.splash * def.splash;
       for (const m of s2.monsters) {
         if (m === target) continue;
@@ -3091,6 +3101,7 @@
           s2.aoeHit = true;
           damage(s2, m, p.dmg * 0.7, def, false);
           s2.aoeHit = false;
+          if (def.knock) knock(m, def.knock * 0.6);
         }
       }
     } else {
@@ -3142,6 +3153,7 @@
       fire: "#ff8a2a",
       holy: "#ffe07a",
       bolt: "#5ab8ff",
+      wave: "#3ab0ff",
       cleave: "#6ff0e0",
       rot: "#9dff7a",
       venom: "#7dff9a",
@@ -3200,7 +3212,12 @@
       if (m.shredT > 0) m.shredT -= dt;
       if (m.sealT > 0) m.sealT -= dt;
       if (m.slipT > 0) m.slipT -= dt;
-      if (m.liftT > 0) {
+      if (m.kbCd > 0) m.kbCd -= dt;
+      if (m.kbT > 0) {
+        m.kbT -= dt;
+        sp = m.kbV;
+        if (m.dist + sp * dt < 0) sp = 0;
+      } else if (m.liftT > 0) {
         m.liftT -= dt;
         sp = 0;
       } else if (m.fearT > 0) {
@@ -11175,6 +11192,42 @@
         poly2(c, [0, -7, 4, 0, 0, 7, -4, 0], col);
         circ(c, 0, 0, 2, "#fff");
         break;
+      case "wave": {
+        // a curling crescent of water rushing forward
+        c.shadowBlur = 0;
+        c.scale(1.8, 1.8);
+        c.globalAlpha = 0.55;
+        for (let i = 0; i < 3; i++) line(c, -10 - i * 5, -9 + i * 9, -22 - i * 5, -9 + i * 9, "#bfe8ff", 2.2);
+        c.globalAlpha = 1;
+        const crest = (sc, fill) => {
+          c.beginPath();
+          c.arc(0, 0, 15 * sc, -1.25, 1.25);
+          c.arc(-6 * sc, 0, 12 * sc, 1.1, -1.1, true);
+          c.closePath();
+          c.fillStyle = fill;
+          c.fill();
+        };
+        c.save();
+        c.scale(1.12, 1.12);
+        crest(1, "#06204a");
+        c.restore();
+        const g = c.createLinearGradient(-6, 0, 15, 0);
+        g.addColorStop(0, "#1a6ed8");
+        g.addColorStop(1, "#5ad0ff");
+        crest(1, g);
+        // white foam along the front edge
+        c.beginPath();
+        c.arc(0, 0, 14, -1.1, 1.1);
+        c.strokeStyle = "#ffffff";
+        c.lineWidth = 2.4;
+        c.lineCap = "round";
+        c.stroke();
+        for (const sd of [-1, 1]) {
+          disc(c, Math.cos(1.2) * 14, sd * Math.sin(1.2) * 14, 2.6, "#ffffff");
+          disc(c, Math.cos(1.35) * 17, sd * Math.sin(1.35) * 17, 1.4, "#dff6ff");
+        }
+        break;
+      }
       case "bolt": {
         c.beginPath();
         c.moveTo(-18, 0);
@@ -13098,6 +13151,40 @@
         c.strokeStyle = "#ffffff";
         c.lineWidth = 1.8;
         c.stroke();
+        break;
+      }
+      case "splashhit": {
+        // water splash: wet patch, curved jets of water bursting up, spray ring and droplets
+        const a = 1 - k, rise = k < 0.3 ? ease(k / 0.3) : Math.max(0, 1 - (k - 0.3) / 0.55);
+        c.shadowBlur = 0;
+        c.globalAlpha = a * 0.65;
+        ell(c, f.x, f.y + 4, r * (0.55 + k * 0.6), r * (0.24 + k * 0.24), "#145cc0");
+        c.globalAlpha = a;
+        ring(c, f.x, f.y + 3, r * (0.35 + k * 0.85), "#ffffff", 5 * a + 1);
+        c.globalAlpha = Math.min(1, a * 1.4);
+        for (let i = -3; i <= 3; i++) {
+          const ang = -Math.PI / 2 + i * 0.34, L = r * 1.05 * rise * (1 - Math.abs(i) * 0.13);
+          if (L < 2) continue;
+          const bx = f.x + i * 3.5, by = f.y + 3, tx = bx + Math.cos(ang) * L, ty = by + Math.sin(ang) * L;
+          const nx = -Math.sin(ang), ny = Math.cos(ang), w = 4.2;
+          c.beginPath();
+          c.moveTo(bx - nx * w, by - ny * w);
+          c.quadraticCurveTo((bx + tx) / 2 - nx * w * 0.9, (by + ty) / 2 - ny * w * 0.9, tx, ty);
+          c.quadraticCurveTo((bx + tx) / 2 + nx * w * 0.9, (by + ty) / 2 + ny * w * 0.9, bx + nx * w, by + ny * w);
+          c.closePath();
+          c.fillStyle = i % 2 ? "#5ad0ff" : "#2a8cf0";
+          c.fill();
+          c.strokeStyle = "#ffffff";
+          c.lineWidth = 1.6;
+          c.stroke();
+          disc(c, tx + Math.cos(ang) * 3, ty + Math.sin(ang) * 3, 2.8, "#ffffff");
+        }
+        c.globalAlpha = a;
+        for (let i = 0; i < 12; i++) {
+          const g = i * 0.524 + 0.2, sp = r * (0.8 + (i % 3) * 0.3);
+          const dx = Math.cos(g) * sp * k * 1.2, dy = -r * 1.5 * k + r * 2.4 * k * k + Math.sin(g) * 6 * k;
+          disc(c, f.x + dx, f.y + dy, 3.4 * (1 - k * 0.5), i % 2 ? "#ffffff" : "#5ad0ff");
+        }
         break;
       }
       case "zaphit": {
@@ -15842,6 +15929,7 @@
       shade: "#b46bff",
       holy: "#ffe07a",
       bolt: "#5ab8ff",
+      wave: "#3ab0ff",
       star: "#fff3a0",
       spirit: "#ffb04a",
       skull: "#9dff9a",
@@ -16147,6 +16235,7 @@
     if (d.dot) out.push(`Curse ${d.dot.dps}/s`);
     if (d.crit) out.push(`${Math.round(d.crit.chance * 100)}% crit \xD7${d.crit.mult}`);
     if (d.chain) out.push(`Hits +${d.chain} foes`);
+    if (d.knock) out.push("Knocks foes back");
     if (d.execute) out.push(`Reaps below ${Math.round(d.execute * 100)}%`);
     return out.join(" \xB7 ") || "Single target";
   }
