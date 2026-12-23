@@ -2529,14 +2529,29 @@
     const mark = (ms, style, delay, life, color) => {
       for (const m of ms.slice(0, 30)) s2.fx.push({ kind: "skill", sub: "mark", style, mid: m.id, x: m.x, y: m.y, t: -delay, life, color, seed: Math.random() * 9 });
     };
+    // a glowing area on the road and a burst on each monster inside it
+    const zone = (x, y, r, color, delay, life = 0.7, style = "burst") => {
+      s2.fx.push({ kind: "skill", sub: "zone", x, y, r, t: -delay, life, color });
+      mark(inRange(s2, x, y, r), style, delay, 0.6, color);
+    };
+    // a glow and rising arrows on every hero a buff reaches
+    const buffed = (r, color) => s2.cells.forEach((c3, j) => {
+      const q = cellCenter(j);
+      if (!c3.units.length || (q.x - cp.x) ** 2 + (q.y - cp.y) ** 2 > r * r) return;
+      s2.fx.push({ kind: "skill", sub: "hasted", x: q.x, y: q.y, t: -0.05 * j % 0.3, life: 1.1, color });
+    });
     switch (sk.kind) {
       case "whirl":
+        t2 = packOf(sk.r);
         fx("whirl", t2.x, t2.y, 0.55);
         later(0.15, t2.x, t2.y, sk.r);
+        zone(t2.x, t2.y, sk.r, "#ff9a3a", 0.1, 0.55, "slash");
         break;
       case "prison":
+        t2 = packOf(sk.r);
         fx("prison", t2.x, t2.y, 1.2);
         later(0.25, t2.x, t2.y, sk.r);
+        zone(t2.x, t2.y, sk.r, "#5ab8ff", 0.2, 1.2, "cage");
         break;
       case "blizzard":
         fx("blizzard", t2.x, t2.y, 1.3);
@@ -2557,8 +2572,10 @@
         break;
       }
       case "quake":
+        t2 = packOf(sk.r);
         fx("quake", t2.x, t2.y, 0.8);
         later(0.1, t2.x, t2.y, sk.r);
+        zone(t2.x, t2.y, sk.r, "#8fd04a", 0.05, 0.8);
         s2.shake = Math.max(s2.shake, 0.3);
         break;
       case "breath":
@@ -2566,12 +2583,16 @@
         later(0.3, t2.x, t2.y, sk.r);
         break;
       case "rain":
+        t2 = packOf(sk.r);
         fx("rain", t2.x, t2.y, 0.8, { item: def.proj });
         later(0.5, t2.x, t2.y, sk.r);
+        zone(t2.x, t2.y, sk.r, def.proj === "skull" ? "#9dff7a" : "#7fe0ff", 0.42, 0.7);
         break;
       case "eclipse":
         fx("eclipse", t2.x, t2.y, 0.7);
         later(0.4, t2.x, t2.y, 0, t2.id);
+        s2.fx.push({ kind: "skill", sub: "zone", x: t2.x, y: t2.y, r: 34, t: 0, life: 0.8, color: "#ff5a7a" });
+        mark([t2], "slash", 0.35, 0.6, "#ff5a7a");
         break;
       case "burst":
       case "fox":
@@ -2589,10 +2610,12 @@
           big: true
         });
         fx("ring", cp.x, cp.y, 0.5, { r: 34 });
+        for (const m of pickN(sk.n)) mark([m], "burst", Math.hypot(m.x - cp.x, m.y - cp.y) / (def.projSpeed * 1.2), 0.5, sk.kind === "fox" ? "#7fd0ff" : "#ffe14a");
         break;
       case "chains": {
         const ts = pickN(sk.n);
         fx("chains", cp.x, cp.y, 0.8, { pts: ts.flatMap((m) => [m.x, m.y]) });
+        mark(ts, "flame", 0.05, 0.9, "#b46bff");
         ts.forEach((m, k) => damage(s2, m, D, def, k === 0, k === 0, eff));
         break;
       }
@@ -2621,7 +2644,9 @@
       }
       case "judgment": {
         const big = foes.reduce((a, m) => m.hp > a.hp ? m : a, t2);
-        fx("beam", big.x, big.y, 0.8, { r: 26, color: "#ffe07a" });
+        fx("beam", big.x, big.y, 0.8, { r: 40, color: "#ffe07a" });
+        s2.fx.push({ kind: "skill", sub: "zone", x: big.x, y: big.y, r: 42, t: -0.3, life: 0.7, color: "#ffe07a" });
+        mark([big], "burst", 0.38, 0.6, "#ffe07a");
         later(0.4, big.x, big.y, 0, big.id, "#ffe07a");
         s2.shake = Math.max(s2.shake, 0.2);
         break;
@@ -2634,6 +2659,7 @@
           spawnAlly(s2, sk.kind === "legion" ? "soldier" : "zombie", d0, mn.life, D, mn.slow ?? 0);
           const p = pathPos(d0);
           s2.fx.push({ kind: "skill", sub: "rise", x: p.x, y: p.y, t: -k * 0.12, life: 0.7, color: sk.kind === "legion" ? "#6ff0e0" : "#9dff7a" });
+          s2.fx.push({ kind: "skill", sub: "zone", x: p.x, y: p.y, r: 26, t: -k * 0.12, life: 0.8, color: "#9dff7a" });
         }
         break;
       }
@@ -2695,6 +2721,7 @@
           spawnAlly(s2, sk.kind === "domain" ? "shadow" : "wisp", d0, mn.life, sk.kind === "domain" ? D * 0.5 : D);
           const p = pathPos(d0);
           s2.fx.push({ kind: "skill", sub: "rise", x: p.x, y: p.y, t: -k * 0.1, life: 0.7, color: "#9b6bff" });
+          if (sk.kind === "shadowrise") s2.fx.push({ kind: "skill", sub: "zone", x: p.x, y: p.y, r: 26, t: -k * 0.1, life: 0.8, color: "#9b6bff" });
         }
         if (sk.kind === "domain") {
           fx("tide", cp.x, cp.y, 0.9, { r: def.range });
@@ -2715,6 +2742,7 @@
         const ox = p.x + (cp.x > p.x ? 26 : -26), oy = p.y + 10;
         s2.turrets.push({ id: s2.nextId++, x: ox, y: oy, life: sk.life, maxLife: sk.life, dmg: D, r: sk.r, hitT: 0.3, hero: def.id, zap: null });
         fx("ring", ox, oy, 0.5, { r: 30, color: "#ffd86b" });
+        s2.fx.push({ kind: "skill", sub: "zone", x: ox, y: oy, r: sk.r, t: 0, life: 0.9, color: "#ffd86b" });
         break;
       }
       case "flask": {
@@ -2741,6 +2769,7 @@
         fx("quake", t2.x, t2.y, 0.8);
         fx("ring", t2.x, t2.y, 0.6, { r: sk.r, color: "#9bb8ff" });
         later(0.1, t2.x, t2.y, sk.r, void 0, "#dfe8f5");
+        zone(t2.x, t2.y, sk.r, "#9bb8ff", 0.05, 0.8);
         s2.shake = Math.max(s2.shake, 0.3);
         break;
       case "starslash": {
@@ -2759,6 +2788,7 @@
         break;
       case "anvil": {
         fx("anvil", cp.x, cp.y, 1);
+        buffed(sk.r, "#ffb03a");
         s2.cells.forEach((c, j) => {
           const q = cellCenter(j);
           if ((q.x - cp.x) ** 2 + (q.y - cp.y) ** 2 > sk.r ** 2) return;
@@ -2846,6 +2876,7 @@
         const pts = ts.map((m, k) => {
           const delay = 0.35 + k * 0.07;
           later(delay, m.x, m.y, 0, m.id, k % 2 ? void 0 : "#ffd83a");
+          mark([m], "burst", delay, 0.5, "#ffd83a");
           return [m.x, m.y, delay];
         });
         s2.fx.push({ kind: "skill", sub: "bananas", x: cp.x, y: cp.y - 12, t: 0, life: 0.35 + sk.n * 0.07 + 0.15, pts, color: "#ffd83a" });
@@ -2889,6 +2920,7 @@
         const pts = ts.map((m, k) => {
           const delay = 0.4 + k * 0.12;
           later(delay, m.x, m.y, 0, m.id, "#ff9a3a");
+          mark([m], "burst", delay, 0.55, "#ff9a3a");
           return [m.x, m.y, delay];
         });
         s2.fx.push({ kind: "skill", sub: "slippers", x: cp.x + 10, y: cp.y - 14, t: 0, life: 0.4 + sk.n * 0.12 + 0.1, pts, color: "#ff9a3a" });
@@ -2976,6 +3008,7 @@
       }
       case "howl": {
         fx("howl", cp.x, cp.y, 1);
+        buffed(sk.r, "#ff8a3a");
         s2.cells.forEach((c, j) => {
           const q = cellCenter(j);
           if ((q.x - cp.x) ** 2 + (q.y - cp.y) ** 2 > sk.r ** 2) return;
@@ -13394,6 +13427,35 @@
         }
         break;
       }
+      case "zone": {
+        // a glowing area: quick flash, filled disc, thick ring
+        const g = ease(Math.min(1, k * 4)), a = k < 0.6 ? 1 : (1 - k) / 0.4;
+        c.shadowColor = f.color;
+        c.shadowBlur = 18;
+        c.globalAlpha = a * 0.28;
+        disc(c, f.x, f.y, f.r * g, f.color);
+        c.globalAlpha = a;
+        ring(c, f.x, f.y, f.r * g, f.color, 5);
+        c.shadowBlur = 0;
+        ring(c, f.x, f.y, f.r * g, "#ffffff", 1.6);
+        c.globalAlpha = 1;
+        break;
+      }
+      case "hasted": {
+        // the hero glows and arrows rise to show the speed buff
+        const a = k < 0.7 ? Math.min(1, k * 5) : (1 - k) / 0.3;
+        c.shadowColor = f.color;
+        c.shadowBlur = 14;
+        c.globalAlpha = a;
+        ring(c, f.x, f.y + 8, 22, f.color, 4);
+        for (let i = 0; i < 3; i++) {
+          const ax = f.x - 14 + i * 14, ay = f.y + 4 - ((k * 50 + i * 12) % 40);
+          poly2(c, [ax - 5, ay, ax + 5, ay, ax, ay - 8], f.color);
+          line(c, ax, ay, ax, ay + 8, f.color, 2.4);
+        }
+        c.globalAlpha = 1;
+        break;
+      }
       case "mark": {
         const m = S_MON(f.mid), x = m ? m.x : f.x, y = m ? m.y : f.y, C = f.color;
         const pop = Math.min(1, k * 5), fade = k < 0.7 ? 1 : (1 - k) / 0.3;
@@ -13439,6 +13501,20 @@
           for (let i = 0; i < 3; i++) line(c, x - 10 + i * 7, y - 14, x - 4 + i * 7, y + 10, C, 4 * fade + 1);
           c.shadowBlur = 0;
           for (let i = 0; i < 3; i++) line(c, x - 10 + i * 7, y - 14, x - 4 + i * 7, y + 10, "#ffe0d0", 1.4);
+        } else if (f.style === "burst") {
+          // a starburst on the monster
+          const R = 6 + pop * 14;
+          for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4 + f.seed;
+            line(c, x + Math.cos(a) * R * 0.35, y - 4 + Math.sin(a) * R * 0.35, x + Math.cos(a) * R, y - 4 + Math.sin(a) * R, C, 3.2);
+          }
+          c.shadowBlur = 0;
+          disc(c, x, y - 4, 4 + 3 * (1 - k), "#ffffff");
+        } else if (f.style === "cage") {
+          // glowing rune bars around the monster
+          for (const dx of [-10, -3.5, 3.5, 10]) line(c, x + dx, y + 8, x + dx, y + 8 - 26 * pop, C, 2.6);
+          line(c, x - 12, y + 8 - 26 * pop, x + 12, y + 8 - 26 * pop, C, 3);
+          line(c, x - 12, y + 8, x + 12, y + 8, C, 3);
         } else if (f.style === "rift") {
           // a purple swirl dragging the monster back
           c.beginPath();
