@@ -7246,153 +7246,284 @@
     }
   });
   function staffShape(c, L, w) {
-    // red staff with gold caps, lying along +x from 0 to L
+    // red staff with engraved gold caps; wide versions carry golden runes
+    const h = w / 2, cap = Math.max(4, L * 0.15);
     c.fillStyle = OUT;
-    c.fillRect(-1.2, -w / 2 - 1.2, L + 2.4, w + 2.4);
-    c.fillStyle = "#c8302a";
-    c.fillRect(0, -w / 2, L, w);
-    c.fillStyle = "#e65a44";
-    c.fillRect(0, -w / 2, L, w * 0.3);
-    const cap = Math.max(4, L * 0.12);
-    for (const x0 of [0, L - cap]) {
-      c.fillStyle = "#ffcf4a";
-      c.fillRect(x0, -w / 2 - 0.6, cap, w + 1.2);
-      c.fillStyle = "#fff1a8";
-      c.fillRect(x0, -w / 2 - 0.6, cap, (w + 1.2) * 0.3);
-      c.fillStyle = "#b8860b";
-      for (let k = 1; k < 3; k++) c.fillRect(x0 + cap * k / 3 - 0.4, -w / 2 - 0.6, 0.8, w + 1.2);
+    c.fillRect(-1.2, -h - 1.2, L + 2.4, w + 2.4);
+    c.fillStyle = "#a81e1e";
+    c.fillRect(0, -h, L, w);
+    c.fillStyle = "#d8443a";
+    c.fillRect(0, -h, L, w * 0.3);
+    if (w > 6) {
+      c.strokeStyle = "#ffd45a";
+      c.lineWidth = Math.max(0.8, w * 0.09);
+      const n = Math.max(2, Math.floor((L - cap * 2) / (w * 1.4)));
+      for (let i = 0; i < n; i++) {
+        const x = cap + w * 0.5 + i * (L - cap * 2 - w) / n;
+        c.beginPath();
+        c.moveTo(x, -h * 0.5);
+        c.lineTo(x + w * 0.4, -h * 0.5);
+        c.lineTo(x + w * 0.15, h * 0.1);
+        c.lineTo(x + w * 0.5, h * 0.5);
+        c.stroke();
+      }
     }
+    for (const x0 of [0, L - cap]) {
+      c.fillStyle = OUT;
+      c.fillRect(x0 - 0.6, -h - 1.9, cap + 1.2, w + 3.8);
+      c.fillStyle = "#f2b532";
+      c.fillRect(x0, -h - 1.3, cap, w + 2.6);
+      c.fillStyle = "#ffe48a";
+      c.fillRect(x0, -h - 1.3, cap, (w + 2.6) * 0.3);
+      c.fillStyle = "#a86a12";
+      c.fillRect(x0 === 0 ? cap * 0.82 : x0, -h - 1.3, cap * 0.18, w + 2.6);
+      c.strokeStyle = "#a86a12";
+      c.lineWidth = Math.max(0.5, w * 0.1);
+      const mx = x0 + cap * (x0 === 0 ? 0.4 : 0.6), d = Math.min(cap * 0.3, (w + 2) * 0.32);
+      c.beginPath();
+      c.moveTo(mx - d, 0);
+      c.lineTo(mx, -d);
+      c.lineTo(mx + d, 0);
+      c.lineTo(mx, d);
+      c.closePath();
+      c.stroke();
+    }
+  }
+  function staffSwirl(c, L, w, t2) {
+    // golden wind spiralling around a staff lying along +x
+    c.save();
+    c.lineCap = "round";
+    for (let k = 0; k < 2; k++) {
+      c.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40, x = -L * 0.04 + u * L * 1.08, y = Math.sin(u * 14 + t2 * 9 + k * Math.PI) * (w * 1.4 + 4);
+        i ? c.lineTo(x, y) : c.moveTo(x, y);
+      }
+      c.globalAlpha = 0.55;
+      c.strokeStyle = "#ffe48a";
+      c.lineWidth = 2.4;
+      c.stroke();
+    }
+    c.restore();
   }
   Object.assign(CREATURES, {
     monkeyking(c, t2, a) {
-      const FUR = "#c9873a", FD = "#9a5f24", FACE = "#f6d5ab", GOLD = "#ffcf4a", GD = "#c98f1a", RED = "#d8362e";
-      const bob = Math.sin(t2 * 2.2) * 1.2;
-      // little cloud he stands on
-      for (const [x, y, r] of [[-12, 18, 5], [-5, 19.5, 6], [3, 19.5, 6], [11, 18, 5], [0, 16.5, 5.5]]) eo(c, x, y + bob * 0.3, r, r * 0.7, "#f4f2ff", 1.4);
+      const FUR = "#b8743a", FD = "#7e4a20", FACE = "#f3cf9e", GOLD = "#f2b532", GD = "#a86a12", RED = "#c42a24", RD = "#8a1a18";
+      const bob = Math.sin(t2 * 2.2) * 1.2, atk = a > 0.2;
+      // glowing golden cloud
       c.save();
-      c.translate(0, bob * 0.4 - 1);
-      // flowing red cape
-      const fl = Math.sin(t2 * 4) * 1.5;
-      poly2(c, [-7, 1, 7, 1, 12 + fl, 13, -12 + fl, 13], RED, OUT);
-      // tail
+      c.shadowColor = "#ffd45a";
+      c.shadowBlur = 9;
+      for (const [x, y, r] of [[-13, 18, 5], [-6, 19.6, 6.2], [3, 19.6, 6.2], [11, 18.4, 5], [-2, 16.2, 6], [7, 16, 4.6]]) eo(c, x, y + bob * 0.3, r, r * 0.7, "#ffe39a", 1.4);
+      c.restore();
       c.beginPath();
-      c.moveTo(-6, 11);
-      c.bezierCurveTo(-20, 12, -22, -4, -15, -6);
+      c.moveTo(14, 19 + bob * 0.3);
+      c.quadraticCurveTo(23, 20, 21, 14.5);
       c.lineCap = "round";
       c.strokeStyle = OUT;
-      c.lineWidth = 4.6;
+      c.lineWidth = 3.6;
+      c.stroke();
+      c.strokeStyle = "#ffe39a";
+      c.lineWidth = 2;
+      c.stroke();
+      c.save();
+      c.translate(0, bob * 0.4 - 1);
+      if (atk) c.rotate(0.12);
+      // red cape flowing out behind
+      const fl = Math.sin(t2 * 4) * 1.5;
+      poly2(c, [-7, -2, 7, -2, 17 + fl, 12, 9 + fl, 10.5, 2, 12.5, -8, 11], RD, OUT);
+      poly2(c, [-6, -1.5, 6, -1.5, 14 + fl, 10, 8 + fl, 9, 1, 10.5, -6, 9.5], RED);
+      // curled tail
+      c.beginPath();
+      c.moveTo(-6, 9);
+      c.bezierCurveTo(-19, 10, -21, -2, -15, -5);
+      c.quadraticCurveTo(-11, -6, -12, -2.5);
+      c.strokeStyle = OUT;
+      c.lineWidth = 4.4;
       c.stroke();
       c.strokeStyle = FUR;
-      c.lineWidth = 2.6;
+      c.lineWidth = 2.5;
       c.stroke();
-      // legs
+      // legs: red trousers, gold knee guards, dark boots
       const st = a * 2;
-      limb(c, -3.5, 10, -5 - st, 14.5, FUR, 3.4);
-      limb(c, 3.5, 10, 5 + st, 14.5, FUR, 3.4);
-      eo(c, -5.5 - st, 15.6, 3.2, 1.8, "#3a2a2a", 1.2);
-      eo(c, 5.5 + st, 15.6, 3.2, 1.8, "#3a2a2a", 1.2);
-      // tiger-stripe kilt
-      poly2(c, [-8, 6, 8, 6, 9.5, 11.5, -9.5, 11.5], "#f09a2a", OUT);
-      for (const x of [-6, -2, 2, 6]) line(c, x, 7, x + 0.8, 10.5, OUT, 1.1);
-      // golden armor
-      eo(c, 0, 3, 8, 6, GOLD, 1.8);
-      poly2(c, [-5, -1, 5, -1, 3.5, 6, -3.5, 6], GD);
-      for (const y of [1, 3.5]) line(c, -4, y, 4, y, "#fff1a8", 0.9);
-      circ(c, 0, 0.5, 1.6, RED);
-      // shoulder plates
-      for (const sd of [-1, 1]) eo(c, sd * 8, 0, 3.6, 2.8, GOLD, 1.4);
+      limb(c, -3.5, 9, -5 - st, 14.5, RED, 3.6);
+      limb(c, 3.5, 9, 5 + st, 14.5, RED, 3.6);
+      circ(c, -4.4 - st * 0.6, 12, 1.4, GOLD);
+      circ(c, 4.4 + st * 0.6, 12, 1.4, GOLD);
+      eo(c, -5.6 - st, 15.8, 3.3, 1.9, "#4a2a1a", 1.2);
+      eo(c, 5.6 + st, 15.8, 3.3, 1.9, "#4a2a1a", 1.2);
+      // gold armored skirt flaps
+      poly2(c, [-8, 5.5, 8, 5.5, 9.5, 11.5, -9.5, 11.5], GOLD, OUT);
+      for (const x of [-3.2, 3.2]) line(c, x, 6, x * 1.15, 11.2, GD, 1);
+      for (const x of [-6.4, 0, 6.4]) line(c, x - 1.2, 9, x + 1.2, 9, GD, 0.8);
+      // red tunic and gold scale breastplate
+      eo(c, 0, 1.5, 8, 6, RED, 1.8);
+      poly2(c, [-5, -2.5, 5, -2.5, 4.2, 4.8, -4.2, 4.8], GOLD, OUT);
+      for (const [y, n] of [[-0.6, 3], [1.6, 3], [3.6, 2]])
+        for (let i = 0; i < n; i++) {
+          c.beginPath();
+          c.arc((i - (n - 1) / 2) * 2.6, y, 1.2, 0, Math.PI);
+          c.strokeStyle = GD;
+          c.lineWidth = 0.7;
+          c.stroke();
+        }
+      // white rope belt with gold buckle
+      c.fillStyle = OUT;
+      c.fillRect(-8.6, 4.4, 17.2, 3);
+      c.fillStyle = "#f4ecdc";
+      c.fillRect(-8, 4.9, 16, 2);
+      circ(c, 0, 5.9, 1.7, GOLD);
+      // layered gold shoulder guards
+      for (const sd of [-1, 1]) {
+        eo(c, sd * 8.6, -1.4, 4.2, 3, GOLD, 1.4);
+        eo(c, sd * 9.4, 0.8, 3.4, 2.3, GOLD, 1.2);
+        line(c, sd * 6, -1.4, sd * 11.6, -1.4, GD, 0.8);
+      }
+      // red scarf knotted at the neck
+      poly2(c, [-6, -4, 6, -4, 1.5, 1.2, -1.5, 1.2], RED, OUT);
+      poly2(c, [0.6, -1.5, 4.5 + fl * 0.5, 3, 2, 3.4], RED, OUT);
       // head
       const hy = -10;
+      // spiky fur tuft
+      c.beginPath();
+      c.moveTo(-9.5, hy - 3);
+      c.quadraticCurveTo(-11, hy - 10, -8.5, hy - 12.5);
+      c.quadraticCurveTo(-7, hy - 9, -5, hy - 9.5);
+      c.quadraticCurveTo(-5, hy - 15, -1.5, hy - 16.5);
+      c.quadraticCurveTo(-1, hy - 12, 1, hy - 11);
+      c.quadraticCurveTo(3, hy - 16, 6.5, hy - 15);
+      c.quadraticCurveTo(4.5, hy - 12, 5.5, hy - 9.5);
+      c.quadraticCurveTo(9, hy - 11, 10.5, hy - 9);
+      c.quadraticCurveTo(9.5, hy - 6, 9.5, hy - 3);
+      c.closePath();
+      c.fillStyle = FUR;
+      c.fill();
+      c.strokeStyle = OUT;
+      c.lineWidth = 1.6;
+      c.stroke();
+      line(c, -6.5, hy - 9.5, -7.5, hy - 7, FD, 0.8);
+      line(c, 0, hy - 12.5, -0.8, hy - 9.5, FD, 0.8);
+      line(c, 5, hy - 12.5, 4.2, hy - 9.8, FD, 0.8);
       for (const sd of [-1, 1]) {
-        eo(c, sd * 12.5, hy + 1.5, 3.6, 3.8, FUR, 1.5);
-        ell(c, sd * 12.5, hy + 1.5, 2, 2.2, FACE);
+        eo(c, sd * 12.4, hy + 1.6, 3.5, 3.7, FUR, 1.5);
+        ell(c, sd * 12.4, hy + 1.6, 1.9, 2.1, FACE);
       }
-      eo(c, 0, hy, 12, 11, FUR, 1.9);
-      // two long pheasant plumes sweeping back from the circlet
-      for (const sd of [-1, 1]) {
-        c.beginPath();
-        c.moveTo(sd * 4, hy - 9);
-        c.bezierCurveTo(sd * 8, hy - 26, sd * 22, hy - 30 + fl, sd * 28, hy - 22 + fl);
-        c.strokeStyle = OUT;
-        c.lineWidth = 3.6;
-        c.stroke();
-        c.strokeStyle = "#ff7a2a";
-        c.lineWidth = 2;
-        c.stroke();
-        for (let k = 1; k < 5; k++) {
-          const u = k / 5, x = sd * (4 + 24 * u), y = hy - 9 - 18 * Math.sin(u * 2.4) + fl * u;
-          circ(c, x, y, 0.8, "#ffe27a");
-        }
-      }
+      eo(c, 0, hy, 11.5, 10.5, FUR, 1.9);
+      line(c, -3, hy - 9, -1, hy - 6, FD, 0.9);
+      line(c, 3, hy - 9.5, 2, hy - 6.4, FD, 0.9);
       // heart-shaped face
       c.beginPath();
       c.moveTo(0, hy - 3);
-      c.bezierCurveTo(-5, hy - 8, -11, hy - 4, -9.5, hy + 2);
-      c.quadraticCurveTo(-8, hy + 9.5, 0, hy + 9.5);
-      c.quadraticCurveTo(8, hy + 9.5, 9.5, hy + 2);
+      c.bezierCurveTo(-5, hy - 8, -11, hy - 4, -9.6, hy + 2);
+      c.quadraticCurveTo(-8, hy + 9.6, 0, hy + 9.6);
+      c.quadraticCurveTo(8, hy + 9.6, 9.6, hy + 2);
       c.bezierCurveTo(11, hy - 4, 5, hy - 8, 0, hy - 3);
       c.fillStyle = FACE;
       c.fill();
-      // golden circlet with front curls
+      for (const sd of [-1, 1]) ell(c, sd * 6.6, hy + 3.6, 1.9, 1.1, "rgba(255,110,90,.45)");
+      // golden circlet with a swirl ornament
       c.beginPath();
-      c.moveTo(-11.6, hy - 4);
-      c.quadraticCurveTo(0, hy - 9.5, 11.6, hy - 4);
+      c.moveTo(-11.4, hy - 4.2);
+      c.quadraticCurveTo(0, hy - 9.6, 11.4, hy - 4.2);
       c.strokeStyle = OUT;
-      c.lineWidth = 3.4;
+      c.lineWidth = 3.8;
       c.stroke();
       c.strokeStyle = GOLD;
-      c.lineWidth = 2;
+      c.lineWidth = 2.3;
       c.stroke();
       for (const sd of [-1, 1]) {
         c.beginPath();
-        c.arc(sd * 2.2, hy - 8.2, 1.7, 0, TAU3);
+        c.arc(sd * 2.1, hy - 7.7, 1.8, sd > 0 ? Math.PI : 0, sd > 0 ? Math.PI * 2.6 : Math.PI * 1.6, sd < 0);
+        c.strokeStyle = OUT;
+        c.lineWidth = 2.6;
+        c.stroke();
         c.strokeStyle = GOLD;
-        c.lineWidth = 1.3;
+        c.lineWidth = 1.4;
         c.stroke();
       }
-      // fierce eyes with golden irises
+      circ(c, 0, hy - 6.9, 0.9, "#ffe48a");
+      // big golden eyes
       for (const sd of [-1, 1]) {
-        ell(c, sd * 3.9, hy + 0.6, 2.4, 2.4, OUT);
-        circ(c, sd * 3.9, hy + 0.6, 1.3, "#ffcf4a");
-        circ(c, sd * 3.9, hy + 0.6, 0.6, OUT);
-        circ(c, sd * 3.9 + 0.8, hy - 0.2, 0.55, "#fff");
-        line(c, sd * 1.4, hy - 2, sd * 6.8, hy - 3.6, OUT, 1.9);
+        if (atk) {
+          c.globalAlpha = 0.5;
+          circ(c, sd * 3.9, hy + 0.8, 3.4, "#ffb02a");
+          c.globalAlpha = 1;
+        }
+        ell(c, sd * 3.9, hy + 0.8, 2.7, 2.8, OUT);
+        circ(c, sd * 3.9, hy + 0.9, 1.9, atk ? "#ffd45a" : "#f2a82a");
+        circ(c, sd * 3.9, hy + 1, 0.85, atk ? "#a85a0a" : OUT);
+        circ(c, sd * 3.9 + 0.8, hy, 0.65, "#fff");
+        line(c, sd * 1.3, hy - 2.2, sd * 6.8, hy - (atk ? 4 : 3.3), FD, 1.7);
       }
-      // grin
-      c.beginPath();
-      c.moveTo(-3.4, hy + 5.4);
-      c.quadraticCurveTo(0, hy + 8.6, 3.4, hy + 5.4);
-      c.closePath();
-      c.fillStyle = "#fff";
-      c.fill();
-      c.strokeStyle = OUT;
-      c.lineWidth = 1.2;
-      c.stroke();
-      // arms + staff
-      if (a > 0.2) {
-        // thrusting the staff forward, arm extended to the side
-        limb(c, -7, 2, -10, 7, FUR, 3.2);
-        circ(c, -10.4, 7.6, 2.2, FACE);
-        limb(c, 7, 1, 15 + a * 3, -1, FUR, 3.2);
-        c.save();
-        c.translate(4 + a * 3, 3);
-        c.rotate(-0.35);
-        staffShape(c, 32, 3);
-        c.restore();
-        circ(c, 15.5 + a * 3, -1, 2.3, FACE);
-        c.globalAlpha = 0.55;
-        for (let i = 0; i < 3; i++) line(c, 24 + i * 2, -9 + i * 3, 31 + i * 2, -10 + i * 3, "#ffe27a", 1.1);
-        c.globalAlpha = 1;
+      circ(c, -0.8, hy + 4.2, 0.45, FD);
+      circ(c, 0.8, hy + 4.2, 0.45, FD);
+      if (atk) {
+        // gritted teeth
+        c.beginPath();
+        c.moveTo(-4, hy + 5.4);
+        c.quadraticCurveTo(0, hy + 4.6, 4, hy + 5.4);
+        c.quadraticCurveTo(3.4, hy + 8.6, 0, hy + 8.6);
+        c.quadraticCurveTo(-3.4, hy + 8.6, -4, hy + 5.4);
+        c.fillStyle = "#fff";
+        c.fill();
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.1;
+        c.stroke();
+        line(c, -3.4, hy + 6.7, 3.4, hy + 6.7, "#d8c8b8", 0.5);
       } else {
-        limb(c, -7, 2, -10, 7, FUR, 3.2);
-        limb(c, 7, 2, 10, 6, FUR, 3.2);
+        c.beginPath();
+        c.moveTo(-2.8, hy + 6);
+        c.quadraticCurveTo(0.4, hy + 7.8, 3.2, hy + 5.4);
+        c.strokeStyle = OUT;
+        c.lineWidth = 1.2;
+        c.stroke();
+      }
+      // arms and staff (red sleeves, gold bracers)
+      const arm = (x1, y1, x2, y2) => {
+        limb(c, x1, y1, x2, y2, RED, 3.4);
+        circ(c, x1 + (x2 - x1) * 0.7, y1 + (y2 - y1) * 0.7, 1.6, GOLD);
+      };
+      if (atk) {
+        // two-handed downward smash to the right
         c.save();
-        c.translate(13, 16);
-        c.rotate(-1.75);
-        staffShape(c, 36, 3);
+        c.translate(-25, -8);
+        c.rotate(0.42);
+        staffShape(c, 44, 3.4);
         c.restore();
-        circ(c, -10.4, 7.6, 2.2, FACE);
-        circ(c, 10.4, 6.4, 2.3, FACE);
+        arm(-8, -0.5, -11.4, -2.2);
+        arm(8, -0.5, -1.9, 2);
+        circ(c, -11.4, -2.2, 2.4, FUR);
+        circ(c, -1.9, 2, 2.4, FUR);
+        // golden impact burst at the tip
+        const tx = -25 + Math.cos(0.42) * 44, ty = -8 + Math.sin(0.42) * 44;
+        c.save();
+        c.globalAlpha = Math.min(1, a * 1.4);
+        c.shadowColor = "#ffd45a";
+        c.shadowBlur = 10;
+        for (let i = 0; i < 7; i++) {
+          const g = -2.4 + i * 0.55, r1 = 3, r2 = 9 + (i % 2) * 4;
+          line(c, tx + Math.cos(g) * r1, ty + Math.sin(g) * r1, tx + Math.cos(g) * r2, ty + Math.sin(g) * r2, "#ffe48a", 1.4);
+        }
+        disc(c, tx, ty, 3.4, "#fff3c0");
+        // swing trail
+        c.beginPath();
+        c.arc(-25, -8, 42, -0.7, 0.3);
+        c.globalAlpha = 0.35 * a;
+        c.strokeStyle = "#ffe48a";
+        c.lineWidth = 4;
+        c.stroke();
+        c.restore();
+      } else {
+        // staff held across the body
+        c.save();
+        c.translate(-19, 9.5);
+        c.rotate(-0.3);
+        staffShape(c, 42, 3.4);
+        c.restore();
+        arm(-8, -0.5, -8.6, 6.4);
+        arm(8, -0.5, 8, 1.6);
+        circ(c, -8.6, 6.5, 2.4, FUR);
+        circ(c, 8, 1.6, 2.4, FUR);
       }
       c.restore();
     }
@@ -12911,6 +13042,7 @@
           c.globalAlpha = 0.5;
           disc(c, 0, 0, 10 + q * 10, "#fff1a8");
           c.globalAlpha = 1;
+          staffSwirl(c, len, 4 + q * 10, el);
           staffShape(c, len, 4 + q * 10);
           c.restore();
         } else if (el < imp) {
@@ -12921,6 +13053,7 @@
           c.translate(sx, sy);
           c.rotate(-Math.PI / 2 + (ang + Math.PI / 2) * e2);
           c.translate(-L / 2, 0);
+          staffSwirl(c, L, 14, el);
           staffShape(c, L, 14);
           c.restore();
         } else {
