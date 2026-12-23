@@ -15559,6 +15559,9 @@
     };
     showTip();
     $("herocount").textContent = String(HEROES.length);
+    $("levelcount").textContent = String(LEVELS.length);
+    $("mapcount").textContent = String(Object.keys(BOARDS).length);
+    if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(() => {});
     const tipTimer = setInterval(() => {
       tipI = (tipI + 1) % TIPS.length;
       showTip();
