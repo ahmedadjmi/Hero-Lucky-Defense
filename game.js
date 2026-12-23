@@ -2363,7 +2363,9 @@
   function waveHp(w) {
     return CFG.hpBase * Math.pow(CFG.hpGrowth, w - 1) + w * 6;
   }
-  var runHp = (s2) => waveHp(s2.wave + s2.offset) * MAP_BY_ID[s2.mapId].hpMult * s2.hpBonus * (s2.annih ? annihHard(s2.wave) : 1);
+  // every monster and boss has 20% more health, on every level and mode
+  var MONSTER_HP_BOOST = 1.2;
+  var runHp = (s2) => MONSTER_HP_BOOST * waveHp(s2.wave + s2.offset) * MAP_BY_ID[s2.mapId].hpMult * s2.hpBonus * (s2.annih ? annihHard(s2.wave) : 1);
   // After Annihilation vs normal Endless: +20% at wave 1, +30% by wave 30, +50% from wave 50
   function annihHard(w) {
     return w <= 30 ? 1.2 + 0.1 * Math.max(0, w - 1) / 29 : w <= 50 ? 1.3 + 0.2 * (w - 30) / 20 : 1.5;
@@ -15467,7 +15469,7 @@
   var isUnlocked = (p, id) => testerMode || p.heroes.includes(id);
   var ownedHeroes = (p) => testerMode ? HEROES.map((h) => h.id) : p.heroes;
   // ---------- team: the heroes a run can summon. Fewer heroes per rarity = more merges ----------
-  var TEAM_SIZE = [5, 6, 6, 5];
+  var TEAM_SIZE = [4, 5, 5, 4];
   var heroPower = (p, id) => {
     const h = HERO_BY_ID[id], lv = p.heroLv[id] || 0;
     return h.dmg * h.rate * (1 + HERO_LEVEL_BONUS * lv) * (1 + HERO_LEVEL_SPEED * lv);
@@ -17546,7 +17548,7 @@
     return `<ul class="how pad">
     <li><b>Summon</b> costs gold and gives a random hero you own. Odds: Common 70%, Rare 24.5%, Epic 5%, Legendary 0.5%.</li>
     <li><b>3 of the same hero</b> on a tile merge into a random hero one rarity higher. Drag a hero onto the same hero to stack it.</li>
-    <li><b>Team:</b> before a level, pick up to 5 Common, 6 Rare, 6 Epic and 5 Legendary heroes (empty slots are filled with your strongest). Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
+    <li><b>Team:</b> before a level, pick up to 4 Common, 5 Rare, 5 Epic and 4 Legendary heroes (empty slots are filled with your strongest). Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
     <li>Each hero's <b>blue bar</b> fills as it attacks. When it's full, the hero casts its own skill.</li>
     <li>You lose when ${CFG.maxWeight} monsters are on the road (a boss counts as 20), <b>or</b> if a boss is still alive when the next one is due. Watch the boss timer.</li>
     <li><b>Roadmap:</b> beat a level to open the next. Each chapter ends with a boss level, and opening a new chapter also needs enough stars. Side paths hold <b>Treasure</b> levels (farming), <b>Elite</b> levels (better crystals) and <b>Endless</b> mode.</li>
