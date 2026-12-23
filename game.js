@@ -301,7 +301,7 @@
       projSpeed: 620,
       splash: 55,
       execute: 0.12,
-      skill: { name: "Harvest Moon", desc: "A giant crescent: 3\xD7 damage, reaps foes below 25%.", every: 8, kind: "harvest", mult: 3, r: 115, execute: 0.25 }
+      skill: { name: "Harvest Moon", desc: "A moon rises over the biggest group and a giant scythe swings out of it: 3\xD7 damage, and monsters below 25% are reaped instantly.", every: 8, kind: "harvest", mult: 3, r: 115, execute: 0.25 }
     },
     {
       id: "phoenix",
@@ -2533,10 +2533,20 @@
         fx("blizzard", t2.x, t2.y, 1.3);
         later(0.3, t2.x, t2.y, sk.r);
         break;
-      case "harvest":
-        fx("harvest", t2.x, t2.y, 0.7);
-        later(0.25, t2.x, t2.y, sk.r);
+      case "harvest": {
+        // a moon rises over the biggest group in range and a giant scythe swings out of it across the group
+        let aim = t2, an = -1;
+        for (const m of foes) {
+          let n = 0;
+          for (const o of foes) if ((o.x - m.x) ** 2 + (o.y - m.y) ** 2 < sk.r * sk.r) n++;
+          if (n > an) an = n, aim = m;
+        }
+        const souls = inRange(s2, aim.x, aim.y, sk.r).slice(0, 8).flatMap((m) => [m.x, m.y]);
+        fx("harvest", aim.x, aim.y, 1.15, { souls });
+        later(0.44, aim.x, aim.y, sk.r);
+        s2.strikes.push({ t: 0.44, x: aim.x, y: aim.y, r: 0, dmg: 0, hero: def.id, eff, shake: 0.25 });
         break;
+      }
       case "quake":
         fx("quake", t2.x, t2.y, 0.8);
         later(0.1, t2.x, t2.y, sk.r);
@@ -12794,19 +12804,111 @@
         break;
       }
       case "harvest": {
-        c.globalAlpha = (1 - k) * 0.55;
-        c.translate(f.x, f.y);
-        c.rotate(-2 + ease(k) * 4.4);
-        c.beginPath();
-        c.arc(0, 0, r, -1.1, 1.1);
-        c.arc(-r * 0.2, 0, r * 0.9, 0.95, -0.95, true);
-        c.closePath();
-        c.fillStyle = "#d9c6ff";
-        c.fill();
-        c.globalAlpha = 1 - k;
-        c.strokeStyle = "#ffffff";
-        c.lineWidth = 2;
-        c.stroke();
+        const el = f.t, X = f.x, Y = f.y, flip = Y < 150, PX = X, PY = flip ? Y + 92 : Y - 92, H = 64, B = 62;
+        const LAV = "#b9a8ff", PALE = "#efe8ff";
+        c.shadowBlur = 0;
+        // the moon rises and glows, then fades once the scythe has swung
+        const mA = el < 0.3 ? ease(el / 0.3) : el < 0.75 ? 1 : Math.max(0, 1 - (el - 0.75) / 0.3);
+        if (mA > 0) {
+          const R = 30 * (0.6 + 0.4 * Math.min(1, el / 0.3));
+          c.globalAlpha = mA * 0.35;
+          disc(c, PX, PY, R * 1.9, LAV);
+          c.globalAlpha = mA;
+          c.shadowColor = LAV;
+          c.shadowBlur = 24;
+          c.beginPath();
+          c.arc(PX, PY, R, 0, Math.PI * 2);
+          c.arc(PX + R * 0.45, PY - R * 0.2, R * 0.82, 0, Math.PI * 2, true);
+          c.fillStyle = PALE;
+          c.fill("evenodd");
+          c.shadowBlur = 0;
+        }
+        // the scythe swings from the moon across the group, leaving a crescent trail
+        const s0 = (flip ? 0 : Math.PI) + 1.45, s1 = (flip ? 0 : Math.PI) - 1.45;
+        if (el > 0.22 && el < 0.85) {
+          const q = Math.min(1, Math.max(0, (el - 0.25) / 0.2)), sw = q < 0.5 ? 2 * q * q : 1 - 2 * (1 - q) * (1 - q);
+          const rot = s0 + (s1 - s0) * sw, a = el < 0.62 ? Math.min(1, (el - 0.22) / 0.08) : Math.max(0, 1 - (el - 0.62) / 0.23);
+          // trail
+          if (q > 0) {
+            c.globalAlpha = a * 0.4;
+            c.shadowColor = LAV;
+            c.shadowBlur = 14;
+            c.beginPath();
+            const toA = (r2) => r2 - Math.PI / 2, tail = rot + 1.1;
+            c.arc(PX, PY, H + B * 0.85, toA(Math.min(s0, tail)), toA(rot), true);
+            c.strokeStyle = LAV;
+            c.lineWidth = 16;
+            c.lineCap = "round";
+            c.stroke();
+            c.globalAlpha = a * 0.9;
+            c.beginPath();
+            c.arc(PX, PY, H + B * 1.05, toA(Math.min(s0, rot + 1.1)), toA(rot), true);
+            c.strokeStyle = PALE;
+            c.lineWidth = 3;
+            c.stroke();
+          }
+          c.globalAlpha = a;
+          c.save();
+          c.translate(PX, PY);
+          c.rotate(rot);
+          c.shadowBlur = 0;
+          line(c, 0, 0, 0, -H, OUT, 6);
+          line(c, 0, 0, 0, -H, "#3a2f5e", 3.6);
+          c.shadowColor = LAV;
+          c.shadowBlur = 16;
+          c.beginPath();
+          c.moveTo(-2, -H - 4);
+          c.quadraticCurveTo(B * 0.75, -H - B * 0.45, B * 1.15, -H + B * 0.5);
+          c.quadraticCurveTo(B * 0.55, -H - B * 0.08, -2, -H + 6);
+          c.closePath();
+          c.fillStyle = "#ded4ff";
+          c.fill();
+          c.strokeStyle = OUT;
+          c.lineWidth = 1.8;
+          c.stroke();
+          c.beginPath();
+          c.moveTo(0, -H - 2);
+          c.quadraticCurveTo(B * 0.72, -H - B * 0.38, B * 1.1, -H + B * 0.46);
+          c.strokeStyle = "#ffffff";
+          c.lineWidth = 2;
+          c.stroke();
+          circ(c, 0, -H, 3.4, "#c9b8ff");
+          c.restore();
+        }
+        // souls rising from the monsters it reaped
+        if (el > 0.44) {
+          const q = (el - 0.44) / (f.life - 0.44), p = f.souls ?? [];
+          for (let i = 0; i < p.length; i += 2) {
+            const x = p[i] + Math.sin(el * 8 + i) * 4, y = p[i + 1] - 10 - q * 50;
+            c.save();
+            c.translate(x, y);
+            c.scale(1.5, 1.5);
+            c.translate(-x, -y);
+            c.globalAlpha = (1 - q) * 0.85;
+            c.shadowColor = LAV;
+            c.shadowBlur = 10;
+            c.beginPath();
+            c.moveTo(x - 5, y);
+            c.quadraticCurveTo(x - 5, y - 9, x, y - 10);
+            c.quadraticCurveTo(x + 5, y - 9, x + 5, y);
+            c.quadraticCurveTo(x + 2, y + 2, x, y + 8);
+            c.quadraticCurveTo(x - 2, y + 2, x - 5, y);
+            c.fillStyle = PALE;
+            c.fill();
+            c.shadowBlur = 0;
+            circ(c, x - 1.6, y - 4, 0.9, "#3a2f5e");
+            circ(c, x + 1.6, y - 4, 0.9, "#3a2f5e");
+            c.restore();
+          }
+          // the cut line across the group
+          if (el < 0.75) {
+            c.globalAlpha = 1 - (el - 0.44) / 0.31;
+            c.shadowColor = LAV;
+            c.shadowBlur = 14;
+            line(c, X - f.r, Y + 8, X + f.r, Y - 8, PALE, 4);
+          }
+        }
+        c.globalAlpha = 1;
         break;
       }
       case "breath": {
