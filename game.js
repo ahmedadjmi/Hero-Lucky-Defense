@@ -402,7 +402,7 @@
       proj: "staff",
       projSpeed: 640,
       splash: 50,
-      skill: { name: "Sky-Pillar Staff", desc: "His staff grows as tall as a tower and slams down along the road: 4\xD7 damage and a 1.2 s stun on every monster under it.", every: 9, kind: "giantstaff", mult: 4, stun: 1.2, w: 26 }
+      skill: { name: "Sky-Pillar Staff", desc: "His staff appears over the biggest group of monsters, grows as tall as a tower and slams straight down: 4\xD7 damage and a 1.2 s stun around the impact.", every: 9, kind: "giantstaff", mult: 4, stun: 1.2, r: 120 }
     }
   );
 
@@ -2851,20 +2851,19 @@
         break;
       }
       case "giantstaff": {
-        // slam on the straight stretch of road that holds the biggest group of monsters
-        const all = s2.monsters.filter((m) => m.hp > 0);
-        const segOf = (m) => {
-          const d = (m.dist % LOOP + LOOP) % LOOP;
-          let k = 0;
-          while (k < SEGS.length - 1 && SEGS[k + 1].at <= d) k++;
-          return k;
-        };
-        const count = new Map();
-        for (const m of all) count.set(segOf(m), (count.get(segOf(m)) ?? 0) + 1);
-        const best = [...count.entries()].sort((p, q) => q[1] - p[1])[0]?.[0] ?? segOf(t2);
-        const g = SEGS[best], x1 = g.x - g.dx * 20, y1 = g.y - g.dy * 20, x2 = g.x + g.dx * (g.len + 20), y2 = g.y + g.dy * (g.len + 20);
-        s2.fx.push({ kind: "skill", sub: "giantstaff", x: cp.x, y: cp.y - 10, x1, y1, x2, y2, t: 0, life: 1.25, r: sk.w, color: "#ffcf4a" });
-        s2.strikes.push({ t: 0.6, x: x1, y: y1, r: 0, dmg: D, hero: def.id, eff, line: { x2, y2, w: sk.w }, boom: "#ffcf4a" });
+        // the staff appears in the sky over the biggest group of monsters, grows, and slams straight down on it
+        const all = s2.monsters.filter((m) => m.hp > 0), R = sk.r;
+        let best = t2, bn = -1, roomy = null, rn = -1;
+        for (const m of all) {
+          let n = 0;
+          for (const o of all) if ((o.x - m.x) ** 2 + (o.y - m.y) ** 2 < R * R) n++;
+          if (n > bn) bn = n, best = m;
+          // prefer a spot with space above it, so the whole staff can be seen
+          if (m.y > 300 && n > rn) rn = n, roomy = m;
+        }
+        if (roomy && rn >= bn * 0.6) best = roomy;
+        s2.fx.push({ kind: "skill", sub: "giantstaff", x: best.x, y: best.y, t: 0, life: 1.4, r: R, color: "#ffcf4a" });
+        s2.strikes.push({ t: 0.66, x: best.x, y: best.y, r: R, dmg: D, hero: def.id, eff, stun: sk.stun, shake: 0.45, boom: "#ffcf4a" });
         break;
       }
       case "missilestorm": {
@@ -3071,6 +3070,9 @@
       } else {
         area(s2, k.x, k.y, k.r, k.dmg, def, k.eff);
         if (k.boom) s2.fx.push({ kind: "boom", x: k.x, y: k.y, t: 0, life: 0.45, r: k.r, color: k.boom });
+        if (k.stun)
+          for (const m of inRange(s2, k.x, k.y, k.r)) m.stunT = Math.max(m.stunT, (MONSTERS[m.type].boss ? k.stun / 2 : k.stun) * (m.trait === "steadfast" ? 0.5 : 1));
+        if (k.shake) s2.shake = Math.max(s2.shake, k.shake);
       }
     }
     s2.strikes = keep;
@@ -13198,54 +13200,104 @@
         break;
       }
       case "giantstaff": {
-        const el = f.t, imp = 0.6;
-        const ang = Math.atan2(f.y2 - f.y1, f.x2 - f.x1), L = Math.hypot(f.x2 - f.x1, f.y2 - f.y1);
-        const cx = (f.x1 + f.x2) / 2, cy = (f.y1 + f.y2) / 2;
-        if (el < 0.3) {
-          // the staff grows straight up out of his hands
-          const q = ease(el / 0.3), len = 30 + q * (L - 30);
-          c.save();
-          c.translate(f.x, f.y);
-          c.rotate(-Math.PI / 2);
-          c.globalAlpha = 0.5;
-          disc(c, 0, 0, 10 + q * 10, "#fff1a8");
-          c.globalAlpha = 1;
-          staffSwirl(c, len, 4 + q * 10, el);
-          staffShape(c, len, 4 + q * 10);
-          c.restore();
+        // 0-0.15 a small staff glints in the sky, 0.15-0.5 it grows upright, 0.5-0.66 it slams down, then shockwave
+        const el = f.t, grow0 = 0.12, grow1 = 0.5, imp = 0.66, X = f.x, Y = f.y;
+        const lift = 90, Lmax = 230, Wmax = 22;
+        c.shadowBlur = 0;
+        let tip, L, W;
+        const Lfull = Math.max(90, Math.min(Lmax, Y - lift - 8));
+        if (el < grow1) {
+          const q = el < grow0 ? 0 : ease((el - grow0) / (grow1 - grow0));
+          L = 18 + q * (Lfull - 18);
+          W = 3 + q * (Wmax - 3);
+          tip = Y - lift - (1 - q) * 40 + Math.sin(el * 20) * (1 - q) * 2;
         } else if (el < imp) {
-          // falls from upright onto the road, pivoting toward the target stretch
-          const q = (el - 0.3) / (imp - 0.3), e2 = q * q;
-          const sx = f.x + (cx - f.x) * e2, sy = f.y - L / 2 + (cy - (f.y - L / 2)) * e2;
-          c.save();
-          c.translate(sx, sy);
-          c.rotate(-Math.PI / 2 + (ang + Math.PI / 2) * e2);
-          c.translate(-L / 2, 0);
-          staffSwirl(c, L, 14, el);
-          staffShape(c, L, 14);
-          c.restore();
+          const q = (el - grow1) / (imp - grow1);
+          L = Lfull;
+          W = Wmax;
+          tip = Y - lift * (1 - q * q);
         } else {
-          const q = (el - imp) / (f.life - imp);
-          c.save();
-          c.globalAlpha = 1 - q;
-          c.translate(cx, cy);
-          c.rotate(ang);
-          // ground crack glow under the staff
-          c.globalAlpha = (1 - q) * 0.45;
-          c.fillStyle = "#ffcf4a";
-          c.fillRect(-L / 2, -r * (1 + q), L, r * 2 * (1 + q));
-          c.globalAlpha = 1 - q * q;
-          c.translate(-L / 2, 0);
-          staffShape(c, L, 14);
-          c.restore();
-          // dust puffs along the line
-          c.globalAlpha = (1 - q) * 0.7;
-          for (let i = 0; i <= 8; i++) {
-            const u = i / 8, x = f.x1 + (f.x2 - f.x1) * u, y = f.y1 + (f.y2 - f.y1) * u;
-            disc(c, x + Math.cos(i * 2.3) * q * 14, y - q * 14 + Math.sin(i * 1.7) * 4, 4 + q * 8, "#e9dcc0");
+          L = Lfull;
+          W = Wmax;
+          tip = Y;
+        }
+        // target marker growing on the ground
+        if (el < imp) {
+          const q = Math.min(1, el / imp);
+          c.globalAlpha = 0.25 + q * 0.35;
+          ell(c, X, Y + 4, f.r * (0.3 + q * 0.7), f.r * (0.12 + q * 0.28), "rgba(60,30,0,.55)");
+          c.globalAlpha = 0.5 + q * 0.4;
+          c.beginPath();
+          c.ellipse(X, Y + 4, f.r * (0.3 + q * 0.7), f.r * (0.12 + q * 0.28), 0, 0, Math.PI * 2);
+          c.strokeStyle = "#ffcf4a";
+          c.lineWidth = 2;
+          c.setLineDash([8, 6]);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        // shockwave, cracks and dust after the impact
+        if (el >= imp) {
+          const q = (el - imp) / (f.life - imp), a = 1 - q;
+          c.globalAlpha = a * 0.5;
+          ell(c, X, Y + 4, f.r * (0.6 + q * 0.5), f.r * (0.25 + q * 0.2), "#ffcf4a");
+          c.globalAlpha = a;
+          for (const [d, w] of [[0, 7], [0.18, 4]]) {
+            const qq = Math.max(0, q - d);
+            c.beginPath();
+            c.ellipse(X, Y + 4, f.r * (0.3 + qq * 1.1), f.r * (0.12 + qq * 0.45), 0, 0, Math.PI * 2);
+            c.strokeStyle = "#fff1a8";
+            c.lineWidth = w * a + 1;
+            c.stroke();
+          }
+          for (let i = 0; i < 8; i++) {
+            const g = i * 0.785 + 0.3, len = f.r * (0.45 + (i % 3) * 0.15) * Math.min(1, q * 4);
+            c.beginPath();
+            c.moveTo(X, Y + 4);
+            c.lineTo(X + Math.cos(g) * len * 0.5 + Math.sin(i * 7) * 5, Y + 4 + Math.sin(g) * len * 0.2);
+            c.lineTo(X + Math.cos(g) * len, Y + 4 + Math.sin(g) * len * 0.4);
+            c.strokeStyle = "#5a3a10";
+            c.lineWidth = 2.6 * a + 0.6;
+            c.stroke();
+          }
+          for (let i = 0; i < 10; i++) {
+            const g = i * 0.628, d = f.r * (0.35 + q * 0.75);
+            c.globalAlpha = a * 0.75;
+            disc(c, X + Math.cos(g) * d, Y + 2 + Math.sin(g) * d * 0.4 - q * 16, 6 + q * 10, "#e9dcc0");
           }
           c.globalAlpha = 1;
         }
+        // the staff itself, standing upright with its bottom end at "tip"
+        const fade = el < f.life - 0.3 ? 1 : (f.life - el) / 0.3;
+        c.globalAlpha = Math.max(0, fade);
+        if (el < imp) {
+          c.save();
+          c.shadowColor = "#ffcf4a";
+          c.shadowBlur = 18;
+          c.globalAlpha *= 0.35 + 0.25 * Math.sin(el * 14);
+          disc(c, X, tip - L / 2, W * 1.4, "#fff1a8");
+          c.restore();
+        }
+        if (el >= grow1 && el < imp) {
+          // speed lines while it falls
+          c.globalAlpha = 0.6;
+          for (const dx of [-W, -W * 0.4, W * 0.4, W]) line(c, X + dx, tip - L - 30, X + dx, tip - L * 0.3, "#fff1a8", 2);
+          c.globalAlpha = Math.max(0, fade);
+        }
+        c.save();
+        c.translate(X, tip);
+        c.rotate(-Math.PI / 2);
+        c.shadowColor = "#ffcf4a";
+        c.shadowBlur = 14;
+        staffSwirl(c, L, W, el);
+        staffShape(c, L, W);
+        c.restore();
+        if (el < grow0 + 0.05) {
+          // the first glint
+          const q = el / (grow0 + 0.05);
+          c.globalAlpha = 1 - q;
+          star(c, X, tip - L / 2, 10 + q * 14, "#ffffff");
+        }
+        c.globalAlpha = 1;
         break;
       }
       case "slippers": {
