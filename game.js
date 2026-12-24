@@ -3386,7 +3386,7 @@
         u.mana += 100 / (rateOf(s2, def) * def.skill.every);
         if (u.mana >= 100) {
           u.mana = 0;
-          u.cast = 0.5;
+          u.cast = castTime(def.id);
           vfx(s2, { k: "charge", cell: i, color: RARITIES[def.rarity].glow });
           if (def.rarity >= 3) vfx(s2, { k: "cutin", hero: def.id });
           s2.temperNow = u.temper > 0 ? 1.25 : 1;
@@ -8159,7 +8159,38 @@
       c.restore();
     }
   });
+  // ---------- sprite heroes: drawn from a sprite strip instead of code ----------
+  // strip of 15 frames, 140 x 170 each: 0-2 idle, 3 attack, 5-9 rage, 9-11 barrage throws, 12-14 calm down
+  var SPRITE_HEROES = { monkey: { src: "assets/heroes/monkey.png", w: 140, h: 170, feet: 147, k: 0.62, cast: 1.4 } };
+  for (const sp of Object.values(SPRITE_HEROES)) {
+    sp.img = new Image();
+    sp.img.src = sp.src;
+  }
+  var castTime = (id) => SPRITE_HEROES[id]?.cast ?? 0.5;
+  function drawSpriteHero(c, id, sp, x, y, s2, t2, anim, aura, cast) {
+    let f = [0, 1, 2, 1][Math.floor(t2 * 3) % 4];
+    if (cast > 0) {
+      // only the mana skill transforms him: rage up, throw bananas through the barrage, then calm down
+      const el = sp.cast - cast;
+      f = el < 0.45 ? 5 + Math.min(4, Math.floor(el / 0.09)) : el < 1.05 ? [9, 10, 11][Math.floor((el - 0.45) / 0.1) % 3] : 12 + Math.min(2, Math.floor((el - 1.05) / 0.12));
+    } else if (anim > 0) f = 3;
+    c.save();
+    c.translate(x, y);
+    c.scale(s2, s2);
+    if (aura) {
+      ell(c, 0, 19, 15, 5, "rgba(0,0,0,.22)");
+      c.beginPath();
+      c.ellipse(0, 19, 16, 5.5, 0, 0, TAU3);
+      c.strokeStyle = RARITIES[HERO_BY_ID[id].rarity].color;
+      c.lineWidth = 2.2;
+      c.stroke();
+    }
+    c.drawImage(sp.img, f * sp.w, 0, sp.w, sp.h, -sp.w / 2 * sp.k, 19 - sp.feet * sp.k, sp.w * sp.k, sp.h * sp.k);
+    c.restore();
+  }
   function drawHero(c, id, x, y, s2, t2, anim = 0, aura = true, cast = 0, haste = 0) {
+    const sp = SPRITE_HEROES[id];
+    if (sp && sp.img.complete && sp.img.naturalWidth) return drawSpriteHero(c, id, sp, x, y, s2, t2, anim, aura, cast);
     const def = HERO_BY_ID[id];
     const L = LOOKS2[id];
     const g = GEAR[id] || {};

@@ -1,6 +1,6 @@
 /* Offline support: precache the whole game. Code and page are network-first so updates
    arrive as soon as the player is online; images and fonts are served from the cache. */
-const VERSION = "hpd-v1";
+const VERSION = "hpd-v2";
 const CORE = [
   "./",
   "index.html",
@@ -10,6 +10,7 @@ const CORE = [
   "assets/fonts/fredoka-600.woff2",
   "assets/fonts/fredoka-700.woff2",
   "assets/fonts/lilita-one.woff2",
+  "assets/heroes/monkey.png",
   "assets/icons/icon-180.png",
   "assets/icons/icon-192-maskable.png",
   "assets/icons/icon-192.png",
