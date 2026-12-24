@@ -1808,9 +1808,9 @@
       case 1:
         return { type, tiers: [30, 0, 0] };
       case 2:
-        return { type, tiers: [40, 15, 0] };
+        return { type, tiers: [30, 8, 0] };
       case 3:
-        return { type, tiers: [0, 25, 10], sigil: 1 };
+        return { type, tiers: [0, 15, 4], sigil: 1 };
       default:
         return { type, tiers: [0, 0, 0], core: 1 };
     }
@@ -1832,6 +1832,18 @@
   var OFFSET = [0, 1, 2, 3, 4, 5, 6, 5];
   var BONUSES = ["nosell", "nolucky", "nolegend"];
   var REWARDS = { "1-3": "gravekid", "1-6": "binder", "1-8": "summoner" };
+  // chapter bosses also give a hero you don't own yet, of this rarity, the first time you beat them
+  var BOSS_GIFTS = { "2-8": 2, "3-8": 3, "4-8": 3, "5-8": 3 };
+  function giftHero(p, levelId) {
+    const r = BOSS_GIFTS[levelId];
+    if (r === void 0 || (p.bossGifts ??= []).includes(levelId)) return null;
+    const left = HEROES.filter((h) => h.rarity === r && !p.heroes.includes(h.id));
+    p.bossGifts.push(levelId);
+    if (!left.length) return null;
+    const id = left[Math.floor(Math.random() * left.length)].id;
+    p.heroes.push(id);
+    return id;
+  }
   var STAR_GATE = [0, 10, 26, 44, 62];
   var LEVELS = [];
   MAPS.forEach((m, c) => {
@@ -15424,6 +15436,8 @@
     p.heroes = (p.heroes ?? []).filter((id) => HERO_BY_ID[id]);
     p.crafted = (p.crafted ?? []).filter((id) => HERO_BY_ID[id]);
     for (const id of Object.keys(p.heroLv ?? {})) if (!HERO_BY_ID[id]) delete p.heroLv[id];
+    // players who beat a chapter boss before boss gifts existed get theirs now
+    for (const id of Object.keys(BOSS_GIFTS)) if ((p.levels?.[id]?.clears ?? 0) > 0) giftHero(p, id);
     return p;
   }
   function loadProfile() {
@@ -15431,7 +15445,11 @@
       const raw = localStorage.getItem(profileKey());
       if (raw) {
         const p = JSON.parse(raw);
-        if (p?.v === 2) return cleanProfile({ ...freshProfile(), ...p, inv: { ...emptyInv(), ...p.inv } });
+        if (p?.v === 2) {
+          const n = cleanProfile({ ...freshProfile(), ...p, inv: { ...emptyInv(), ...p.inv } });
+          if ((n.bossGifts?.length ?? 0) !== (p.bossGifts?.length ?? 0)) saveProfile(n);
+          return n;
+        }
         if (p?.v === 1) {
           const m = migrate(p);
           saveProfile(m);
@@ -15593,6 +15611,7 @@
         p.heroes.push(L.reward);
         heroReward = L.reward;
       }
+      if (!heroReward) heroReward = giftHero(p, L.id) ?? void 0;
       if (firstClear && L.kind === "boss") {
         p.sigils++;
         sigilReward = 1;
