@@ -136,7 +136,7 @@
       range: 170,
       proj: "fang",
       projSpeed: 620,
-      skill: { name: "Pack Howl", desc: "Nearby heroes attack 50% faster for 5 s.", every: 9, kind: "howl", mult: 0, r: 110, haste: { pct: 0.5, dur: 5 } }
+      skill: { name: "Pack Howl", desc: "Nearby heroes attack 25% faster for 4 s. Several howls don't stack.", every: 9, kind: "howl", mult: 0, r: 110, haste: { pct: 0.25, dur: 4 } }
     },
     {
       id: "golem",
@@ -487,16 +487,16 @@
     {
       id: "forgemaster",
       name: "Rune Forgemaster",
-      rarity: 0,
+      rarity: 1,
       role: "Relic smith",
       lore: "Hammers runes into anything that stands still long enough.",
-      dmg: 12,
+      dmg: 30,
       rate: 0.95,
       range: 175,
       proj: "fire",
       projSpeed: 520,
       splash: 50,
-      skill: { name: "Temper Anvil", desc: "Tempers nearby heroes' weapons: they attack 50% faster for 5 s.", every: 10, kind: "anvil", mult: 0, r: 120, haste: { pct: 0.5, dur: 5 } }
+      skill: { name: "Temper Anvil", desc: "Tempers nearby heroes' weapons: they deal 25% more damage for 4 s. Several anvils don't stack.", every: 10, kind: "anvil", mult: 0, r: 120, temper: { pct: 0.25, dur: 4 } }
     },
     // ---------- Legendary (new roster) ----------
     {
@@ -2502,7 +2502,7 @@
   }
   function castSkill(s2, i, def, t2) {
     const sk = def.skill, cp = cellCenter(i), col = RARITIES[def.rarity].glow;
-    const base = def.dmg * dmgMult(s2, def), D = base * sk.mult;
+    const base = def.dmg * dmgMult(s2, def) * (s2.temperNow ?? 1), D = base * sk.mult;
     const eff = {
       stun: sk.stun,
       slow: sk.slow,
@@ -2537,10 +2537,10 @@
       mark(inRange(s2, x, y, r), style, delay, 0.6, color);
     };
     // a glow and rising arrows on every hero a buff reaches
-    const buffed = (r, color) => s2.cells.forEach((c3, j) => {
+    const buffed = (r, color, power = false) => s2.cells.forEach((c3, j) => {
       const q = cellCenter(j);
       if (!c3.units.length || (q.x - cp.x) ** 2 + (q.y - cp.y) ** 2 > r * r) return;
-      s2.fx.push({ kind: "skill", sub: "hasted", x: q.x, y: q.y, t: -0.05 * j % 0.3, life: 1.1, color });
+      s2.fx.push({ kind: "skill", sub: "hasted", x: q.x, y: q.y, t: -0.05 * j % 0.3, life: 1.1, color, power });
     });
     switch (sk.kind) {
       case "whirl":
@@ -2790,11 +2790,11 @@
         break;
       case "anvil": {
         fx("anvil", cp.x, cp.y, 1);
-        buffed(sk.r, "#ffb03a");
+        buffed(sk.r, "#ff7a2a", true);
         s2.cells.forEach((c, j) => {
           const q = cellCenter(j);
           if ((q.x - cp.x) ** 2 + (q.y - cp.y) ** 2 > sk.r ** 2) return;
-          c.units.forEach((u) => u.haste = sk.haste.dur);
+          c.units.forEach((u) => u.temper = sk.temper.dur);
         });
         break;
       }
@@ -3014,7 +3014,10 @@
         s2.cells.forEach((c, j) => {
           const q = cellCenter(j);
           if ((q.x - cp.x) ** 2 + (q.y - cp.y) ** 2 > sk.r ** 2) return;
-          c.units.forEach((u) => u.haste = sk.haste.dur);
+          c.units.forEach((u) => {
+            u.haste = sk.haste.dur;
+            u.hasteP = sk.haste.pct;
+          });
         });
         break;
       }
@@ -3351,6 +3354,7 @@
         if (u.pop && u.pop > 0) u.pop -= dt;
         if (u.cast > 0) u.cast -= dt;
         if (u.haste > 0) u.haste -= dt;
+        if (u.temper > 0) u.temper -= dt;
         u.cd -= dt;
         if (u.cd > 0) continue;
         const t2 = findTarget(s2, cp.x, cp.y, def.range);
@@ -3358,7 +3362,7 @@
           u.cd = 0.05;
           continue;
         }
-        u.cd = 1 / (rateOf(s2, def) * (u.haste > 0 ? 1.5 : 1));
+        u.cd = 1 / (rateOf(s2, def) * (u.haste > 0 ? 1 + (u.hasteP ?? 0.25) : 1));
         u.anim = 0.18;
         {
           const dx = t2.x - cp.x, dy = t2.y - cp.y, dl = Math.hypot(dx, dy) || 1;
@@ -3373,10 +3377,12 @@
           u.cast = 0.5;
           vfx(s2, { k: "charge", cell: i, color: RARITIES[def.rarity].glow });
           if (def.rarity >= 3) vfx(s2, { k: "cutin", hero: def.id });
+          s2.temperNow = u.temper > 0 ? 1.25 : 1;
           castSkill(s2, i, def, t2);
+          s2.temperNow = 1;
           continue;
         }
-        let d = def.dmg * dmgMult(s2, def);
+        let d = def.dmg * dmgMult(s2, def) * (u.temper > 0 ? 1.25 : 1);
         let crit = false;
         if (def.crit && Math.random() < def.crit.chance) {
           d *= def.crit.mult;
@@ -6159,11 +6165,14 @@
         line(c, -10, -1, 10, -1, "#3a2a1a", 1.4);
         poly2(c, [-8, 2, 8, 2, 7, 15, -7, 15], "#4a3424", OUT);
         c.save();
-        c.translate(12, 8);
-        c.rotate(-0.7 + a * 2.2);
-        line(c, 0, 4, 0, -16, "#6a4a32", 2.6);
-        poly2(c, [-6, -15, 6, -15, 6, -23, -6, -23], "#8a93a8", OUT);
-        circ(c, 0, -19, 1.6, "#ff8a2a");
+        // hammer rests on his shoulder side and swings outward, never across his face
+        c.translate(15, 9);
+        c.rotate(0.25 + a * 1.4);
+        line(c, 0, 4, 0, -16, OUT, 4.2);
+        line(c, 0, 4, 0, -16, "#8a5a3a", 2.6);
+        poly2(c, [-7, -15, 8, -15, 8, -25, -7, -25], "#9aa3b8", OUT);
+        line(c, -6, -17, 7, -17, "#6a7388", 1.4);
+        circ(c, 0.5, -20, 2, "#ff8a2a");
         c.restore();
       }
     },
@@ -13431,10 +13440,10 @@
       }
       case "zone": {
         // a glowing area: quick flash, filled disc, thick ring
-        const g = ease(Math.min(1, k * 4)), a = k < 0.6 ? 1 : (1 - k) / 0.4;
+        const g = ease(Math.min(1, k * 4)), a = (k < 0.6 ? 1 : (1 - k) / 0.4) * 0.6;
         c.shadowColor = f.color;
-        c.shadowBlur = 18;
-        c.globalAlpha = a * 0.28;
+        c.shadowBlur = 10;
+        c.globalAlpha = a * 0.25;
         disc(c, f.x, f.y, f.r * g, f.color);
         c.globalAlpha = a;
         ring(c, f.x, f.y, f.r * g, f.color, 5);
@@ -13452,17 +13461,24 @@
         ring(c, f.x, f.y + 8, 22, f.color, 4);
         for (let i = 0; i < 3; i++) {
           const ax = f.x - 14 + i * 14, ay = f.y + 4 - ((k * 50 + i * 12) % 40);
-          poly2(c, [ax - 5, ay, ax + 5, ay, ax, ay - 8], f.color);
-          line(c, ax, ay, ax, ay + 8, f.color, 2.4);
+          if (f.power) {
+            // damage buff: glowing plus signs and sparks
+            line(c, ax - 5, ay - 4, ax + 5, ay - 4, f.color, 3);
+            line(c, ax, ay - 9, ax, ay + 1, f.color, 3);
+          } else {
+            poly2(c, [ax - 5, ay, ax + 5, ay, ax, ay - 8], f.color);
+            line(c, ax, ay, ax, ay + 8, f.color, 2.4);
+          }
         }
         c.globalAlpha = 1;
         break;
       }
       case "mark": {
         const m = S_MON(f.mid), x = m ? m.x : f.x, y = m ? m.y : f.y, C = f.color;
-        const pop = Math.min(1, k * 5), fade = k < 0.7 ? 1 : (1 - k) / 0.3;
+        // kept soft so the hit reads without covering the monster
+        const pop = Math.min(1, k * 5), fade = (k < 0.7 ? 1 : (1 - k) / 0.3) * 0.5;
         c.shadowColor = C;
-        c.shadowBlur = 12;
+        c.shadowBlur = 6;
         c.globalAlpha = fade;
         if (f.style === "flame") {
           // flames licking up the monster
