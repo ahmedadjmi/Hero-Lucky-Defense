@@ -2390,6 +2390,12 @@
     s2.aoeHit = false;
   }
   function castSkill(s2, i, def, t2) {
+    const n0 = s2.fx.length;
+    castSkillDrawn(s2, i, def, t2);
+    const spec = SKILL_SHEET[def.id];
+    if (spec && !spec.blade && skillSheet(def.id)) useSkillSheet(s2, i, def, spec, n0);
+  }
+  function castSkillDrawn(s2, i, def, t2) {
     const sk = def.skill, cp = cellCenter(i), col = RARITIES[def.rarity].glow;
     const base = def.dmg * dmgMult(s2, def) * (s2.temperNow ?? 1), D = base * sk.mult;
     const eff = {
@@ -8104,6 +8110,7 @@
   };
   function drawAttackFrame(c, img, f, x, y, ang, size) {
     c.save();
+    c.globalAlpha = 1;
     c.translate(x, y);
     if (ang) c.rotate(ang);
     c.imageSmoothingEnabled = true;
@@ -8112,6 +8119,147 @@
     c.restore();
   }
   var attackHitSize = (def) => def.splash ? Math.max(48, def.splash * 2.2) : 48;
+  // ---------- skill sheets: assets/skills/<id>.webp, 4x4 cells of 256 px ----------
+  // frames 1-4 appear, 5-12 peak (looped while the skill lasts), 13-16 fade. A radius of 100 px in the
+  // cell is the skill's area radius. How each hero's sheet goes on the board:
+  //   sub: the drawn effect it replaces (each one of them gets a copy); also: more drawn effects to drop
+  //   pts: a copy on each point of that effect; ids: a copy on each monster it lists; keep: keep the drawn one
+  //   hit: seconds from the effect's start to the hit, so sheet frame 5 lands on it
+  //   size: board px of a cell (else from the area radius); range: the area is the hero's range
+  //   anchor "g": the cell's bottom middle is the spot; line: stretched from the hero or rift start to the end
+  //   dz: drop the glowing zone too; seal: Eternity's seal over the hero; the ninja's sheet rides on his blade
+  var SKILL_SHEET = {
+    squire: { sub: "whirl", hit: 0.15, dz: 1 },
+    spark: { sub: "ring", size: 150 },
+    acolyte: { sub: "rain", hit: 0.5, dz: 1 },
+    gravekid: { sub: "rise", hit: 0.2, size: 90, dz: 1 },
+    archer: { sub: "rain", hit: 0.5, dz: 1 },
+    warden: { sub: "prison", hit: 0.25, dz: 1 },
+    binder: { sub: "chains", pts: 1, keep: 1, size: 70, hit: 0.1 },
+    ironwolf: { sub: "howl", size: 230 },
+    golem: { sub: "quake", hit: 0.1, dz: 1 },
+    weaver: { sub: "web", hit: 0.2 },
+    duelist: { sub: "eclipse", hit: 0.4, dz: 1, size: 130 },
+    frost: { sub: "blizzard", hit: 0.3 },
+    summoner: { sub: "ring", size: 150 },
+    wyvern: { sub: "breath", hit: 0.3 },
+    paladin: { sub: "beam", hit: 0.4, dz: 1, size: 140 },
+    captain: { sub: "bonearc", line: "rift" },
+    sovereign: { sub: "tide", range: 0.75 },
+    sage: { sub: "meteor", hit: 0.55 },
+    reaper: { sub: "harvest", hit: 0.44 },
+    phoenix: { sub: "blaze", range: 0.7 },
+    dragon: { sub: "thunder", pts: 1, size: 130, anchor: "g" },
+    archon: { sub: "rise", hit: 0.25, size: 110 },
+    leviathan: { sub: "thunder", pts: 1, size: 120 },
+    monkeyking: { sub: "giantstaff", hit: 0.66 },
+    shadowhunter: { sub: "rise", hit: 0.2, size: 90, dz: 1 },
+    alchemist: { sub: "flask", hit: 0.45 },
+    foxshaman: { sub: "seals", ids: 1, keep: 1, size: 70 },
+    bastion: { sub: "quake", also: ["ring"], hit: 0.1, dz: 1 },
+    forgemaster: { sub: "anvil", size: 230 },
+    abyssal: { sub: "maw", hit: 0.5 },
+    tyrant: { sub: "breath", line: "cone", hit: 0.3 },
+    heavenfist: { sub: "fist", hit: 0.45 },
+    legion: { sub: "shadowstrike", hit: 0.34, size: 100 },
+    calamity: { sub: "claw", hit: 0.4 },
+    swordgod: { sub: "swords", pts: 1, size: 140 },
+    eternity: { sub: "edict", seal: 1, keep: 1, size: 130 },
+    monkey: { sub: "bananas", pts: 1, keep: 1, size: 64 },
+    cyber: { sub: "overcharge", line: "beam", hit: 0.5 },
+    mechrider: { sub: "missiles", pts: 1, keep: 1, size: 100 },
+    ninja: { blade: 1 }
+  };
+  var SKILL_SHEETS = {};
+  for (const id of Object.keys(SKILL_SHEET)) {
+    const img = new Image();
+    img.src = `assets/skills/${id}.webp`;
+    SKILL_SHEETS[id] = img;
+  }
+  var skillSheet = (id) => {
+    const img = SKILL_SHEETS[id];
+    return img && img.complete && img.naturalWidth ? img : null;
+  };
+  var SHEET_IN = 0.24, SHEET_OUT = 0.3, SHEET_LOOP = 0.6;
+  // which two frames to show at time t of an effect lasting life, and how far between them
+  function sheetFrames(t, life) {
+    const A = Math.min(SHEET_IN, life * 0.3), F = Math.min(SHEET_OUT, life * 0.3), P = Math.max(1e-3, life - A - F);
+    let q;
+    if (t < A) q = t / A * 4;
+    else if (t < A + P) {
+      // the peak loops a whole number of times, so it always ends on frame 12 and flows into the fade
+      const per = P / Math.max(1, Math.round(P / SHEET_LOOP));
+      q = 4 + ((t - A) % per) / per * 8;
+    } else q = 12 + Math.min(3.999, (t - A - P) / F * 4);
+    const a = Math.min(15, Math.floor(q));
+    const b = a === 11 && t < A + P ? 4 : Math.min(15, a + 1);
+    return { a, b, mix: q - Math.floor(q) };
+  }
+  function drawSheetCell(c, img, f, alpha, w, h, oy) {
+    if (alpha <= 0.01) return;
+    c.globalAlpha = alpha;
+    c.drawImage(img, f % 4 * 256, (f >> 2) * 256, 256, 256, -w / 2, oy, w, h);
+  }
+  function drawSkillSheet(c, f, s2) {
+    const img = skillSheet(f.hero);
+    if (!img || f.t < 0) return;
+    let x = f.x, y = f.y;
+    if (f.mid != null) {
+      const m = s2.monsters.find((mm) => mm.id === f.mid);
+      if (m) x = m.x, y = m.y, f.x = x, f.y = y;
+    }
+    const { a, b, mix } = sheetFrames(f.t, f.life);
+    c.save();
+    c.translate(x, y);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    let w = f.size, h = f.size, oy = -f.size / 2;
+    if (f.len) {
+      // a line effect: the cell runs from the start point to the end point
+      c.rotate(f.ang);
+      c.translate(f.len / 2, 0);
+      w = f.len, h = f.th, oy = -f.th / 2;
+    } else if (f.anchor === "g") oy = -f.size * 236 / 256;
+    drawSheetCell(c, img, a, 1 - mix * 0.5, w, h, oy);
+    drawSheetCell(c, img, b, mix, w, h, oy);
+    c.restore();
+  }
+  // puts the hero's skill sheet on the board in place of the drawn effects its cast just added
+  function useSkillSheet(s2, i, def, spec, n0) {
+    const added = s2.fx.slice(n0), sk = def.skill, out = [], drop = new Set();
+    const A = SHEET_IN, hold = A + (spec.hold ?? 0.42) + SHEET_OUT;
+    const size0 = (f) => spec.size ?? (spec.range ? def.range * spec.range : f?.r ?? sk.r ?? 40) * 2.56;
+    const add = (f, x, y, start, extra = {}) => out.push({ kind: "sheet", hero: def.id, x, y, t: -start, life: hold, size: size0(f), anchor: spec.anchor, ...extra });
+    for (const f of added) {
+      if (f.kind !== "skill") continue;
+      if (f.sub === "zone" && spec.dz) drop.add(f);
+      if (spec.also?.includes(f.sub)) drop.add(f);
+      if (f.sub !== spec.sub) continue;
+      if (!spec.keep) drop.add(f);
+      const delay = Math.max(0, -f.t), hit = spec.hit ?? 0, start = delay + hit - A;
+      const life = Math.max(hold, f.life - Math.max(0, hit - A));
+      if (spec.line === "rift") add(f, f.rx, f.ry, f.start - 0.05, { ang: f.ang, len: f.dist, th: (f.w ?? 30) * 6 });
+      else if (spec.line === "cone") {
+        const reach = sk.r ?? 80;
+        add(f, f.sx, f.sy, start, { life, ang: Math.atan2(f.y - f.sy, f.x - f.sx), len: Math.hypot(f.x - f.sx, f.y - f.sy) + reach, th: reach * 256 / 70 });
+      } else if (spec.line === "beam") add(f, f.x, f.y, start, { life, ang: Math.atan2(f.ey - f.y, f.ex - f.x), len: Math.hypot(f.ex - f.x, f.ey - f.y), th: f.r * 8 });
+      else if (spec.pts) {
+        const p = f.pts ?? [];
+        if (Array.isArray(p[0])) for (const [x, y, d] of p) add(f, x, y, d + (spec.hit ?? 0) - A);
+        else for (let k = 0; k + 1 < p.length; k += 2) add(f, p[k], p[k + 1], (spec.hit ?? -A * 0.6) - A + k * 0.015);
+      } else if (spec.ids) {
+        for (const id of f.ids ?? []) {
+          const m = s2.monsters.find((mm) => mm.id === id);
+          if (m) add(f, m.x, m.y, 0, { mid: id });
+        }
+      } else if (spec.seal) {
+        f.noSeal = true;
+        add(f, f.x, f.y - 58, 0, { life: f.t0 + 0.6 });
+      } else add(f, f.x, f.y, start, { life, mid: f.mid });
+    }
+    if (drop.size) s2.fx = s2.fx.filter((f) => !drop.has(f));
+    s2.fx.push(...out);
+  }
   // attacks and skills follow the sheet: a normal attack lands on the hit frame (frame 6)
   // and a mana skill fires on the first release frame (frame 13)
   var SPRITE_HIT = 0.28;
@@ -13758,7 +13906,7 @@
         const el = f.t, GOLD = "#ffcf4a", PALE = "#fff6d6";
         c.shadowBlur = 0;
         // a golden seal turns open above her
-        const sa = el < 0.3 ? el / 0.3 : el < f.t0 + 0.3 ? 1 : Math.max(0, 1 - (el - f.t0 - 0.3) / 0.3);
+        const sa = f.noSeal ? 0 : el < 0.3 ? el / 0.3 : el < f.t0 + 0.3 ? 1 : Math.max(0, 1 - (el - f.t0 - 0.3) / 0.3);
         if (sa > 0) {
           c.save();
           c.translate(f.x, f.y - 58);
@@ -15120,6 +15268,20 @@
         }
         c.globalAlpha = 1;
       }
+      const bimg = skillSheet(b.hero);
+      if (bimg) {
+        // the giant shuriken from the ninja's sheet, its spin frames looping as it flies
+        c.save();
+        c.translate(x, y - 6);
+        ell(c, 0, 14 * US * sc, 16 * US * sc, 4 * US * sc, "rgba(0,0,0,.25)");
+        c.imageSmoothingEnabled = true;
+        c.imageSmoothingQuality = "high";
+        const q = b.t * 16 % 8, fa = 4 + Math.floor(q), fb = 4 + (Math.floor(q) + 1) % 8, sz = 74 * US * sc;
+        drawSheetCell(c, bimg, fa, 1 - (q % 1) * 0.5, sz, sz, -sz / 2);
+        drawSheetCell(c, bimg, fb, q % 1, sz, sz, -sz / 2);
+        c.restore();
+        continue;
+      }
       c.save();
       c.translate(x, y - 6);
       c.scale(US * sc, US * sc);
@@ -15202,6 +15364,10 @@
       }
       if (f.kind === "coin") {
         drawCoin(c, f);
+        continue;
+      }
+      if (f.kind === "sheet") {
+        drawSkillSheet(c, f, s2);
         continue;
       }
       if (f.kind === "atk") {
