@@ -361,20 +361,6 @@
       }
     },
     {
-      id: "seraph",
-      name: "Seraph of Dawn",
-      rarity: 4,
-      role: "Mythic guardian",
-      lore: "Four wings, one oath: nothing passes the dawn.",
-      dmg: 600,
-      rate: 1,
-      range: 260,
-      proj: "holy",
-      projSpeed: 620,
-      splash: 70,
-      skill: { name: "Daybreak", desc: "She spreads her wings and a sun rises over the map: a ray of light strikes every monster for 4\xD7 damage and a 1 s stun.", every: 10, kind: "sunrise", mult: 4, stun: 1 }
-    },
-    {
       id: "leviathan",
       name: "Sky Leviathan",
       rarity: 4,
@@ -422,21 +408,6 @@
       projCol: "#9b6bff",
       slow: { pct: 0.15, dur: 1 },
       skill: { name: "Rise", desc: "Raises 2 shadow wisps that drift down the road and chip every monster they touch.", every: 7, kind: "shadowrise", mult: 1.2, minions: { n: 2, life: 6 } }
-    },
-    {
-      id: "architect",
-      name: "Tower Architect",
-      rarity: 1,
-      role: "Dungeon tinkerer",
-      lore: "Builds a tower before breakfast and a trap before lunch.",
-      dmg: 20,
-      rate: 0.9,
-      range: 190,
-      proj: "bolt",
-      projSpeed: 760,
-      projCol: "#ffd86b",
-      splash: 35,
-      skill: { name: "Pylon Drop", desc: "Drops a shock pylon by the road that zaps nearby monsters for 6 s.", every: 8, kind: "pylon", mult: 0.8, r: 95, life: 6 }
     },
     {
       id: "alchemist",
@@ -531,20 +502,6 @@
       skill: { name: "Tyrant Roar", desc: "A fiery roar: 3.5\xD7 damage in a cone, and monsters flee backward for 1.2 s.", every: 8, kind: "roar", mult: 3.5, r: 85, fear: 1.2 }
     },
     {
-      id: "chrono",
-      name: "Chrono Knight",
-      rarity: 3,
-      role: "Time-loop paladin",
-      lore: "He has fallen at this gate a thousand times. Never again.",
-      dmg: 160,
-      rate: 1.2,
-      range: 210,
-      proj: "bolt",
-      projSpeed: 820,
-      eliteBonus: 0.5,
-      skill: { name: "Stasis Loop", desc: "Stops time in an area: a 1.5 s freeze, then 3\xD7 damage. +50% damage to elite monsters.", every: 9, kind: "stasis", mult: 3, r: 85, stun: 1.5 }
-    },
-    {
       id: "heavenfist",
       name: "Heaven's Fist",
       rarity: 3,
@@ -574,36 +531,6 @@
       skill: { name: "Shadow Strike", desc: "Shadows rise behind 7 different monsters and slash each one for 3\xD7 damage.", every: 8, kind: "shadowstrike", mult: 3, n: 7 }
     },
     // ---------- Mythic (new roster) ----------
-    {
-      id: "hollowking",
-      name: "King of the Hollow Host",
-      rarity: 4,
-      role: "Shadow army lord",
-      lore: "Every shadow he ever defeated still follows him.",
-      dmg: 540,
-      rate: 1.1,
-      range: 260,
-      proj: "shade",
-      projSpeed: 640,
-      chain: 4,
-      dot: { dps: 240, dur: 3 },
-      skill: { name: "Domain of Shadows", desc: "Raises 5 shadow soldiers and sends a curse wave through everything in range: 3.5\xD7 damage.", every: 9, kind: "domain", mult: 3.5, minions: { n: 5, life: 6 } }
-    },
-    {
-      id: "emperor",
-      name: "Emperor of Regression",
-      rarity: 4,
-      role: "Timeline ruler",
-      lore: "He rewrote the ending. Twice.",
-      dmg: 560,
-      rate: 1,
-      range: 250,
-      proj: "slash",
-      projSpeed: 680,
-      projCol: "#ffe7a0",
-      splash: 50,
-      skill: { name: "Final Timeline", desc: "Rewinds time: every monster is pushed back along the road, the next wave and boss come 3 s later, then a 4\xD7 cleave hits the area.", every: 10, kind: "rewind", mult: 4, r: 115, push: 80, delay: 3 }
-    },
     {
       id: "calamity",
       name: "Calamity Beast",
@@ -668,22 +595,6 @@
       skill: { name: "Banana Barrage", desc: "Throws 6 bananas for 2\xD7 damage each. Their peels stay on the road for 4 s and stun the next monster that slips on one for 0.8 s.", every: 7, kind: "bananas", mult: 2, n: 6, peel: { life: 4, stun: 0.8 } }
     },
     {
-      id: "frog",
-      name: "Bubblebelly",
-      rarity: 2,
-      role: "Bubble blower",
-      lore: "Has sat on the same lily pad for a hundred years. Do not pop its bubbles.",
-      creature: true,
-      dmg: 55,
-      rate: 0.9,
-      range: 200,
-      proj: "bubble",
-      projSpeed: 380,
-      splash: 35,
-      slow: { pct: 0.25, dur: 1.5 },
-      skill: { name: "Bubble Prison", desc: "Traps up to 5 monsters in a giant bubble and lifts them off the road for 2 s (1 s for bosses), then pops it for 3\xD7 damage.", every: 8, kind: "bubbletrap", mult: 3, n: 5, r: 70, dur: 2 }
-    },
-    {
       id: "cyber",
       name: "Cyber Vanguard",
       rarity: 2,
@@ -714,37 +625,6 @@
       skill: { name: "Missile Storm", desc: "Fires 10 missiles that rain on the wave. Each one blasts a small area for 2.5\xD7 damage.", every: 9, kind: "missilestorm", mult: 2.5, n: 10, r: 40 }
     },
     {
-      id: "granny",
-      name: "Slipper Granny",
-      rarity: 0,
-      role: "Furious grandma",
-      lore: "Told the monsters to wipe their feet. They did not.",
-      creature: true,
-      dmg: 14,
-      rate: 1.1,
-      range: 180,
-      proj: "slipper",
-      projSpeed: 480,
-      stun: { chance: 0.15, dur: 0.5 },
-      skill: { name: "Slipper of Doom", desc: "Hurls 3 flaming slippers at the toughest monsters in range: 3\xD7 damage each and a 1 s stun.", every: 7, kind: "slippers", mult: 3, n: 3, stun: 1 }
-    },
-    {
-      id: "llama",
-      name: "Spitting Llama",
-      rarity: 2,
-      role: "Spit sniper",
-      lore: "Very soft. Very fluffy. Never stand in front of it.",
-      creature: true,
-      dmg: 52,
-      rate: 1,
-      range: 210,
-      proj: "spit",
-      projSpeed: 460,
-      splash: 30,
-      slow: { pct: 0.2, dur: 1.2 },
-      skill: { name: "Big Spit", desc: "Spits a huge wave of water on the biggest pack: 3\xD7 damage to every monster in the splash, and they are slowed by 50% for 2.5 s.", every: 8, kind: "bigspit", mult: 3, r: 75, slow: { pct: 0.5, dur: 2.5 } }
-    },
-    {
       id: "ninja",
       name: "Shuriken Shinobi",
       rarity: 3,
@@ -765,10 +645,10 @@
   // because that test favors area damage. Burn damage (dot) scales with the same factor.
   var BALANCE = {
     spark: 0.85, acolyte: 1.4,
-    gravekid: 0.49, shadowhunter: 0.64,  architect: 1.3,  ironwolf: 1.35, alchemist: 1.35, binder: 1.56,
+    gravekid: 0.49, shadowhunter: 0.64,  ironwolf: 1.35, alchemist: 1.35, binder: 1.56,
     frost: 0.52,  paladin: 1.65, cyber: 1.15, duelist: 1.2,
-    sage: 0.55, tyrant: 0.85, chrono: 1.38, reaper: 1.3, abyssal: 1.59, dragon: 1.92, heavenfist: 2.25,
-    archon: 0.45, hollowking: 0.49, eternity: 0.64, seraph: 0.72, calamity: 2, swordgod: 1.82, emperor: 2.72, llama: 0.85, bastion: 0.9, leviathan: 1.4
+    sage: 0.55, tyrant: 0.85, reaper: 1.3, abyssal: 1.59, dragon: 1.92, heavenfist: 2.25,
+    archon: 0.45, eternity: 0.64, calamity: 2, swordgod: 1.82, bastion: 0.9, leviathan: 1.4
   };
   for (const h of HEROES) {
     const k = BALANCE[h.id];
@@ -778,19 +658,16 @@
   }
   var RECIPES = [
     { mythic: "archon", needs: ["captain", "gravekid", "weaver"] },
-    { mythic: "hollowking", needs: ["shadowhunter", "sovereign", "weaver"] },
-    { mythic: "emperor", needs: ["chrono", "warden", "bastion"] },
     { mythic: "calamity", needs: ["tyrant", "wyvern", "ironwolf"] },
     { mythic: "swordgod", needs: ["duelist", "reaper", "archer"] },
     { mythic: "eternity", needs: ["phoenix", "paladin", "sage"] },
-    { mythic: "seraph", needs: ["phoenix", "paladin", "warden"] },
     { mythic: "leviathan", needs: ["dragon", "wyvern", "ironwolf"] },
-    { mythic: "monkeyking", needs: ["monkey", "frog", "heavenfist"] }
+    { mythic: "monkeyking", needs: ["monkey", "cyber", "heavenfist"] }
   ];
   var recipeFor = (id) => RECIPES.find((r) => r.mythic === id);
-  var NECRO = ["acolyte", "binder", "gravekid", "weaver", "sovereign", "reaper", "captain", "archon", "shadowhunter", "alchemist", "abyssal", "legion", "hollowking"];
-  var HOLY = ["squire", "warden", "paladin", "phoenix", "sage", "seraph", "bastion", "chrono", "emperor", "swordgod", "eternity"];
-  var WILD = ["monkey", "frog", "cyber", "mechrider", "granny", "llama", "ninja", "monkeyking"];
+  var NECRO = ["acolyte", "binder", "gravekid", "weaver", "sovereign", "reaper", "captain", "archon", "shadowhunter", "alchemist", "abyssal", "legion"];
+  var HOLY = ["squire", "warden", "paladin", "phoenix", "sage", "bastion", "swordgod", "eternity"];
+  var WILD = ["monkey", "cyber", "mechrider", "ninja", "monkeyking"];
   var factionOf = (id) => NECRO.includes(id) ? "necro" : HOLY.includes(id) ? "holy" : WILD.includes(id) ? "wild" : "neutral";
   var FACTIONS = {
     necro: { name: "Necro", color: "#7dff9a", need: 3, bonus: "Slain monsters may rise as skeletons that fight for you (20%)" },
@@ -5576,22 +5453,17 @@
     summoner: { skin: "#ffdcc4", hair: "#ff8a3d", outfit: "#7a3fb0", trim: "#ffcf6a", eye: "#6a2a20", hair_style: "bob" },
     sovereign: { skin: "#e8dcef", hair: "#1c1430", outfit: "#1f1630", trim: "#a35cff", eye: "#c88bff", hair_style: "spiky", glowEyes: true },
     sage: { skin: "#ffe0c8", hair: "#f4f4ff", outfit: "#2b3a8a", trim: "#ffe07a", eye: "#2a3a80", hair_style: "none" },
-    seraph: { skin: "#ffeede", hair: "#ffd86a", outfit: "#f6f2ff", trim: "#ffcf4a", eye: "#3a6ad9", hair_style: "long" },
     gravekid: { skin: "#f3e9da", hair: "#3f5a34", outfit: "#6a7a4a", trim: "#c9e08a", eye: "#3a2a20", hair_style: "spiky" },
     reaper: { skin: "#f1e7f7", hair: "#cfc6ff", outfit: "#262040", trim: "#e2d4ff", eye: "#b9a8ff", hair_style: "long", hood: "#332a55", glowEyes: true },
     shadowhunter: { skin: "#f1e4f0", hair: "#1a1430", outfit: "#1f1a2e", trim: "#9b6bff", eye: "#b48cff", hair_style: "spiky", glowEyes: true },
-    architect: { skin: "#ffd9b8", hair: "#7a4a2a", outfit: "#8a6a3a", trim: "#ffd86b", eye: "#3a2a20", hair_style: "bob" },
     alchemist: { skin: "#f6dcd0", hair: "#9a1f2e", outfit: "#7a1f2a", trim: "#ffb0a0", eye: "#5a1020", hair_style: "spiky" },
     foxshaman: { skin: "#fff0e6", hair: "#f4f2ff", outfit: "#fff6f0", trim: "#e2384e", eye: "#e24a5e", hair_style: "long" },
     bastion: { skin: "#f2d2b6", hair: "#6a6f80", outfit: "#8a93a8", trim: "#dfe8f5", eye: "#20304a", hair_style: "none" },
     forgemaster: { skin: "#f0c8a8", hair: "#ff7a2a", outfit: "#6a4a32", trim: "#ffb04a", eye: "#3a2010", hair_style: "spiky" },
     abyssal: { skin: "#d8c8e8", hair: "#140c22", outfit: "#2a1640", trim: "#b46bff", eye: "#d08bff", hair_style: "none", hood: "#24123a", glowEyes: true },
     tyrant: { skin: "#ffd2b8", hair: "#c8281e", outfit: "#7a1f1a", trim: "#ffb03a", eye: "#ff7a1a", hair_style: "spiky", glowEyes: true },
-    chrono: { skin: "#f6dcc4", hair: "#8fd0ff", outfit: "#c8d4e8", trim: "#4fb8ff", eye: "#2060b0", hair_style: "none" },
     heavenfist: { skin: "#f3c9a4", hair: "#1c1410", outfit: "#e0772a", trim: "#d8282e", eye: "#2a1a10", hair_style: "spiky" },
     legion: { skin: "#d8d4e4", hair: "#20202a", outfit: "#1e2230", trim: "#6ff0e0", eye: "#9a6bff", hair_style: "spiky", glowEyes: true },
-    hollowking: { skin: "#ece0f2", hair: "#0e0a1a", outfit: "#140f22", trim: "#a35cff", eye: "#c99bff", hair_style: "spiky", glowEyes: true },
-    emperor: { skin: "#ffe0c8", hair: "#2a1a10", outfit: "#8a1f2a", trim: "#ffcf4a", eye: "#3a2010", hair_style: "spiky" },
     swordgod: { skin: "#ffe6d8", hair: "#3a4ad0", outfit: "#1e2a6a", trim: "#c8d8ff", eye: "#7ab8ff", hair_style: "spiky", glowEyes: true },
     eternity: { skin: "#fff0e2", hair: "#ffe8a0", outfit: "#fbf6ff", trim: "#ffcf4a", eye: "#3a6ad9", hair_style: "long" }
   };
