@@ -1,5 +1,17 @@
 # Hero Pact Defense: skill effect sprite guide
 
+## Bringing in new art
+
+Run `python3 -I tools/skills/import_sheets.py plan.json out/` with a plan like
+`{"warden": {"src": "full", "path": "16.png", "kind": "ground"}}` for a finished 16-frame sheet, or
+`{"squire": {"src": "overview", "path": "33.png", "row": 0, "side": 0, "kind": "center"}}` for a hero's row of
+5 frames in an overview picture (2 heroes a row, 6 rows). `kind` is `center`, `ground` or `line`.
+The tool takes out the overview background, turns 5 frames into 16, scales the effect to fill the cell,
+fades the cell edges and writes `fit.json`. Copy the numbers in `fit.json` into `SKILL_FIT` in `game.js`
+and save each sheet as `assets/skills/<id>.webp`. If the sheet's frame 12 runs straight back into frame 5,
+add the hero to `SHEET_LOOPS` so its peak loops forward; otherwise it plays back and forth.
+Sheets made from an overview are temporary: a full 1024 x 1024 sheet can replace one at any time.
+
 Every hero's skill is drawn from an **effect sheet** in `assets/skills/<hero id>.webp`, so it matches the painted hero sprites. If a sheet is missing, the game falls back to the old drawn effect. Every effect sheet uses the same format, so the game reads them all the same way.
 
 ## 1. The format (the same for every effect)
