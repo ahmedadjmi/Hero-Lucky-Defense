@@ -3089,11 +3089,14 @@
   function hit(s2, p, target) {
     const def = HERO_BY_ID[p.hero];
     damage(s2, target, p.dmg, def, true, p.crit);
-    vfx(s2, { k: "hit", x: target.x, y: target.y, color: projColor(p.kind), crit: p.crit, big: !!p.big || def.rarity >= 3 });
-    if (p.kind === "fin") s2.fx.push({ kind: "skill", sub: "bite", x: target.x, y: target.y - 4, t: 0, life: 0.6, r: def.splash ?? 40, color: "#5ab8ff" });
-    if (p.kind === "bolt") s2.fx.push({ kind: "skill", sub: "zaphit", x: target.x, y: target.y, t: 0, life: 0.3, r: def.rarity >= 4 ? 30 : 22, color: "#2a9cff" });
+    // heroes with an attack sheet show its impact frames instead of the drawn hit effects
+    const sheetHit = !!ATTACK_SIZE[def.id];
+    if (sheetHit) s2.fx.push({ kind: "atk", hero: def.id, x: target.x, y: target.y - 4, t: 0, life: 0.34, size: attackHitSize(def) * (p.big ? 1.3 : 1) });
+    else vfx(s2, { k: "hit", x: target.x, y: target.y, color: projColor(p.kind), crit: p.crit, big: !!p.big || def.rarity >= 3 });
+    if (!sheetHit && p.kind === "fin") s2.fx.push({ kind: "skill", sub: "bite", x: target.x, y: target.y - 4, t: 0, life: 0.6, r: def.splash ?? 40, color: "#5ab8ff" });
+    if (!sheetHit && p.kind === "bolt") s2.fx.push({ kind: "skill", sub: "zaphit", x: target.x, y: target.y, t: 0, life: 0.3, r: def.rarity >= 4 ? 30 : 22, color: "#2a9cff" });
     if (def.splash) {
-      if (p.kind !== "fin") s2.fx.push({ kind: "boom", x: target.x, y: target.y, t: 0, life: 0.35, r: def.splash, color: projColor(p.kind) });
+      if (!sheetHit && p.kind !== "fin") s2.fx.push({ kind: "boom", x: target.x, y: target.y, t: 0, life: 0.35, r: def.splash, color: projColor(p.kind) });
       const r2 = def.splash * def.splash;
       for (const m of s2.monsters) {
         if (m === target) continue;
@@ -3104,7 +3107,7 @@
           s2.aoeHit = false;
         }
       }
-    } else {
+    } else if (!sheetHit) {
       s2.fx.push({ kind: "spark", x: target.x, y: target.y, t: 0, life: 0.25, color: projColor(p.kind) });
     }
     if (def.chain) {
@@ -3268,7 +3271,8 @@
           u.ay = dy / dl;
         }
         const sprite = SPRITE_HEROES[def.id], wait = sprite ? hitDelay(u) : 0;
-        if (["slash", "cleave", "moon", "scythe", "fang", "fist", "sword"].includes(def.proj)) {
+        // melee swipe beside the hero (heroes with an attack sheet throw their slash instead)
+        if (!ATTACK_SIZE[def.id] && ["slash", "cleave", "moon", "scythe", "fang", "fist", "sword"].includes(def.proj)) {
           const e = { k: "swipe", x: cp.x + u.ax * 14, y: cp.y + u.ay * 14, ax: u.ax, ay: u.ay, color: def.projCol ?? projColor(def.proj) };
           if (wait > 0) (s2.later ??= []).push({ t: wait, e });
           else vfx(s2, e);
@@ -8084,6 +8088,30 @@
     SPRITE_HEROES[id] = { id, img, feet, cx, hx, hy, k: SPRITE_K * (SPRITE_SIZE[id] ?? 1) };
   }
   var castTime = (id) => SPRITE_HEROES[id] ? SPRITE_CAST : 0.5;
+  // ---------- attack sheets: assets/attacks/<id>.webp, 4x4 cells of 256 px ----------
+  // frames 1-8: the projectile in flight, pointing right (looped and turned toward the target);
+  // frames 9-16: the impact, sized to the hero's splash. Number = projectile size in board px.
+  var ATTACK_SIZE = { squire: 54, spark: 44, acolyte: 44, gravekid: 54, archer: 50, warden: 44, binder: 56, ironwolf: 50, golem: 44, weaver: 44, duelist: 54, frost: 44, summoner: 44, wyvern: 44, paladin: 54, captain: 54, sovereign: 44, sage: 44, reaper: 54, phoenix: 44, dragon: 60, archon: 44, leviathan: 60, monkeyking: 54, shadowhunter: 54, alchemist: 44, foxshaman: 44, bastion: 44, forgemaster: 44, abyssal: 44, tyrant: 54, heavenfist: 44, legion: 54, calamity: 54, swordgod: 54, eternity: 44, monkey: 44, cyber: 50, mechrider: 50, ninja: 44 };
+  var ATTACK_SHEETS = {};
+  for (const id of Object.keys(ATTACK_SIZE)) {
+    const img = new Image();
+    img.src = `assets/attacks/${id}.webp`;
+    ATTACK_SHEETS[id] = img;
+  }
+  var attackSheet = (id) => {
+    const img = ATTACK_SHEETS[id];
+    return img && img.complete && img.naturalWidth ? img : null;
+  };
+  function drawAttackFrame(c, img, f, x, y, ang, size) {
+    c.save();
+    c.translate(x, y);
+    if (ang) c.rotate(ang);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    c.drawImage(img, f % 4 * 256, (f >> 2) * 256, 256, 256, -size / 2, -size / 2, size, size);
+    c.restore();
+  }
+  var attackHitSize = (def) => def.splash ? Math.max(48, def.splash * 2.2) : 48;
   // attacks and skills follow the sheet: a normal attack lands on the hit frame (frame 6)
   // and a mana skill fires on the first release frame (frame 13)
   var SPRITE_HIT = 0.28;
@@ -15153,6 +15181,11 @@
       if (p.wait > 0) continue;
       const m = s2.monsters.find((mm) => mm.id === p.target);
       const ang = m ? Math.atan2(m.y - p.y, m.x - p.x) : 0;
+      const sheetImg = attackSheet(p.hero);
+      if (sheetImg) {
+        drawAttackFrame(c, sheetImg, Math.floor(p.age * 20) % 8, p.x, p.y, ang, ATTACK_SIZE[p.hero] * (p.big ? 1.6 : 1));
+        continue;
+      }
       if (p.big) {
         c.save();
         c.translate(p.x, p.y);
@@ -15169,6 +15202,11 @@
       }
       if (f.kind === "coin") {
         drawCoin(c, f);
+        continue;
+      }
+      if (f.kind === "atk") {
+        const img = attackSheet(f.hero);
+        if (img) drawAttackFrame(c, img, 8 + Math.min(7, Math.floor(f.t / f.life * 8)), f.x, f.y, 0, f.size);
         continue;
       }
       const k = f.t / f.life;
