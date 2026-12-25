@@ -8164,7 +8164,7 @@
   // row 1 idle, row 2 normal attack, row 3 mana skill power-up, row 4 skill release and recover.
   // [feet line, body centre] in cell pixels, measured from each sheet's idle row.
   var SHEET_FIT = { abyssal: [238, 121], acolyte: [239, 129], alchemist: [239, 129], archer: [238, 121], archon: [238, 119], bastion: [240, 125], binder: [239, 118], calamity: [242, 119], captain: [240, 118], cyber: [241, 138], dragon: [238, 119], duelist: [239, 138], eternity: [240, 127], forgemaster: [240, 134], foxshaman: [242, 115], frost: [240, 121], golem: [240, 125], gravekid: [240, 134], heavenfist: [241, 126], ironwolf: [242, 121], legion: [241, 119], leviathan: [233, 126], mechrider: [242, 127], monkey: [225, 124], monkeyking: [244, 124], ninja: [239, 134], paladin: [240, 119], phoenix: [228, 97], reaper: [241, 115], sage: [240, 121], shadowhunter: [239, 132], sovereign: [240, 122], spark: [240, 120], squire: [240, 118], summoner: [245, 126], swordgod: [240, 123], tyrant: [240, 118], warden: [240, 126], weaver: [241, 124], wyvern: [225, 108] };
-  var SPRITE_K = 0.28, SPRITE_CAST = 1, SPRITE_SIZE = { calamity: 1.15, weaver: 1.05 };
+  var SPRITE_K = 0.23, SPRITE_CAST = 1, SPRITE_SIZE = { calamity: 1.15, weaver: 1.05 };
   var SPRITE_HEROES = {};
   for (const [id, [feet, cx]] of Object.entries(SHEET_FIT)) {
     const img = new Image();
