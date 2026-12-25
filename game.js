@@ -3244,6 +3244,15 @@
         if (u.cast > 0) u.cast -= dt;
         if (u.haste > 0) u.haste -= dt;
         if (u.temper > 0) u.temper -= dt;
+        if (u.skillAt > 0 && (u.skillAt -= dt) <= 0) {
+          // the sprite reached its release pose: the skill fires now
+          const tg = findTarget(s2, cp.x, cp.y, def.range);
+          if (tg) {
+            s2.temperNow = u.skillTemper ?? 1;
+            castSkill(s2, i, def, tg);
+            s2.temperNow = 1;
+          } else u.mana = 100;
+        }
         u.cd -= dt;
         if (u.cd > 0) continue;
         const t2 = findTarget(s2, cp.x, cp.y, def.range);
@@ -3258,14 +3267,24 @@
           u.ax = dx / dl;
           u.ay = dy / dl;
         }
-        if (["slash", "cleave", "moon", "scythe", "fang", "fist", "sword"].includes(def.proj))
-          vfx(s2, { k: "swipe", x: cp.x + u.ax * 14, y: cp.y + u.ay * 14, ax: u.ax, ay: u.ay, color: def.projCol ?? projColor(def.proj) });
+        const sprite = SPRITE_HEROES[def.id], wait = sprite ? hitDelay(u) : 0;
+        if (["slash", "cleave", "moon", "scythe", "fang", "fist", "sword"].includes(def.proj)) {
+          const e = { k: "swipe", x: cp.x + u.ax * 14, y: cp.y + u.ay * 14, ax: u.ax, ay: u.ay, color: def.projCol ?? projColor(def.proj) };
+          if (wait > 0) (s2.later ??= []).push({ t: wait, e });
+          else vfx(s2, e);
+        }
         u.mana += 100 / (rateOf(s2, def) * def.skill.every);
         if (u.mana >= 100) {
           u.mana = 0;
           u.cast = castTime(def.id);
           vfx(s2, { k: "charge", cell: i, color: RARITIES[def.rarity].glow });
           if (def.rarity >= 3) vfx(s2, { k: "cutin", hero: def.id });
+          if (sprite) {
+            // the skill waits for the release pose of the sheet
+            u.skillAt = skillDelay();
+            u.skillTemper = u.temper > 0 ? 1.25 : 1;
+            continue;
+          }
           s2.temperNow = u.temper > 0 ? 1.25 : 1;
           castSkill(s2, i, def, t2);
           s2.temperNow = 1;
@@ -3286,9 +3305,11 @@
         }
         if (def.twin) {
           d *= 0.6;
-          s2.projs.push({ id: s2.nextId++, kind: def.proj, col: def.projCol, x: cp.x + 8, y: cp.y - 4, target: t2.id, hero: def.id, dmg: d, crit, speed: def.projSpeed * 0.92, age: 0 });
+          const lp = sprite ? launchPoint(s2, i, u, cp) : { x: cp.x + 8, y: cp.y - 4 };
+          s2.projs.push({ id: s2.nextId++, kind: def.proj, col: def.projCol, x: lp.x, y: lp.y + 6, target: t2.id, hero: def.id, dmg: d, crit, speed: def.projSpeed * 0.92, age: 0, wait: wait + 0.06 });
         }
-        const sx = def.proj === "star" ? t2.x - 40 : cp.x, sy = def.proj === "star" ? t2.y - 260 : cp.y - 10;
+        const lp = sprite && def.proj !== "star" ? launchPoint(s2, i, u, cp) : null;
+        const sx = def.proj === "star" ? t2.x - 40 : lp ? lp.x : cp.x, sy = def.proj === "star" ? t2.y - 260 : lp ? lp.y : cp.y - 10;
         s2.projs.push({
           id: s2.nextId++,
           kind: def.proj,
@@ -3300,9 +3321,16 @@
           dmg: d,
           crit,
           speed: def.projSpeed,
-          age: 0
+          age: 0,
+          wait
         });
       }
+    });
+    // swipes held back for a sprite's hit frame
+    if (s2.later?.length) s2.later = s2.later.filter((l) => {
+      if ((l.t -= dt) > 0) return true;
+      vfx(s2, l.e);
+      return false;
     });
     runStrikes(s2, dt);
     updateAllies(s2, dt);
@@ -3311,6 +3339,16 @@
     updateBlades(s2, dt);
     const byId = new Map(s2.monsters.map((m) => [m.id, m]));
     s2.projs = s2.projs.filter((p) => {
+      if (p.wait > 0) {
+        // still in the hero's hand until the hit frame; pick a new target if this one died
+        if ((p.wait -= dt) > 0) return true;
+        const was = byId.get(p.target);
+        if (!was || was.hp <= 0) {
+          const nt = findTarget(s2, p.x, p.y, 320);
+          if (!nt) return false;
+          p.target = nt.id;
+        }
+      }
       const t2 = byId.get(p.target);
       p.age += dt;
       if (!t2 || t2.hp <= 0) return false;
@@ -8034,17 +8072,29 @@
   // ---------- sprite heroes: drawn from a 4x4 sprite sheet instead of code ----------
   // assets/heroes/<id>.webp: 1024x1024, 256px cells, facing right.
   // row 1 idle, row 2 normal attack, row 3 mana skill power-up, row 4 skill release and recover.
-  // [feet line, body centre] in cell pixels, measured from each sheet's idle row.
-  var SHEET_FIT = { abyssal: [238, 121], acolyte: [239, 129], alchemist: [239, 129], archer: [238, 121], archon: [238, 119], bastion: [240, 125], binder: [239, 118], calamity: [242, 119], captain: [240, 118], cyber: [241, 138], dragon: [238, 119], duelist: [239, 138], eternity: [240, 127], forgemaster: [240, 134], foxshaman: [242, 115], frost: [240, 121], golem: [240, 125], gravekid: [240, 134], heavenfist: [241, 126], ironwolf: [242, 121], legion: [241, 119], leviathan: [233, 126], mechrider: [242, 127], monkey: [225, 124], monkeyking: [244, 124], ninja: [239, 134], paladin: [240, 119], phoenix: [228, 97], reaper: [241, 115], sage: [240, 121], shadowhunter: [239, 132], sovereign: [240, 122], spark: [240, 120], squire: [240, 118], summoner: [245, 126], swordgod: [240, 123], tyrant: [240, 118], warden: [240, 126], weaver: [241, 124], wyvern: [225, 108] };
+  // [feet line, body centre, launch x, launch y] in cell pixels: feet and centre measured
+  // from the idle row, the launch point (weapon, hand or mouth) from the hit frame (frame 6)
+  var SHEET_FIT = { abyssal: [238, 121, 227, 149], acolyte: [239, 129, 223, 150], alchemist: [239, 129, 225, 136], archer: [238, 121, 240, 148], archon: [238, 119, 227, 149], bastion: [240, 125, 211, 166], binder: [239, 118, 238, 153], calamity: [242, 119, 222, 159], captain: [240, 118, 237, 127], cyber: [241, 138, 240, 167], dragon: [238, 119, 240, 150], duelist: [239, 138, 231, 128], eternity: [240, 127, 240, 138], forgemaster: [240, 134, 235, 173], foxshaman: [242, 115, 232, 133], frost: [240, 121, 240, 137], golem: [240, 125, 231, 169], gravekid: [240, 134, 240, 184], heavenfist: [241, 126, 236, 157], ironwolf: [242, 121, 226, 162], legion: [241, 119, 232, 158], leviathan: [233, 126, 240, 122], mechrider: [242, 127, 240, 169], monkey: [225, 124, 211, 161], monkeyking: [244, 124, 218, 162], ninja: [239, 134, 234, 152], paladin: [240, 119, 235, 156], phoenix: [228, 97, 235, 155], reaper: [241, 115, 230, 158], sage: [240, 121, 240, 141], shadowhunter: [239, 132, 231, 128], sovereign: [240, 122, 233, 148], spark: [240, 120, 240, 141], squire: [240, 118, 239, 132], summoner: [245, 126, 227, 165], swordgod: [240, 123, 239, 128], tyrant: [240, 118, 239, 128], warden: [240, 126, 214, 172], weaver: [241, 124, 240, 192], wyvern: [225, 108, 236, 156] };
   var SPRITE_K = 0.23, SPRITE_CAST = 1, SPRITE_SIZE = { calamity: 1.15, weaver: 1.05 };
   var SPRITE_HEROES = {};
-  for (const [id, [feet, cx]] of Object.entries(SHEET_FIT)) {
+  for (const [id, [feet, cx, hx, hy]] of Object.entries(SHEET_FIT)) {
     const img = new Image();
     img.onload = () => refreshPortrait(id);
     img.src = `assets/heroes/${id}.webp`;
-    SPRITE_HEROES[id] = { img, feet, cx, k: SPRITE_K * (SPRITE_SIZE[id] ?? 1) };
+    SPRITE_HEROES[id] = { img, feet, cx, hx, hy, k: SPRITE_K * (SPRITE_SIZE[id] ?? 1) };
   }
   var castTime = (id) => SPRITE_HEROES[id] ? SPRITE_CAST : 0.5;
+  // attacks and skills follow the sheet: a normal attack lands on the hit frame (frame 6)
+  // and a mana skill fires on the first release frame (frame 13)
+  var SPRITE_HIT = 0.28;
+  var hitDelay = (u) => SPRITE_HIT * (u.sprPlay ?? SPRITE_ATTACK_PLAY);
+  var skillDelay = () => SPRITE_CAST * SPRITE_POWER;
+  function launchPoint(s2, i, u, cp) {
+    // the weapon, hand or mouth of a sprite hero on its hit frame, in board coordinates
+    const sp = SPRITE_HEROES[u.hero], cell = s2.cells[i];
+    const o = unitOffset(cell.units.length, Math.max(0, cell.units.indexOf(u))), sc = o.s * 0.92;
+    return { x: cp.x + o.x + (sp.hx - sp.cx) * sp.k * sc, y: cp.y + o.y + (19 + (sp.hy - sp.feet) * sp.k) * sc };
+  }
   // ---------- sprite animator: turns the 16 sheet frames into smooth motion ----------
   // Each clip gives a float position along its frames; the two frames around it are
   // cross-faded near the end of each frame, a light procedural motion (lunge, swell,
@@ -14837,7 +14887,8 @@
       cell.units.forEach((u, k) => {
         const o = unitOffset(n, k);
         let ux = p.x + o.x, uy = p.y + o.y, sc = o.s * 0.92;
-        if (u.anim > 0 && u.ax !== void 0) {
+        if (u.anim > 0 && u.ax !== void 0 && !SPRITE_HEROES[u.hero]) {
+          // sprite heroes lunge inside their own animation instead
           const l = Math.sin((1 - u.anim / 0.18) * Math.PI) * 7;
           ux += u.ax * l;
           uy += (u.ay ?? 0) * l;
@@ -15082,6 +15133,7 @@
       c.restore();
     }
     for (const p of s2.projs) {
+      if (p.wait > 0) continue;
       const m = s2.monsters.find((mm) => mm.id === p.target);
       const ang = m ? Math.atan2(m.y - p.y, m.x - p.x) : 0;
       if (p.big) {
@@ -16228,7 +16280,7 @@
       this.swipes = this.swipes.filter((w) => (w.t += dt) < 0.2);
       this.charges = this.charges.filter((c) => (c.t += dt) < 0.55);
       if (!this.low) for (const pr of s2.projs) {
-        if (Math.random() < 0.8) this.add({ kind: "trail", x: pr.x, y: pr.y, max: pr.big ? 0.35 : 0.22, size: pr.big ? 5 : 3, color: trailColor(pr.kind) });
+        if (!(pr.wait > 0) && Math.random() < 0.8) this.add({ kind: "trail", x: pr.x, y: pr.y, max: pr.big ? 0.35 : 0.22, size: pr.big ? 5 : 3, color: trailColor(pr.kind) });
       }
     }
     // ---------- drawing in board space (under the overlays) ----------
