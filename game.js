@@ -8159,21 +8159,24 @@
       c.restore();
     }
   });
-  // ---------- sprite heroes: drawn from a sprite strip instead of code ----------
-  // strip of 15 frames, 140 x 170 each: 0-2 idle, 3 attack, 5-9 rage, 9-11 barrage throws, 12-14 calm down
-  var SPRITE_HEROES = { monkey: { src: "assets/heroes/monkey.png", w: 140, h: 170, feet: 147, k: 0.62, cast: 1.4 } };
-  for (const sp of Object.values(SPRITE_HEROES)) {
-    sp.img = new Image();
-    sp.img.src = sp.src;
+  // ---------- sprite heroes: drawn from a 4x4 sprite sheet instead of code ----------
+  // assets/heroes/<id>.webp: 1024x1024, 256px cells, facing right.
+  // row 1 idle, row 2 normal attack, row 3 mana skill power-up, row 4 skill release and recover.
+  // [feet line, body centre] in cell pixels, measured from each sheet's idle row.
+  var SHEET_FIT = { abyssal: [238, 121], acolyte: [239, 129], alchemist: [239, 129], archer: [238, 121], archon: [238, 119], bastion: [240, 125], binder: [239, 118], calamity: [242, 119], captain: [240, 118], cyber: [241, 138], dragon: [238, 119], duelist: [239, 138], eternity: [240, 127], forgemaster: [240, 134], foxshaman: [242, 115], frost: [240, 121], golem: [240, 125], gravekid: [240, 134], heavenfist: [241, 126], ironwolf: [242, 121], legion: [241, 119], leviathan: [233, 126], mechrider: [242, 127], monkey: [225, 124], monkeyking: [244, 124], ninja: [239, 134], paladin: [240, 119], phoenix: [228, 97], reaper: [241, 115], sage: [240, 121], shadowhunter: [239, 132], sovereign: [240, 122], spark: [240, 120], squire: [240, 118], summoner: [245, 126], swordgod: [240, 123], tyrant: [240, 118], warden: [240, 126], weaver: [241, 124], wyvern: [225, 108] };
+  var SPRITE_K = 0.28, SPRITE_CAST = 1, SPRITE_SIZE = { calamity: 1.15, weaver: 1.05 };
+  var SPRITE_HEROES = {};
+  for (const [id, [feet, cx]] of Object.entries(SHEET_FIT)) {
+    const img = new Image();
+    img.onload = () => refreshPortrait(id);
+    img.src = `assets/heroes/${id}.webp`;
+    SPRITE_HEROES[id] = { img, feet, cx, k: SPRITE_K * (SPRITE_SIZE[id] ?? 1) };
   }
-  var castTime = (id) => SPRITE_HEROES[id]?.cast ?? 0.5;
+  var castTime = (id) => SPRITE_HEROES[id] ? SPRITE_CAST : 0.5;
   function drawSpriteHero(c, id, sp, x, y, s2, t2, anim, aura, cast) {
-    let f = [0, 1, 2, 1][Math.floor(t2 * 3) % 4];
-    if (cast > 0) {
-      // only the mana skill transforms him: rage up, throw bananas through the barrage, then calm down
-      const el = sp.cast - cast;
-      f = el < 0.45 ? 5 + Math.min(4, Math.floor(el / 0.09)) : el < 1.05 ? [9, 10, 11][Math.floor((el - 0.45) / 0.1) % 3] : 12 + Math.min(2, Math.floor((el - 1.05) / 0.12));
-    } else if (anim > 0) f = 3;
+    let f = Math.floor(Math.max(0, t2) * 5) % 4;
+    if (cast > 0) f = 8 + clamp(Math.floor((1 - cast / SPRITE_CAST) * 8), 0, 7);
+    else if (anim > 0) f = 4 + clamp(Math.floor((1 - anim / 0.18) * 4), 0, 3);
     c.save();
     c.translate(x, y);
     c.scale(s2, s2);
@@ -8185,7 +8188,8 @@
       c.lineWidth = 2.2;
       c.stroke();
     }
-    c.drawImage(sp.img, f * sp.w, 0, sp.w, sp.h, -sp.w / 2 * sp.k, 19 - sp.feet * sp.k, sp.w * sp.k, sp.h * sp.k);
+    const k = sp.k;
+    c.drawImage(sp.img, f % 4 * 256, (f >> 2) * 256, 256, 256, -sp.cx * k, 19 - sp.feet * k, 256 * k, 256 * k);
     c.restore();
   }
   function drawHero(c, id, x, y, s2, t2, anim = 0, aura = true, cast = 0, haste = 0) {
@@ -16970,6 +16974,14 @@
     drawHero(c, id, PORTRAIT_PX / 2, PORTRAIT_PX / 2 + PORTRAIT_PX * 0.08, PORTRAIT_PX / 52, 0.6, 0, true);
     portraitCache.set(id, cv2);
     return cv2;
+  }
+  function refreshPortrait(id) {
+    // a sheet finished loading: redraw its cached portrait and any already on screen
+    portraitCache.delete(id);
+    document.querySelectorAll(`[data-portrait="${id}"]`).forEach((el) => {
+      const old = el.querySelector("canvas");
+      if (old) old.replaceWith(portrait(id, Number(el.dataset.size || 52), el.dataset.locked === "1"));
+    });
   }
   function portrait(id, size, locked = false) {
     const src = portraitCache.get(id) ?? renderPortrait(id);
