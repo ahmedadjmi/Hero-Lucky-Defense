@@ -8050,27 +8050,62 @@
   // cross-faded near the end of each frame, a light procedural motion (lunge, swell,
   // breath) bridges the poses, and switching clips fades from the last pose drawn.
   var SPRITE_IDLE = [0, 1, 2, 3, 2, 1], SPRITE_IDLE_FPS = 6;
-  var SPRITE_ATTACK = 0.18, SPRITE_POWER = 0.4, SPRITE_FADE = 0.07;
+  var SPRITE_ATTACK = 0.18, SPRITE_ATTACK_PLAY = 0.36, SPRITE_POWER = 0.4, SPRITE_FADE = 0.07;
   var smooth01 = (v2) => v2 <= 0 ? 0 : v2 >= 1 ? 1 : v2 * v2 * (3 - 2 * v2);
   var nowS = () => performance.now() / 1e3;
-  function spritePose(t2, anim, cast) {
-    // returns the clip, the two frames to show, how much of the second, and the body motion
-    if (cast > 0) {
-      const p = clamp(1 - cast / SPRITE_CAST, 0, 0.9999);
-      const q = p < SPRITE_POWER ? p / SPRITE_POWER * 4 : 4 + (p - SPRITE_POWER) / (1 - SPRITE_POWER) * 4;
-      const i = Math.floor(q);
-      const swell = p < SPRITE_POWER ? smooth01(p / SPRITE_POWER) : 1 - smooth01((p - SPRITE_POWER) / (1 - SPRITE_POWER) * 1.4);
-      const kick = p >= SPRITE_POWER ? Math.max(0, 1 - (p - SPRITE_POWER) / 0.12) : 0;
-      return { clip: 2, a: 8 + i, b: i < 7 ? 9 + i : SPRITE_IDLE[0], mix: q - i, soft: i === 3 ? 0 : 0.22, sx: 1 + 0.06 * swell + 0.05 * kick, sy: 1 + 0.06 * swell - 0.03 * kick, dx: 2 * kick };
-    }
-    if (anim > 0) {
-      const p = clamp(1 - anim / SPRITE_ATTACK, 0, 0.9999), q = p * 4, i = Math.floor(q);
-      const lunge = Math.sin(Math.min(1, p * 1.6) * Math.PI);
-      return { clip: 1, a: 4 + i, b: i < 3 ? 5 + i : SPRITE_IDLE[0], mix: q - i, soft: 0.25, sx: 1 + 0.03 * lunge, sy: 1 - 0.02 * lunge, dx: 2.2 * lunge };
-    }
-    const q = Math.max(0, t2) * SPRITE_IDLE_FPS, i = Math.floor(q), n = SPRITE_IDLE.length;
+  // the three clips; each takes its progress and returns the frames to show, how much of
+  // the next one (mix), how soft the cross-fade is, and the body motion
+  function castPose(p) {
+    p = clamp(p, 0, 0.9999);
+    const q = p < SPRITE_POWER ? p / SPRITE_POWER * 4 : 4 + (p - SPRITE_POWER) / (1 - SPRITE_POWER) * 4;
+    const i = Math.floor(q);
+    const swell = p < SPRITE_POWER ? smooth01(p / SPRITE_POWER) : 1 - smooth01((p - SPRITE_POWER) / (1 - SPRITE_POWER) * 1.4);
+    const kick = p >= SPRITE_POWER ? Math.max(0, 1 - (p - SPRITE_POWER) / 0.12) : 0;
+    return { clip: 2, a: 8 + i, b: i < 7 ? 9 + i : SPRITE_IDLE[0], mix: q - i, soft: i === 3 ? 0 : 0.22, sx: 1 + 0.06 * swell + 0.05 * kick, sy: 1 + 0.06 * swell - 0.03 * kick, dx: 2 * kick };
+  }
+  function attackPose(p) {
+    p = clamp(p, 0, 0.9999);
+    const q = p * 4, i = Math.floor(q);
+    const lunge = Math.sin(Math.min(1, p * 1.6) * Math.PI);
+    return { clip: 1, a: 4 + i, b: i < 3 ? 5 + i : SPRITE_IDLE[0], mix: q - i, soft: 0.35, sx: 1 + 0.03 * lunge, sy: 1 - 0.02 * lunge, dx: 2.2 * lunge };
+  }
+  function idlePose(time) {
+    const q = Math.max(0, time) * SPRITE_IDLE_FPS, i = Math.floor(q), n = SPRITE_IDLE.length;
     const breath = Math.sin(q / n * Math.PI * 2);
     return { clip: 0, a: SPRITE_IDLE[i % n], b: SPRITE_IDLE[(i + 1) % n], mix: q - i, soft: 0.5, sx: 1 - 0.006 * breath, sy: 1 + 0.012 * breath, dx: 0 };
+  }
+  // without a unit to remember state (menus, cut-ins) the game's own timers drive the clips
+  var spritePose = (t2, anim, cast) => cast > 0 ? castPose(1 - cast / SPRITE_CAST) : anim > 0 ? attackPose(1 - anim / SPRITE_ATTACK) : idlePose(t2);
+  function unitPose(st, t2, anim, cast, now) {
+    // on the board each unit keeps its own clock, so an attack always plays in full
+    // (the game's attack timer is short and runs faster with hero level) and idle
+    // starts again from the standing pose that ends every attack and skill
+    if (anim > (st.sprAnim ?? 0) + 0.01) {
+      // a new attack: fast attackers get a shorter clip that fits the gap between hits
+      if (st.sprHit != null) st.sprPlay = clamp((now - st.sprHit) * 0.9, 0.2, SPRITE_ATTACK_PLAY);
+      st.sprHit = now;
+      if (st.sprAtk == null || (now - st.sprAtk) / (st.sprPlay ?? SPRITE_ATTACK_PLAY) > 0.7) {
+        if (st.sprAtk != null) st.sprRestart = true;
+        st.sprAtk = now;
+      }
+    }
+    st.sprAnim = anim;
+    if (cast > 0) {
+      st.sprAtk = null;
+      st.sprCast = true;
+      return castPose(1 - cast / SPRITE_CAST);
+    }
+    if (st.sprCast) {
+      st.sprCast = false;
+      st.sprIdle = now;
+    }
+    if (st.sprAtk != null) {
+      const p = (now - st.sprAtk) / (st.sprPlay ?? SPRITE_ATTACK_PLAY);
+      if (p < 1) return attackPose(p);
+      st.sprAtk = null;
+      st.sprIdle = now;
+    }
+    return idlePose(st.sprIdle != null ? now - st.sprIdle : t2);
   }
   function spriteSource(sp, px) {
     // a pre-shrunk copy of the sheet close to the size on screen: cleaner edges, cheaper draws
@@ -8104,14 +8139,16 @@
     spriteFrame(c, src, n, pose.b, sp, alpha * m);
   }
   function drawSpriteHero(c, id, sp, x, y, s2, t2, anim, aura, cast, st) {
-    const pose = spritePose(t2, anim, cast);
+    const now = nowS();
+    const pose = st ? unitPose(st, t2, anim, cast, now) : spritePose(t2, anim, cast);
     let from = null, fk = 1;
     if (st) {
       // fade from the previous clip's last pose when the clip changes
-      const now = nowS();
-      if (st.sprClip !== pose.clip) {
+      // (or when an attack starts again before the last one finished)
+      if (st.sprClip !== pose.clip || st.sprRestart) {
         if (st.sprClip !== void 0 && st.sprPose) st.sprFrom = { pose: st.sprPose, t: now };
         st.sprClip = pose.clip;
+        st.sprRestart = false;
       }
       if (st.sprFrom) {
         fk = smooth01((now - st.sprFrom.t) / SPRITE_FADE);
