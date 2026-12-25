@@ -8173,10 +8173,81 @@
     SPRITE_HEROES[id] = { img, feet, cx, k: SPRITE_K * (SPRITE_SIZE[id] ?? 1) };
   }
   var castTime = (id) => SPRITE_HEROES[id] ? SPRITE_CAST : 0.5;
-  function drawSpriteHero(c, id, sp, x, y, s2, t2, anim, aura, cast) {
-    let f = Math.floor(Math.max(0, t2) * 5) % 4;
-    if (cast > 0) f = 8 + clamp(Math.floor((1 - cast / SPRITE_CAST) * 8), 0, 7);
-    else if (anim > 0) f = 4 + clamp(Math.floor((1 - anim / 0.18) * 4), 0, 3);
+  // ---------- sprite animator: turns the 16 sheet frames into smooth motion ----------
+  // Each clip gives a float position along its frames; the two frames around it are
+  // cross-faded near the end of each frame, a light procedural motion (lunge, swell,
+  // breath) bridges the poses, and switching clips fades from the last pose drawn.
+  var SPRITE_IDLE = [0, 1, 2, 3, 2, 1], SPRITE_IDLE_FPS = 6;
+  var SPRITE_ATTACK = 0.18, SPRITE_POWER = 0.4, SPRITE_FADE = 0.07;
+  var smooth01 = (v2) => v2 <= 0 ? 0 : v2 >= 1 ? 1 : v2 * v2 * (3 - 2 * v2);
+  var nowS = () => performance.now() / 1e3;
+  function spritePose(t2, anim, cast) {
+    // returns the clip, the two frames to show, how much of the second, and the body motion
+    if (cast > 0) {
+      const p = clamp(1 - cast / SPRITE_CAST, 0, 0.9999);
+      const q = p < SPRITE_POWER ? p / SPRITE_POWER * 4 : 4 + (p - SPRITE_POWER) / (1 - SPRITE_POWER) * 4;
+      const i = Math.floor(q);
+      const swell = p < SPRITE_POWER ? smooth01(p / SPRITE_POWER) : 1 - smooth01((p - SPRITE_POWER) / (1 - SPRITE_POWER) * 1.4);
+      const kick = p >= SPRITE_POWER ? Math.max(0, 1 - (p - SPRITE_POWER) / 0.12) : 0;
+      return { clip: 2, a: 8 + i, b: i < 7 ? 9 + i : SPRITE_IDLE[0], mix: q - i, soft: i === 3 ? 0 : 0.22, sx: 1 + 0.06 * swell + 0.05 * kick, sy: 1 + 0.06 * swell - 0.03 * kick, dx: 2 * kick };
+    }
+    if (anim > 0) {
+      const p = clamp(1 - anim / SPRITE_ATTACK, 0, 0.9999), q = p * 4, i = Math.floor(q);
+      const lunge = Math.sin(Math.min(1, p * 1.6) * Math.PI);
+      return { clip: 1, a: 4 + i, b: i < 3 ? 5 + i : SPRITE_IDLE[0], mix: q - i, soft: 0.25, sx: 1 + 0.03 * lunge, sy: 1 - 0.02 * lunge, dx: 2.2 * lunge };
+    }
+    const q = Math.max(0, t2) * SPRITE_IDLE_FPS, i = Math.floor(q), n = SPRITE_IDLE.length;
+    const breath = Math.sin(q / n * Math.PI * 2);
+    return { clip: 0, a: SPRITE_IDLE[i % n], b: SPRITE_IDLE[(i + 1) % n], mix: q - i, soft: 0.5, sx: 1 - 0.006 * breath, sy: 1 + 0.012 * breath, dx: 0 };
+  }
+  function spriteSource(sp, px) {
+    // a pre-shrunk copy of the sheet close to the size on screen: cleaner edges, cheaper draws
+    const lv = px > 190 ? 0 : px > 95 ? 1 : 2;
+    if (lv === 0) return [sp.img, 256];
+    sp.mips ??= [];
+    if (!sp.mips[lv]) {
+      // halve one step at a time (1024 -> 512 -> 256) for a clean downscale
+      const src = lv === 1 ? sp.img : spriteSource(sp, 120)[0], w = 2048 >> lv;
+      const cv2 = document.createElement("canvas");
+      cv2.width = cv2.height = w / 2;
+      const c = cv2.getContext("2d");
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = "high";
+      c.drawImage(src, 0, 0, w, w, 0, 0, w / 2, w / 2);
+      sp.mips[lv] = cv2;
+    }
+    return [sp.mips[lv], 256 >> lv];
+  }
+  function spriteFrame(c, src, n, f, sp, alpha) {
+    if (alpha <= 0.01) return;
+    c.globalAlpha = alpha;
+    const k = sp.k;
+    c.drawImage(src, f % 4 * n, (f >> 2) * n, n, n, -sp.cx * k, -sp.feet * k, 256 * k, 256 * k);
+  }
+  function spritePoseDraw(c, src, n, sp, pose, alpha) {
+    // the next frame only fades in over the last part of each frame (soft), so poses stay
+    // crisp; big pose jumps (soft 0) cut cleanly instead of ghosting
+    const m = pose.soft > 0 ? smooth01((pose.mix - 1 + pose.soft) / pose.soft) : 0;
+    spriteFrame(c, src, n, pose.a, sp, alpha);
+    spriteFrame(c, src, n, pose.b, sp, alpha * m);
+  }
+  function drawSpriteHero(c, id, sp, x, y, s2, t2, anim, aura, cast, st) {
+    const pose = spritePose(t2, anim, cast);
+    let from = null, fk = 1;
+    if (st) {
+      // fade from the previous clip's last pose when the clip changes
+      const now = nowS();
+      if (st.sprClip !== pose.clip) {
+        if (st.sprClip !== void 0 && st.sprPose) st.sprFrom = { pose: st.sprPose, t: now };
+        st.sprClip = pose.clip;
+      }
+      if (st.sprFrom) {
+        fk = smooth01((now - st.sprFrom.t) / SPRITE_FADE);
+        if (fk >= 1) st.sprFrom = null;
+        else from = st.sprFrom.pose;
+      }
+      st.sprPose = pose;
+    }
     c.save();
     c.translate(x, y);
     c.scale(s2, s2);
@@ -8188,13 +8259,23 @@
       c.lineWidth = 2.2;
       c.stroke();
     }
-    const k = sp.k;
-    c.drawImage(sp.img, f % 4 * 256, (f >> 2) * 256, 256, 256, -sp.cx * k, 19 - sp.feet * k, 256 * k, 256 * k);
+    // body motion is applied around the feet so the hero stays planted on the ring
+    const ease = (a, b) => from ? a + (b - a) * fk : b;
+    c.translate(ease(from?.dx, pose.dx), 19);
+    c.scale(ease(from?.sx, pose.sx), ease(from?.sy, pose.sy));
+    const m = c.getTransform();
+    const [src, n] = spriteSource(sp, 256 * sp.k * Math.hypot(m.a, m.b));
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    if (from) {
+      spritePoseDraw(c, src, n, sp, from, 1);
+      spritePoseDraw(c, src, n, sp, pose, fk);
+    } else spritePoseDraw(c, src, n, sp, pose, 1);
     c.restore();
   }
-  function drawHero(c, id, x, y, s2, t2, anim = 0, aura = true, cast = 0, haste = 0) {
+  function drawHero(c, id, x, y, s2, t2, anim = 0, aura = true, cast = 0, haste = 0, st = null) {
     const sp = SPRITE_HEROES[id];
-    if (sp && sp.img.complete && sp.img.naturalWidth) return drawSpriteHero(c, id, sp, x, y, s2, t2, anim, aura, cast);
+    if (sp && sp.img.complete && sp.img.naturalWidth) return drawSpriteHero(c, id, sp, x, y, s2, t2, anim, aura, cast, st);
     const def = HERO_BY_ID[id];
     const L = LOOKS2[id];
     const g = GEAR[id] || {};
@@ -14863,7 +14944,7 @@
             sc *= 1 + Math.sin(b * Math.PI) * 0.22 * (1 - b);
           }
         }
-        drawHero(c, u.hero, ux, uy, sc, t2 + i * 0.7 + k, u.anim, true, u.cast ?? 0, u.haste ?? 0);
+        drawHero(c, u.hero, ux, uy, sc, t2 + i * 0.7 + k, u.anim, true, u.cast ?? 0, u.haste ?? 0, u);
         c.globalAlpha = 1;
         if (u.pop && u.pop > 0.22 && u.pop < 0.25) v2.juice?.burst(ux, uy + 16, "#ffffff", 6, 70, "smoke", 5);
         const bw = 18 * o.s, by = uy + 22 * o.s;
