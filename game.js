@@ -8081,7 +8081,7 @@
     const img = new Image();
     img.onload = () => refreshPortrait(id);
     img.src = `assets/heroes/${id}.webp`;
-    SPRITE_HEROES[id] = { img, feet, cx, hx, hy, k: SPRITE_K * (SPRITE_SIZE[id] ?? 1) };
+    SPRITE_HEROES[id] = { id, img, feet, cx, hx, hy, k: SPRITE_K * (SPRITE_SIZE[id] ?? 1) };
   }
   var castTime = (id) => SPRITE_HEROES[id] ? SPRITE_CAST : 0.5;
   // attacks and skills follow the sheet: a normal attack lands on the hit frame (frame 6)
@@ -8099,7 +8099,20 @@
   // Each clip gives a float position along its frames; the two frames around it are
   // cross-faded near the end of each frame, a light procedural motion (lunge, swell,
   // breath) bridges the poses, and switching clips fades from the last pose drawn.
-  var SPRITE_IDLE = [0, 1, 2, 3, 2, 1], SPRITE_IDLE_FPS = 6;
+  // idle: most sheets change the whole pose between their idle frames (the spider's legs
+  // step, figures shift), which reads as moving when looped. They hold the standing
+  // frame and breathe instead. Sheets whose idle frames stay close loop them slowly,
+  // each frame lined up on the feet and body centre ([dx, dy] in cell pixels).
+  var SPRITE_IDLE = [0, 1, 2, 3, 2, 1], SPRITE_IDLE_FPS = 3, SPRITE_BREATH = 2.4;
+  var SPRITE_IDLE_LOOP = {
+    calamity: [[0, 0], [-0.4, -2], [1, -1], [0.8, -1]],
+    duelist: [[0, 0], [-0.6, -1], [-1.6, 0], [0.4, 0]],
+    legion: [[0, 0], [0.5, -1], [0.6, 1], [0.6, 0]],
+    ninja: [[0, 0], [1.1, -2], [0.5, 0], [0.9, 0]],
+    reaper: [[0, 0], [0.2, 0], [0, 1], [0.3, 0]],
+    shadowhunter: [[0, 0], [-0.2, 0], [-1.6, 0], [0.6, 0]]
+  };
+  var SPRITE_HOVER = ["phoenix", "wyvern", "leviathan", "dragon", "monkeyking"];
   var SPRITE_ATTACK = 0.18, SPRITE_ATTACK_PLAY = 0.36, SPRITE_POWER = 0.4, SPRITE_FADE = 0.07;
   var smooth01 = (v2) => v2 <= 0 ? 0 : v2 >= 1 ? 1 : v2 * v2 * (3 - 2 * v2);
   var nowS = () => performance.now() / 1e3;
@@ -8119,14 +8132,18 @@
     const lunge = Math.sin(Math.min(1, p * 1.6) * Math.PI);
     return { clip: 1, a: 4 + i, b: i < 3 ? 5 + i : SPRITE_IDLE[0], mix: q - i, soft: 0.35, sx: 1 + 0.03 * lunge, sy: 1 - 0.02 * lunge, dx: 2.2 * lunge };
   }
-  function idlePose(time) {
-    const q = Math.max(0, time) * SPRITE_IDLE_FPS, i = Math.floor(q), n = SPRITE_IDLE.length;
-    const breath = Math.sin(q / n * Math.PI * 2);
-    return { clip: 0, a: SPRITE_IDLE[i % n], b: SPRITE_IDLE[(i + 1) % n], mix: q - i, soft: 0.5, sx: 1 - 0.006 * breath, sy: 1 + 0.012 * breath, dx: 0 };
+  function idlePose(time, id) {
+    time = Math.max(0, time);
+    const breath = Math.sin(time / SPRITE_BREATH * Math.PI * 2);
+    const dy = SPRITE_HOVER.includes(id) ? -1.6 * Math.sin(time / (SPRITE_BREATH * 1.3) * Math.PI * 2) : 0;
+    const base = { clip: 0, a: 0, b: 0, mix: 0, soft: 0, sx: 1 - 0.008 * breath, sy: 1 + 0.018 * breath, dx: 0, dy };
+    if (!SPRITE_IDLE_LOOP[id]) return base;
+    const q = time * SPRITE_IDLE_FPS, i = Math.floor(q), n = SPRITE_IDLE.length;
+    return { ...base, a: SPRITE_IDLE[i % n], b: SPRITE_IDLE[(i + 1) % n], mix: q - i, soft: 1, sx: 1 - 0.004 * breath, sy: 1 + 0.009 * breath };
   }
   // without a unit to remember state (menus, cut-ins) the game's own timers drive the clips
-  var spritePose = (t2, anim, cast) => cast > 0 ? castPose(1 - cast / SPRITE_CAST) : anim > 0 ? attackPose(1 - anim / SPRITE_ATTACK) : idlePose(t2);
-  function unitPose(st, t2, anim, cast, now) {
+  var spritePose = (t2, anim, cast, id) => cast > 0 ? castPose(1 - cast / SPRITE_CAST) : anim > 0 ? attackPose(1 - anim / SPRITE_ATTACK) : idlePose(t2, id);
+  function unitPose(st, t2, anim, cast, now, id) {
     // on the board each unit keeps its own clock, so an attack always plays in full
     // (the game's attack timer is short and runs faster with hero level) and idle
     // starts again from the standing pose that ends every attack and skill
@@ -8155,11 +8172,11 @@
       st.sprAtk = null;
       st.sprIdle = now;
     }
-    return idlePose(st.sprIdle != null ? now - st.sprIdle : t2);
+    return idlePose(st.sprIdle != null ? now - st.sprIdle : t2, id);
   }
   function spriteSource(sp, px) {
     // a pre-shrunk copy of the sheet close to the size on screen: cleaner edges, cheaper draws
-    const lv = px > 190 ? 0 : px > 95 ? 1 : 2;
+    const lv = px > 128 ? 0 : px > 64 ? 1 : 2;
     if (lv === 0) return [sp.img, 256];
     sp.mips ??= [];
     if (!sp.mips[lv]) {
@@ -8178,8 +8195,8 @@
   function spriteFrame(c, src, n, f, sp, alpha) {
     if (alpha <= 0.01) return;
     c.globalAlpha = alpha;
-    const k = sp.k;
-    c.drawImage(src, f % 4 * n, (f >> 2) * n, n, n, -sp.cx * k, -sp.feet * k, 256 * k, 256 * k);
+    const k = sp.k, o = f < 4 ? SPRITE_IDLE_LOOP[sp.id]?.[f] : null;
+    c.drawImage(src, f % 4 * n, (f >> 2) * n, n, n, (-sp.cx + (o?.[0] ?? 0)) * k, (-sp.feet + (o?.[1] ?? 0)) * k, 256 * k, 256 * k);
   }
   function spritePoseDraw(c, src, n, sp, pose, alpha) {
     // the next frame only fades in over the last part of each frame (soft), so poses stay
@@ -8190,7 +8207,7 @@
   }
   function drawSpriteHero(c, id, sp, x, y, s2, t2, anim, aura, cast, st) {
     const now = nowS();
-    const pose = st ? unitPose(st, t2, anim, cast, now) : spritePose(t2, anim, cast);
+    const pose = st ? unitPose(st, t2, anim, cast, now, id) : spritePose(t2, anim, cast, id);
     let from = null, fk = 1;
     if (st) {
       // fade from the previous clip's last pose when the clip changes
@@ -8220,7 +8237,7 @@
     }
     // body motion is applied around the feet so the hero stays planted on the ring
     const ease = (a, b) => from ? a + (b - a) * fk : b;
-    c.translate(ease(from?.dx, pose.dx), 19);
+    c.translate(ease(from?.dx, pose.dx), 19 + ease(from?.dy ?? 0, pose.dy ?? 0));
     c.scale(ease(from?.sx, pose.sx), ease(from?.sy, pose.sy));
     const m = c.getTransform();
     const [src, n] = spriteSource(sp, 256 * sp.k * Math.hypot(m.a, m.b));
