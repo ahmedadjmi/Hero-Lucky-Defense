@@ -2406,7 +2406,9 @@
     };
     let ly = cp.y - 34;
     for (let guard = 0; guard < 6 && s2.fx.some((f) => f.kind === "text" && f.t < 0.9 && Math.abs(f.x - cp.x) < 80 && Math.abs(f.y - ly) < 15); guard++) ly -= 16;
-    s2.fx.push({ kind: "text", x: cp.x, y: ly, t: 0, life: 1.1, text: sk.name, color: col });
+    // only legendary and mythic skills show their name, at most 2 at a time, so a big fight stays readable
+    if (def.rarity >= 3 && s2.fx.filter((f) => f.kind === "text" && f.skillName && f.t < 0.9).length < 2)
+      s2.fx.push({ kind: "text", x: cp.x, y: ly, t: 0, life: 1.1, text: sk.name, color: col, skillName: 1 });
     snd(s2, "skill:" + sk.kind);
     const fx = (sub, x, y, life, extra = {}) => s2.fx.push({ kind: "skill", sub, x, y, t: 0, life, r: sk.r, sx: cp.x, sy: cp.y, color: col, ...extra });
     const later = (delay, x, y, r, target, boom) => s2.strikes.push({ t: delay, x, y, r, dmg: D, hero: def.id, eff, target, boom });
@@ -2424,7 +2426,7 @@
     }, { m: t2, n: 0 }).m;
     // a marker drawn on each monster a skill touches, so every hit is easy to see
     const mark = (ms, style, delay, life, color) => {
-      for (const m of ms.slice(0, 30)) s2.fx.push({ kind: "skill", sub: "mark", style, mid: m.id, x: m.x, y: m.y, t: -delay, life, color, seed: Math.random() * 9 });
+      for (const m of ms.slice(0, 12)) s2.fx.push({ kind: "skill", sub: "mark", style, mid: m.id, x: m.x, y: m.y, t: -delay, life, color, seed: Math.random() * 9 });
     };
     // a glowing area on the road and a burst on each monster inside it
     const zone = (x, y, r, color, delay, life = 0.7, style = "burst") => {
@@ -2435,7 +2437,7 @@
     const buffed = (r, color, power = false) => s2.cells.forEach((c3, j) => {
       const q = cellCenter(j);
       if (!c3.units.length || (q.x - cp.x) ** 2 + (q.y - cp.y) ** 2 > r * r) return;
-      s2.fx.push({ kind: "skill", sub: "hasted", x: q.x, y: q.y, t: -0.05 * j % 0.3, life: 1.1, color, power });
+      s2.fx.push({ kind: "skill", sub: "hasted", x: q.x, y: q.y, t: -0.05 * j % 0.3, life: 0.8, color, power });
     });
     switch (sk.kind) {
       case "whirl":
@@ -3097,7 +3099,7 @@
     damage(s2, target, p.dmg, def, true, p.crit);
     // heroes with an attack sheet show its impact frames instead of the drawn hit effects
     const sheetHit = !!ATTACK_SIZE[def.id];
-    if (sheetHit) s2.fx.push({ kind: "atk", hero: def.id, x: target.x, y: target.y - 4, t: 0, life: 0.34, size: attackHitSize(def) * (p.big ? 1.3 : 1) });
+    if (sheetHit) s2.fx.push({ kind: "atk", hero: def.id, x: target.x, y: target.y - 4, t: 0, life: 0.34, size: attackHitSize(def) * fxTier(def.id).atk * (p.big ? 1.3 : 1) });
     else vfx(s2, { k: "hit", x: target.x, y: target.y, color: projColor(p.kind), crit: p.crit, big: !!p.big || def.rarity >= 3 });
     if (!sheetHit && p.kind === "fin") s2.fx.push({ kind: "skill", sub: "bite", x: target.x, y: target.y - 4, t: 0, life: 0.6, r: def.splash ?? 40, color: "#5ab8ff" });
     if (!sheetHit && p.kind === "bolt") s2.fx.push({ kind: "skill", sub: "zaphit", x: target.x, y: target.y, t: 0, life: 0.3, r: def.rarity >= 4 ? 30 : 22, color: "#2a9cff" });
@@ -8136,7 +8138,7 @@
     archer: { sub: "rain", hit: 0.5, dz: 1 },
     warden: { sub: "prison", hit: 0.25, dz: 1 },
     binder: { sub: "chains", pts: 1, keep: 1, size: 60, hit: 0.1 },
-    ironwolf: { sub: "howl", size: 160 },
+    ironwolf: { sub: "howl", size: 160, soft: 1 },
     golem: { sub: "quake", hit: 0.1, dz: 1 },
     weaver: { sub: "web", hit: 0.2 },
     duelist: { sub: "eclipse", hit: 0.4, dz: 1, size: 100 },
@@ -8157,7 +8159,7 @@
     alchemist: { sub: "flask", hit: 0.45 },
     foxshaman: { sub: "seals", ids: 1, keep: 1, size: 90 },
     bastion: { sub: "quake", also: ["ring"], hit: 0.1, dz: 1 },
-    forgemaster: { sub: "anvil", size: 150 },
+    forgemaster: { sub: "anvil", size: 150, soft: 1 },
     abyssal: { sub: "maw", hit: 0.5 },
     tyrant: { sub: "breath", line: "cone", hit: 0.3 },
     heavenfist: { sub: "fist", hit: 0.45 },
@@ -8168,7 +8170,7 @@
     monkey: { sub: "bananas", pts: 1, keep: 1, size: 60 },
     cyber: { sub: "overcharge", line: "beam", hit: 0.5 },
     mechrider: { sub: "missiles", pts: 1, keep: 1, size: 90 },
-    ninja: { blade: 1, size: 74 }
+    ninja: { blade: 1, size: 60 }
   };
   // measured from each sheet (tools/skills/import_sheets.py): [cell y of the spot it hits, half width, half height] in cell px
   var SKILL_FIT = {
@@ -8198,6 +8200,17 @@
     squire: [128, 116, 117],
     weaver: [128, 98, 117]
   };
+  // how big and how bright effects may be, by the hero's rarity (common, rare, epic, legendary, mythic):
+  // one: board px across a single skill effect; each: across one of several copies; n: copies at once;
+  // th: thickness of a line effect; a: brightness; atk: size of normal attacks
+  var FX_TIER = [
+    { one: 60, each: 32, n: 3, th: 30, a: 0.74, atk: 0.72 },
+    { one: 72, each: 36, n: 3, th: 36, a: 0.8, atk: 0.8 },
+    { one: 90, each: 42, n: 4, th: 44, a: 0.86, atk: 0.88 },
+    { one: 170, each: 58, n: 6, th: 76, a: 0.92, atk: 1 },
+    { one: 210, each: 66, n: 7, th: 90, a: 1, atk: 1.08 }
+  ];
+  var fxTier = (id) => FX_TIER[HERO_BY_ID[id]?.rarity ?? 0];
   var SKILL_SHEETS = {};
   for (const id of Object.keys(SKILL_SHEET)) {
     const img = new Image();
@@ -8268,8 +8281,10 @@
       // f.size is the width of the effect itself; the spot it hits in the cell sits on (x, y)
       w = h = f.size * 256 / (2 * hw), oy = -h * ay / 256;
     }
-    drawSheetCell(c, img, a, (1 - mix * 0.5) * fade, w, h, oy);
-    drawSheetCell(c, img, b, mix * fade, w, h, oy);
+    // fainter when many effects are on screen at once, so heroes and monsters stay visible
+    const al = fade * (f.alpha ?? 1) * (s2.sheetCrowd ?? 1);
+    drawSheetCell(c, img, a, (1 - mix * 0.5) * al, w, h, oy);
+    drawSheetCell(c, img, b, mix * al, w, h, oy);
     c.restore();
   }
   // puts the hero's skill sheet on the board in place of the drawn effects its cast just added
@@ -8306,7 +8321,18 @@
       } else add(f, f.x, f.y, start, { life, mid: f.mid });
     }
     if (drop.size) s2.fx = s2.fx.filter((f) => !drop.has(f));
-    s2.fx.push(...out);
+    // keep effects in line with the hero's power: smaller, softer and fewer for lower rarities
+    const T = fxTier(def.id);
+    let shown = out;
+    if (out.length > T.n) shown = Array.from({ length: T.n }, (_, k) => out[Math.round(k * (out.length - 1) / (T.n - 1))]);
+    for (const o of shown) {
+      if (o.len) o.th = Math.min(o.th, T.th);
+      else o.size = Math.min(o.size, shown.length > 1 ? T.each : T.one);
+      o.alpha = T.a * (spec.soft ? 0.6 : 1);
+      // common, rare and epic effects lie on the road under the monsters
+      o.under = def.rarity <= 2;
+    }
+    s2.fx.push(...shown);
   }
   // attacks and skills follow the sheet: a normal attack lands on the hit frame (frame 6)
   // and a mana skill fires on the first release frame (frame 13)
@@ -13782,13 +13808,16 @@
       }
       case "hasted": {
         // the hero glows and arrows rise to show the speed buff
-        const a = k < 0.7 ? Math.min(1, k * 5) : (1 - k) / 0.3;
-        c.shadowColor = f.color;
-        c.shadowBlur = 14;
+        // kept small and faint: in big fights many heroes get it at once
+        const a = (k < 0.7 ? Math.min(1, k * 5) : (1 - k) / 0.3) * 0.5;
         c.globalAlpha = a;
-        ring(c, f.x, f.y + 8, 22, f.color, 4);
-        for (let i = 0; i < 3; i++) {
-          const ax = f.x - 14 + i * 14, ay = f.y + 4 - ((k * 50 + i * 12) % 40);
+        c.save();
+        c.translate(f.x, f.y + 18);
+        c.scale(1, 0.32);
+        ring(c, 0, 0, 15, f.color, 4);
+        c.restore();
+        for (let i = 0; i < 2; i++) {
+          const ax = f.x - 16 + i * 32, ay = f.y + 6 - ((k * 36 + i * 14) % 26);
           if (f.power) {
             // damage buff: glowing plus signs and sparks
             line(c, ax - 5, ay - 4, ax + 5, ay - 4, f.color, 3);
@@ -13804,7 +13833,7 @@
       case "mark": {
         const m = S_MON(f.mid), x = m ? m.x : f.x, y = m ? m.y : f.y, C = f.color;
         // kept soft so the hit reads without covering the monster
-        const pop = Math.min(1, k * 5), fade = (k < 0.7 ? 1 : (1 - k) / 0.3) * 0.5;
+        const pop = Math.min(1, k * 5), fade = (k < 0.7 ? 1 : (1 - k) / 0.3) * 0.38;
         c.shadowColor = C;
         c.shadowBlur = 6;
         c.globalAlpha = fade;
@@ -15158,6 +15187,12 @@
       const mk = RARITY_MARK[def.rarity];
       rarityMark(c, p.x - 26 * US, p.y + 26 * US, 6.5, mk.shape, mk.letter, RARITIES[def.rarity].color);
     });
+    {
+      // skill effects of common, rare and epic heroes go under the monsters
+      const n = s2.fx.reduce((k, f) => k + (f.kind === "sheet" && f.t >= 0), 0);
+      s2.sheetCrowd = n > 4 ? Math.max(0.45, Math.sqrt(4 / n)) : 1;
+      for (const f of s2.fx) if (f.kind === "sheet" && f.under) drawSkillSheet(c, f, s2);
+    }
     const ms = [...s2.monsters].sort((a, b) => a.y - b.y);
     for (const m of ms) {
       const def = MONSTERS[m.type];
@@ -15394,7 +15429,7 @@
       const ang = m ? Math.atan2(m.y - p.y, m.x - p.x) : 0;
       const sheetImg = attackSheet(p.hero);
       if (sheetImg) {
-        drawAttackFrame(c, sheetImg, Math.floor(p.age * 20) % 8, p.x, p.y, ang, ATTACK_SIZE[p.hero] * (p.big ? 1.6 : 1));
+        drawAttackFrame(c, sheetImg, Math.floor(p.age * 20) % 8, p.x, p.y, ang, ATTACK_SIZE[p.hero] * fxTier(p.hero).atk * (p.big ? 1.6 : 1));
         continue;
       }
       if (p.big) {
@@ -15416,7 +15451,7 @@
         continue;
       }
       if (f.kind === "sheet") {
-        drawSkillSheet(c, f, s2);
+        if (!f.under) drawSkillSheet(c, f, s2);
         continue;
       }
       if (f.kind === "atk") {
