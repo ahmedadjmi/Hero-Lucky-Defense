@@ -15591,159 +15591,153 @@
   }
 
   // src/showcase.ts
-  var TAU5 = Math.PI * 2;
-  function makeScene(canvas2, w, h, ids, monsters) {
-    const dpr2 = Math.min(2, window.devicePixelRatio || 1);
-    canvas2.width = w * dpr2;
-    canvas2.height = h * dpr2;
-    const foes = monsters ? [0, 1, 2].map((i) => ({ type: ["ruins_0", "ruins_2", "ruins_1"][i], x: w + 40 + i * 120, hit: 0, hp: 3 })) : [];
-    return {
-      canvas: canvas2,
-      w,
-      h,
-      ids,
-      monsters,
-      foes,
-      shots: [],
-      pops: [],
-      anim: ids.map(() => 0),
-      cast: ids.map(() => 0),
-      next: 0.6,
-      running: false,
-      t: 0,
-      last: 0
-    };
+  // The living scene on the loading and home screens: a slice of a real map with its road,
+  // the hero sprites standing above it, that map's monsters walking the road, and the heroes'
+  // real attack and skill sheets. The canvas fills whatever room the screen gives it.
+  var SCENE_MAPS = {};
+  function sceneMap(board) {
+    let im = SCENE_MAPS[board];
+    if (!im) {
+      im = SCENE_MAPS[board] = new Image();
+      im.src = asset(`assets/maps/${board}.jpg`);
+    }
+    return im.complete && im.naturalWidth ? im : null;
   }
-  var heroX = (sc, i) => sc.w / (sc.ids.length + 1) * (i + 1);
-  var heroY = (sc, i) => sc.monsters ? sc.h * 0.5 + i % 2 * 10 : sc.h * 0.56 + (i === Math.floor(sc.ids.length / 2) ? -6 : 4);
+  // in the 950 x 1056 map pictures the bottom road runs at y 916-990 and the floor above it ends at y 840
+  var SCENE_ROAD = 953, SCENE_FLOOR = 836, SCENE_BOTTOM = 1046, SCENE_CROP_W = 600;
+  function makeScene(canvas2, ids, board) {
+    const sc = { canvas: canvas2, ids, board, w: 0, h: 0, foes: [], shots: [], hits: [], skills: [], units: ids.map(() => ({ anim: 0, cast: 0, st: {}, seen: -1, castFoe: -1, castAt: 0 })), next: 0.6, nextCast: 1.6, running: false, t: 0, last: 0 };
+    sceneMap(board);
+    sceneResize(sc);
+    return sc;
+  }
+  function sceneResize(sc) {
+    const r = sc.canvas.getBoundingClientRect();
+    const w = Math.max(160, Math.round(r.width || 340)), h = Math.max(90, Math.round(r.height || 230)), dpr2 = Math.min(2, window.devicePixelRatio || 1);
+    if (sc.w === w && sc.h === h) return;
+    sc.w = w, sc.h = h;
+    sc.canvas.width = Math.round(w * dpr2);
+    sc.canvas.height = Math.round(h * dpr2);
+    // map px -> scene px, so the road sits near the bottom and the floor above it holds the heroes
+    // zoom out on short scenes so the heroes on the floor always fit above the road
+    sc.k = Math.max(w / 950, Math.min(w / SCENE_CROP_W, h / 340));
+    sc.top = Math.max(0, SCENE_BOTTOM - h / sc.k);
+    sc.laneY = (SCENE_ROAD - sc.top) * sc.k;
+    sc.floorY = (SCENE_FLOOR - sc.top) * sc.k;
+    sc.zs = sc.k / 0.45;
+  }
+  var sceneHeroX = (sc, i) => sc.w / (sc.ids.length + 0.6) * (i + 0.8);
+  // body height of a standing hero: its feet are 19 units below this point
+  var sceneHeroY = (sc, i) => sc.floorY - 8 * sc.k - 19 * sceneHeroScale(sc) - (i % 2) * 16 * sc.k;
+  var sceneHeroScale = (sc) => Math.min(1.7, 1.18 * sc.zs);
+  function sceneFoe(sc) {
+    const types = BOARD_MONSTERS[sc.board]?.normal ?? ["ruins_0"];
+    return { type: types[Math.floor(Math.random() * types.length)], x: sc.w + 20 + Math.random() * 60, hit: 0, hp: 4, spd: 24 + Math.random() * 14, id: Math.random() };
+  }
   function step(sc, dt) {
     sc.t += dt;
-    sc.anim = sc.anim.map((a) => Math.max(0, a - dt));
-    sc.cast = sc.cast.map((a) => Math.max(0, a - dt));
-    sc.next -= dt;
-    const laneY = sc.h - 26;
+    while (sc.foes.length < Math.max(3, Math.round(sc.w / 90))) {
+      const f = sceneFoe(sc);
+      f.x += sc.foes.length * 70;
+      sc.foes.push(f);
+    }
     for (const f of sc.foes) {
-      f.x -= (f.type === "ruins_2" ? 62 : 42) * dt;
+      f.x -= f.spd * sc.zs * dt;
       if (f.hit > 0) f.hit -= dt;
-      if (f.x < -40) {
-        f.x = sc.w + 40 + Math.random() * 80;
-        f.hp = 3;
-      }
+      if (f.x < -30) Object.assign(f, sceneFoe(sc));
     }
-    if (sc.next <= 0) {
-      const i = Math.floor(Math.random() * sc.ids.length);
-      sc.next = sc.monsters ? 0.35 + Math.random() * 0.4 : 1.1 + Math.random() * 0.8;
-      if (sc.monsters) {
-        const vis = sc.foes.map((f, k) => [f, k]).filter(([f]) => f.x > 10 && f.x < sc.w - 10);
-        if (vis.length) {
-          const [, k] = vis[Math.floor(Math.random() * vis.length)];
-          sc.anim[i] = 0.18;
-          sc.shots.push({ from: i, foe: k, t: 0, kind: HERO_BY_ID[sc.ids[i]].proj });
-        }
-        if (Math.random() < 0.15) sc.cast[i] = 0.5;
-      } else {
-        sc.cast[i] = 0.5;
-        sc.anim[i] = 0.18;
-        sc.pops.push({ x: heroX(sc, i), y: heroY(sc, i) - 30, t: 0, col: RARITIES[HERO_BY_ID[sc.ids[i]].rarity].glow });
-      }
+    sc.units.forEach((u) => {
+      u.anim = Math.max(0, u.anim - dt);
+      u.cast = Math.max(0, u.cast - dt);
+    });
+    const vis = sc.foes.filter((f) => f.x > 16 && f.x < sc.w - 16);
+    const ready = sc.ids.map((id, i) => i).filter((i) => sc.units[i].seen >= 0 && sc.units[i].cast <= 0);
+    sc.next -= dt;
+    if (sc.next <= 0 && vis.length && ready.length) {
+      // a normal attack: the projectile leaves on the sprite's hit frame
+      const i = ready[Math.floor(Math.random() * ready.length)], f = vis[Math.floor(Math.random() * vis.length)];
+      sc.next = 0.32 + Math.random() * 0.3;
+      sc.units[i].anim = 0.18;
+      sc.shots.push({ from: i, foe: f, t: -SPRITE_HIT * SPRITE_ATTACK_PLAY, age: 0 });
     }
-    sc.shots = sc.shots.filter((s2) => {
-      s2.t += dt * 2.6;
-      if (s2.t < 1) return true;
-      const f = sc.foes[s2.foe];
+    sc.nextCast -= dt;
+    if (sc.nextCast <= 0 && vis.length && ready.length) {
+      // now and then a hero casts its skill; the sheet plays on a monster at the release frame
+      const i = ready[Math.floor(Math.random() * ready.length)], f = vis[Math.floor(Math.random() * vis.length)], id = sc.ids[i];
+      sc.nextCast = 2.4 + Math.random() * 1.6;
+      sc.units[i].cast = SPRITE_CAST;
+      const T = fxTier(id);
+      sc.skills.push({ kind: "sheet", hero: id, foe: f, x: f.x, y: sc.laneY, t: -SPRITE_CAST * SPRITE_POWER, life: 0.95, size: Math.min(T.one, 54 + HERO_BY_ID[id].rarity * 12) * sc.zs * 0.8, alpha: T.a });
+    }
+    sc.shots = sc.shots.filter((p) => {
+      p.t += dt * 2.2;
+      p.age += dt;
+      if (p.t < 1) return true;
+      const f = p.foe, id = sc.ids[p.from];
       f.hit = 0.12;
-      f.hp--;
-      sc.pops.push({ x: f.x, y: laneY - 4, t: 0, col: projColor(s2.kind) });
-      if (f.hp <= 0) {
-        f.x = sc.w + 60 + Math.random() * 80;
-        f.hp = 3;
-      }
+      if (--f.hp <= 0) Object.assign(f, sceneFoe(sc));
+      sc.hits.push({ hero: id, x: f.x, y: sc.laneY - 8 * sc.zs, t: 0, life: 0.34 });
       return false;
     });
-    sc.pops = sc.pops.filter((p) => (p.t += dt) < 0.5);
+    sc.hits = sc.hits.filter((h) => (h.t += dt) < h.life);
+    sc.skills = sc.skills.filter((f) => {
+      f.t += dt;
+      if (f.t >= 0 && f.t - dt < 0) f.foe.hit = 0.2;
+      if (f.t < 0.6) f.x = f.foe.x;
+      return f.t < f.life;
+    });
   }
   function draw(sc) {
     const c = sc.canvas.getContext("2d");
-    const dpr2 = sc.canvas.width / sc.w, t2 = sc.t, W2 = sc.w, H2 = sc.h;
+    const dpr2 = sc.canvas.width / sc.w, t2 = sc.t, W2 = sc.w, H2 = sc.h, k = sc.k;
     c.setTransform(dpr2, 0, 0, dpr2, 0, 0);
-    c.clearRect(0, 0, W2, H2);
-    const g = c.createRadialGradient(W2 / 2, H2 * 0.55, 10, W2 / 2, H2 * 0.55, W2 * 0.6);
-    g.addColorStop(0, "rgba(255,236,170,.55)");
-    g.addColorStop(0.45, "rgba(255,200,120,.18)");
-    g.addColorStop(1, "rgba(255,200,120,0)");
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    const map = sceneMap(sc.board);
+    if (map) {
+      const cw = W2 / k, ch = H2 / k;
+      c.drawImage(map, 475 - cw / 2, sc.top, cw, ch, 0, 0, W2, H2);
+    } else {
+      c.fillStyle = "#2a2050";
+      c.fillRect(0, 0, W2, H2);
+    }
+    // soft light on the heroes and a darker top, so the figures read first
+    const g = c.createLinearGradient(0, 0, 0, H2);
+    g.addColorStop(0, "rgba(20,12,48,.55)");
+    g.addColorStop(0.45, "rgba(20,12,48,0)");
     c.fillStyle = g;
     c.fillRect(0, 0, W2, H2);
-    c.save();
-    c.translate(W2 / 2, H2 * 0.55);
-    c.rotate(t2 * 0.08);
-    for (let i = 0; i < 10; i++) {
-      c.rotate(TAU5 / 10);
-      c.fillStyle = "rgba(255,240,200,.07)";
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.lineTo(W2, -30);
-      c.lineTo(W2, 30);
-      c.closePath();
-      c.fill();
+    const lane = sc.laneY;
+    for (const f of [...sc.foes].sort((a, b) => a.x - b.x)) {
+      c.save();
+      c.translate(f.x, lane);
+      c.scale(sc.zs * 1.15, sc.zs * 1.15);
+      drawMonster(c, f.type, 0, -4, -1, t2 + f.id * 9, f.hit > 0, false, false);
+      c.restore();
     }
-    c.restore();
-    const gy = sc.monsters ? H2 * 0.5 + 22 : H2 * 0.56 + 22;
-    c.fillStyle = "#4fae45";
-    c.beginPath();
-    c.ellipse(W2 / 2, gy + 30, W2 * 0.62, 40, 0, 0, TAU5);
-    c.fill();
-    c.fillStyle = "#7fd05a";
-    c.beginPath();
-    c.ellipse(W2 / 2, gy + 30, W2 * 0.6, 34, 0, 0, TAU5);
-    c.fill();
-    c.fillStyle = "rgba(255,255,255,.18)";
-    c.beginPath();
-    c.ellipse(W2 / 2, gy + 4, W2 * 0.4, 8, 0, 0, TAU5);
-    c.fill();
-    if (!sc.monsters) for (let i = 0; i < 9; i++) {
-      const fx = W2 * 0.14 + i * W2 * 0.09, fy = gy + 22 + i % 3 * 7;
-      c.fillStyle = ["#ffd34a", "#ff8ab0", "#ffffff"][i % 3];
-      c.beginPath();
-      c.arc(fx, fy, 2.4, 0, TAU5);
-      c.fill();
-    }
-    if (sc.monsters) {
-      c.fillStyle = "#e9cf98";
-      c.fillRect(0, H2 - 40, W2, 26);
-      c.fillStyle = "#a07a4a";
-      c.fillRect(0, H2 - 42, W2, 3);
-      c.fillRect(0, H2 - 15, W2, 3);
-    }
-    for (let i = 0; i < 18; i++) {
-      const x = (i * 71 + t2 * 14) % W2, y = (i * 37 + Math.sin(t2 + i) * 10) % (H2 * 0.7);
-      c.globalAlpha = 0.35 + 0.5 * Math.max(0, Math.sin(t2 * 2.5 + i));
-      c.fillStyle = "#fff6c8";
-      c.beginPath();
-      c.arc(x, y, 1.6, 0, TAU5);
-      c.fill();
-    }
-    c.globalAlpha = 1;
+    const hs = sceneHeroScale(sc);
     sc.ids.forEach((id, i) => {
-      const big = !sc.monsters && i === Math.floor(sc.ids.length / 2);
-      drawHero(c, id, heroX(sc, i), heroY(sc, i) + Math.sin(t2 * 2 + i) * 1.5, sc.monsters ? 1.25 : big ? 1.85 : 1.5, t2 + i, sc.anim[i], true, sc.cast[i], 0);
+      const u = sc.units[i], sp = SPRITE_HEROES[id];
+      if (!(sp && sp.img.complete && sp.img.naturalWidth)) return;
+      if (u.seen < 0) u.seen = t2;
+      c.globalAlpha = Math.min(1, (t2 - u.seen) / 0.4);
+      drawHero(c, id, sceneHeroX(sc, i), sceneHeroY(sc, i), hs, t2 + i * 0.7, u.anim, true, u.cast, 0, u.st);
+      c.globalAlpha = 1;
     });
-    const laneY = H2 - 26;
-    for (const f of sc.foes) drawMonster(c, f.type, f.x, laneY - 6, -1, t2 + f.x * 0.01, f.hit > 0, false, false);
-    for (const s2 of sc.shots) {
-      const f = sc.foes[s2.foe];
-      const x0 = heroX(sc, s2.from), y0 = heroY(sc, s2.from) - 6, x1 = f.x, y1 = laneY - 8;
-      const x = x0 + (x1 - x0) * s2.t, y = y0 + (y1 - y0) * s2.t - Math.sin(s2.t * Math.PI) * 30;
-      drawProj(c, s2.kind, x, y, Math.atan2(y1 - y0, x1 - x0), t2, projColor(s2.kind));
+    for (const p of sc.shots) {
+      if (p.t < 0) continue;
+      const id = sc.ids[p.from], i = p.from;
+      const x0 = sceneHeroX(sc, i) + 8 * hs, y0 = sceneHeroY(sc, i) - 4 * hs, x1 = p.foe.x, y1 = lane - 8 * sc.zs;
+      const x = x0 + (x1 - x0) * p.t, y = y0 + (y1 - y0) * p.t - Math.sin(p.t * Math.PI) * 22 * sc.zs;
+      const ang = Math.atan2(y1 - y0 - Math.cos(p.t * Math.PI) * 22 * sc.zs * Math.PI, x1 - x0), img = attackSheet(id);
+      if (img) drawAttackFrame(c, img, Math.floor(p.age * 20) % 8, x, y, ang, (ATTACK_SIZE[id] ?? 44) * fxTier(id).atk * sc.zs * 0.8);
+      else drawProj(c, HERO_BY_ID[id].proj, x, y, ang, t2, projColor(HERO_BY_ID[id].proj));
     }
-    for (const p of sc.pops) {
-      const k = p.t / 0.5;
-      c.globalAlpha = 1 - k;
-      c.strokeStyle = p.col;
-      c.lineWidth = 3;
-      c.beginPath();
-      c.arc(p.x, p.y, 6 + k * 18, 0, TAU5);
-      c.stroke();
+    for (const h of sc.hits) {
+      const img = attackSheet(h.hero);
+      if (img) drawAttackFrame(c, img, 8 + Math.min(7, Math.floor(h.t / h.life * 8)), h.x, h.y, 0, 44 * fxTier(h.hero).atk * sc.zs);
     }
+    for (const f of sc.skills) drawSkillSheet(c, f, { monsters: [] });
     c.globalAlpha = 1;
   }
   function startScene(sc) {
@@ -15755,6 +15749,7 @@
       if (!sc.running) return;
       const dt = Math.min(0.05, (now - sc.last) / 1e3);
       sc.last = now;
+      sceneResize(sc);
       if (!reduce) step(sc, dt);
       draw(sc);
       if (!sc.canvas.isConnected && sc.t > 1) {
@@ -17400,7 +17395,13 @@
       showTip();
     }, 2600);
     const t0 = performance.now();
-    const scene = makeScene($("loadscene"), 360, 240, ["ironwolf", "squire", "frost", "phoenix", "sage", "dragon"], true);
+    let startBoard = CHAPTER_BOARDS[0][0];
+    try {
+      startBoard = levelBoard(LEVEL_BY_ID[currentLevel(profile)]);
+    } catch {
+    }
+    // one hero of each rarity, common to mythic
+    const scene = makeScene($("loadscene"), ["squire", "archer", "frost", "phoenix", "calamity"], startBoard);
     startScene(scene);
     const steps = [
       { label: "Loading fonts", run: () => Promise.race([Promise.all([document.fonts?.load("700 20px Fredoka"), document.fonts?.load('20px "Lilita One"')]).then(() => void 0), new Promise((r) => setTimeout(r, 2500))]) },
@@ -17430,6 +17431,7 @@
     $("loadstep").textContent = "Ready!";
     const btn = $("tapstart");
     $("tapwrap").hidden = false;
+    $("loading").classList.add("ready");
     btn.focus();
     await new Promise((r) => btn.addEventListener("click", () => {
       unlockAudio();
@@ -17491,7 +17493,9 @@
     homeScene = null;
     const hs = screen.querySelector("#homescene");
     if (hs) {
-      homeScene = makeScene(hs, 340, 230, ["squire", "sage", "phoenix", "archer"], true);
+      // the player's own strongest heroes on the map of the level they are on
+      const own = [...ownedHeroes(profile)].sort((a, b) => HERO_BY_ID[b].rarity - HERO_BY_ID[a].rarity).slice(0, 4);
+      homeScene = makeScene(hs, own.length ? own : ["squire"], levelBoard(LEVEL_BY_ID[currentLevel(profile)]));
       startScene(homeScene);
     }
     screen.querySelectorAll("canvas[data-map]").forEach((cv2) => {
@@ -17740,7 +17744,7 @@
   }
   function teamStrip(id) {
     const team = teamOf(profile);
-    return `<div class="teamrow"><div class="teamfaces">${team.map((h) => `<span data-portrait="${h}" data-size="30"></span>`).join("")}</div>
+    return `<div class="teamrow"><div class="teamfaces">${team.map((h) => `<span data-portrait="${h}" data-size="42"></span>`).join("")}</div>
     <button class="teamedit" data-act="team" data-id="${id ?? ""}">Edit team</button></div>
     <p class="small">${rarityTag(4)} ${(() => {
       const m = teamMythics(team);
@@ -17833,7 +17837,7 @@
           ${ok && pn ? `<small class="dim">Uses ${pn} Prism</small>` : ""}`;
         }
         return `<div class="hcard ${own ? "" : "locked"}" style="--rc:${RARITIES[h.rarity].color}">
-        <span data-portrait="${h.id}" data-size="64" data-locked="${own ? 0 : 1}"></span>
+        <span class="hpic" data-portrait="${h.id}" data-size="92" data-locked="${own ? 0 : 1}"></span>
         <b>${h.name}</b> <span>${facTag(h.id)}</span>${body2}
       </div>`;
       }).join("")}</div>`;

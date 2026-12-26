@@ -1,6 +1,6 @@
 /* Offline support: precache the whole game. Code and page are network-first so updates
    arrive as soon as the player is online; images and fonts are served from the cache. */
-const VERSION = "hpd-v8";
+const VERSION = "hpd-v9";
 const CORE = [
   "./",
   "index.html",
