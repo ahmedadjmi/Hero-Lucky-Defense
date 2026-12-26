@@ -40,6 +40,11 @@ def color_to_alpha(rgb, bg):
     a2 = 1 - (1 - a) ** 1.5          # a little more body for dark ink and soft glow
     fg = np.clip(fg, 0, 255) / 255
     return np.dstack([fg * a2[..., None], a2])
+SR = None
+def load_sr(path):
+    global SR
+    import cv2
+    SR = cv2.dnn_superres.DnnSuperResImpl_create(); SR.readModel(path); SR.setModel("edsr", 4)
 def overview_frames(path, row, side):
     im = np.asarray(Image.open(path).convert("RGB"))
     H, W = im.shape[:2]; cw, rh = W / 10, H / 6
@@ -52,6 +57,9 @@ def overview_frames(path, row, side):
     for k in range(5):
         x0 = int((side * 5 + k) * cw) + 4; x1 = x0 + int(cw) - 7
         cell = im[y0:y1, x0:x1].copy()
+        if SR is not None:
+            # enlarge 4x with a super-resolution model before taking the background out (sharper than a resize)
+            cell = SR.upsample(np.ascontiguousarray(cell[..., ::-1]))[..., ::-1].copy()
         border = np.concatenate([cell[:3].reshape(-1, 3), cell[-3:].reshape(-1, 3), cell[:, :3].reshape(-1, 3), cell[:, -3:].reshape(-1, 3)])
         bg = np.median(border, 0)
         p = color_to_alpha(cell, bg)
@@ -60,7 +68,11 @@ def overview_frames(path, row, side):
         if lx0 < txt.shape[1]:
             m = txt[:, lx0:lx0 + (x1 - x0)]
             if m.any():
+                # grow the label mask a little so its soft edge goes too (at the 4x size when enlarged)
                 mm = np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) > 0
+                if SR is not None:
+                    mm = np.kron(mm, np.ones((4, 4), bool))
+                    mm = np.asarray(Image.fromarray((mm * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))) > 0
                 hh_, ww_ = min(mm.shape[0], p.shape[0]), min(mm.shape[1], p.shape[1])
                 p[:hh_, :ww_][mm[:hh_, :ww_]] = 0
         cells.append(p)
@@ -130,6 +142,7 @@ def place(frames, kind, upscaled):
 
 if __name__ == "__main__":
     plan = json.load(open(sys.argv[1])); outd = sys.argv[2]; os.makedirs(outd, exist_ok=True)
+    if os.environ.get("SR_MODEL"): load_sr(os.environ["SR_MODEL"])
     only = sys.argv[3:]
     fitp = os.path.join(outd, "fit.json"); fit = json.load(open(fitp)) if os.path.exists(fitp) else {}
     for hid, src in plan.items():
