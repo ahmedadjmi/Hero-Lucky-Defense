@@ -2322,6 +2322,32 @@
     }
     return best;
   }
+  // normal attacks: the monster furthest along the road that the shots already flying at it won't kill,
+  // so attacks spread down the wave instead of all landing on the leader
+  function findAttackTarget(s2, x, y, range, incoming) {
+    let best = null, lead = null;
+    const r2 = range * range;
+    for (const m of s2.monsters) {
+      if (m.hp <= 0) continue;
+      const dx = m.x - x, dy = m.y - y;
+      if (dx * dx + dy * dy > r2) continue;
+      if (!lead || m.dist > lead.dist) lead = m;
+      if ((incoming.get(m.id) ?? 0) < m.hp + (m.shield ?? 0) * 1e9 && (!best || m.dist > best.dist)) best = m;
+    }
+    return best ?? lead;
+  }
+  function nearestFoe(s2, x, y, r) {
+    let best = null, bd = r * r;
+    for (const m of s2.monsters) {
+      if (m.hp <= 0) continue;
+      const d = (m.x - x) ** 2 + (m.y - y) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = m;
+      }
+    }
+    return best;
+  }
   function damage(s2, m, d, def, showNum, crit = false, eff) {
     if (m.hp <= 0) return;
     const mdef = MONSTERS[m.type];
@@ -3273,6 +3299,9 @@
       m.dir = p.dir;
     }
     countFactions(s2);
+    // damage already flying at each monster, so heroes don't all pile onto one that is about to die
+    const incoming = new Map();
+    for (const p of s2.projs) incoming.set(p.target, (incoming.get(p.target) ?? 0) + p.dmg);
     s2.cells.forEach((c, i) => {
       if (!c.units.length) return;
       const def = HERO_BY_ID[c.units[0].hero];
@@ -3295,7 +3324,7 @@
         }
         u.cd -= dt;
         if (u.cd > 0) continue;
-        const t2 = findTarget(s2, cp.x, cp.y, def.range);
+        const t2 = findAttackTarget(s2, cp.x, cp.y, def.range, incoming);
         if (!t2) {
           u.cd = 0.05;
           continue;
@@ -3365,6 +3394,7 @@
           age: 0,
           wait
         });
+        incoming.set(t2.id, (incoming.get(t2.id) ?? 0) + d * (def.twin ? 2 : 1));
       }
     });
     // swipes held back for a sprite's hit frame
@@ -3391,9 +3421,26 @@
           p.target = nt.id;
         }
       }
-      const t2 = byId.get(p.target);
+      let t2 = byId.get(p.target);
       p.age += dt;
-      if (!t2 || t2.hp <= 0) return false;
+      if (!t2 || t2.hp <= 0) {
+        // the target died in flight: turn to the closest monster, or finish the flight where it fell
+        t2 = nearestFoe(s2, p.lx ?? p.x, p.ly ?? p.y, 90);
+        if (t2) p.target = t2.id;
+        else {
+          if (p.lx === void 0) return false;
+          const dx = p.lx - p.x, dy = p.ly - p.y, d = Math.hypot(dx, dy), step2 = p.speed * dt;
+          if (d <= step2 + 8) {
+            if (ATTACK_SIZE[p.hero]) s2.fx.push({ kind: "atk", hero: p.hero, x: p.lx, y: p.ly - 4, t: 0, life: 0.34, size: attackHitSize(HERO_BY_ID[p.hero]) * fxTier(p.hero).atk * 0.8 });
+            return false;
+          }
+          p.x += dx / d * step2;
+          p.y += dy / d * step2;
+          return p.age < 3;
+        }
+      }
+      p.lx = t2.x;
+      p.ly = t2.y;
       const dx = t2.x - p.x, dy = t2.y - p.y, d = Math.hypot(dx, dy), step2 = p.speed * dt;
       if (d <= step2 + 8) {
         hit(s2, p, t2);
@@ -18295,7 +18342,9 @@
   var modal = $("modal");
   var card = $("card");
   function openModal(html) {
-    card.innerHTML = html;
+    // every closable window also gets a close cross that stays in the top corner while the list scrolls
+    card.innerHTML = (html.includes('data-act="close"') ? '<button class="mclose" data-act="close" aria-label="Close">\u2715</button>' : "") + html;
+    card.scrollTop = 0;
     modal.hidden = false;
     fillPortraits(card);
   }
@@ -18319,15 +18368,15 @@
   function mythicModal() {
     openModal(`<h2>Mythic recipes</h2>
     <p class="lead">Put one of each ingredient on the board, then craft. One of each is used up.</p>
-    ${RECIPES.map((r) => {
+    ${[...RECIPES].sort((a, b) => recipeReady(s, b.mythic) - recipeReady(s, a.mythic)).map((r) => {
       const m = HERO_BY_ID[r.mythic], ready = recipeReady(s, r.mythic);
       return `<div class="recipe ${ready ? "ready" : ""}">
-        <div class="rtop"><span data-portrait="${m.id}" data-size="64"></span>
+        <div class="rtop"><span class="rpic" data-portrait="${m.id}" data-size="52"></span>
           <div><b>${m.name}</b> ${rarityTag(4)} ${facTag(m.id)}
           <div class="small skl"><b>${m.skill.name}</b> \xB7 ${m.skill.desc}</div></div></div>
         <div class="ings">${r.needs.map((id) => {
         const on = s.cells.some((c) => c.units.length && c.units[0].hero === id), own = s.pool.includes(id);
-        return `<span class="ing ${on ? "on" : ""}"><span data-portrait="${id}" data-size="40" data-locked="${own ? 0 : 1}"></span>
+        return `<span class="ing ${on ? "on" : ""}"><span data-portrait="${id}" data-size="38" data-locked="${own ? 0 : 1}"></span>
             <small>${own ? HERO_BY_ID[id].name : "Locked"}</small><i>${on ? "\u2713" : ""}</i></span>`;
       }).join('<span class="plus">+</span>')}</div>
         <button class="${ready ? "big" : ""}" data-act="craft" data-id="${r.mythic}" ${ready ? "" : "disabled"}>${ready ? "Craft" : "Missing ingredients"}</button>
@@ -18383,6 +18432,10 @@
       <button class="${s.won && nextOpen ? "" : "big"}" data-act="retry">Retry</button>${s.won && nextOpen ? "" : '<button data-act="toroad">Roadmap</button>'}<button data-act="toheroes">Heroes</button></div>`);
   }
   modal.addEventListener("click", (e) => {
+    if (e.target === modal && card.querySelector(".mclose")) {
+      closeModal();
+      return;
+    }
     const b = e.target.closest("button");
     if (!b) return;
     const act = b.dataset.act, i = Number(b.dataset.i);
