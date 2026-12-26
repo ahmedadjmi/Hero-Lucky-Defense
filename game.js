@@ -1629,38 +1629,12 @@
   }
 
   // src/economy.ts
-  var CRYSTAL_TYPES = ["soul", "radiant", "arcane", "prism"];
-  var CRYSTALS = {
-    soul: { name: "Soul", color: "#4fdc7a", light: "#c8ffd8", faction: "necro" },
-    radiant: { name: "Radiant", color: "#ffc21a", light: "#fff1b8", faction: "holy" },
-    arcane: { name: "Arcane", color: "#4f9dff", light: "#cfe4ff", faction: "neutral" },
-    prism: { name: "Prism", color: "#ff6fd0", light: "#ffe0f6", faction: "any" }
-    // wildcard
-  };
-  var TIERS = ["Shard", "Crystal", "Prime"];
-  var FUSE_COST = 5;
-  var crystalOf = (heroId) => {
-    const f = factionOf(heroId);
-    return f === "necro" ? "soul" : f === "holy" ? "radiant" : "arcane";
-  };
   var TIER_ODDS = [
     [0.9, 0.1, 0],
     [0.7, 0.28, 0.02],
     [0.45, 0.45, 0.1],
     [0.25, 0.55, 0.2],
     [0.1, 0.5, 0.4]
-  ];
-  var TYPE_WEIGHTS = [
-    { soul: 25, radiant: 25, arcane: 50, prism: 3 },
-    // Verdant Meadow
-    { soul: 15, radiant: 35, arcane: 50, prism: 3 },
-    // Frostpeak Pass
-    { soul: 20, radiant: 50, arcane: 30, prism: 4 },
-    // Ember Wastes
-    { soul: 60, radiant: 20, arcane: 20, prism: 4 },
-    // Sunken Crypt
-    { soul: 33, radiant: 33, arcane: 34, prism: 8 }
-    // Void Rift
   ];
   var DROP = {
     eliteChance: 0.03,
@@ -1676,28 +1650,22 @@
     corePity: 15
     // Mythic Core: Void Rift bosses only
   };
+  // ---------- gems: the one currency. Unlock heroes and level them up with it ----------
+  // a drop is rolled as before (small, medium or big) and pays this many gems
+  var GEM_DROP = [3, 15, 75];
+  // bosses sometimes drop a big gem pile; chapter 5 bosses an even bigger one
+  var GEM_PILE = 150, GEM_HOARD = 400;
+  // unlock price by rarity (commons are free); a mythic must also be crafted once in a run
+  var UNLOCK_GEMS = [0, 200, 350, 850, 2e3];
+  // price of each level, from Lv 0->1 up to Lv 9->10, the same for every hero
+  var LEVEL_GEMS = [25, 35, 50, 60, 75, 105, 135, 225, 300, 375];
   function unlockCost(heroId) {
-    const h = HERO_BY_ID[heroId], type = crystalOf(heroId);
-    switch (h.rarity) {
-      case 0:
-        return null;
-      // Commons are free
-      case 1:
-        return { type, tiers: [30, 0, 0] };
-      case 2:
-        return { type, tiers: [30, 8, 0] };
-      case 3:
-        return { type, tiers: [0, 15, 4], sigil: 1 };
-      default:
-        return { type, tiers: [0, 0, 0], core: 1 };
-    }
+    const r = HERO_BY_ID[heroId].rarity;
+    return r === 0 ? null : { gems: UNLOCK_GEMS[r] };
   }
   var HERO_LEVEL_MAX = 10;
   function levelCost(heroId, lvl) {
-    const type = crystalOf(heroId);
-    if (lvl < 4) return { type, tiers: [8 + lvl * 4, 0, 0] };
-    if (lvl < 7) return { type, tiers: [0, 5 + (lvl - 4) * 2, 0] };
-    return { type, tiers: [0, 0, 3 + (lvl - 7)] };
+    return { gems: LEVEL_GEMS[Math.min(lvl, HERO_LEVEL_MAX - 1)] };
   }
   var BONUS_TEXT = {
     nosell: "Don't sell any hero",
@@ -1821,12 +1789,6 @@
     starBonusRolls: 2
     /* first 3-star */
   };
-  function rollType(chapter, rnd2 = Math.random) {
-    const w = TYPE_WEIGHTS[chapter];
-    if (rnd2() * 100 < w.prism) return "prism";
-    const r = rnd2() * (w.soul + w.radiant + w.arcane);
-    return r < w.soul ? "soul" : r < w.soul + w.radiant ? "radiant" : "arcane";
-  }
   function rollTier(chapter, shift = 0, rnd2 = Math.random) {
     const o = TIER_ODDS[chapter];
     let r = rnd2(), t2 = 0;
@@ -1837,6 +1799,11 @@
     return Math.min(2, t2 + shift);
   }
   var amountFor = (tier, rnd2 = Math.random) => tier === 0 ? 2 + Math.floor(rnd2() * 3) : 1;
+  // gems paid by one drop roll (the chest adds one to a small roll)
+  var gemRoll = (chapter, shift, chest = false) => {
+    const tier = rollTier(chapter, shift);
+    return { tier, n: (amountFor(tier) + (chest && tier === 0 ? 1 : 0)) * GEM_DROP[tier] };
+  };
 
   // src/game.ts
   var game_exports = {};
@@ -1923,7 +1890,7 @@
       annih: !!L.annih,
       extra: 0,
       elitesThisWave: 0,
-      loot: { cr: {}, sigil: 0, core: 0 },
+      loot: { gems: 0 },
       pity: setup.pity,
       corePity: setup.corePity,
       peakWeight: 0,
@@ -2152,34 +2119,36 @@
     }
     return true;
   }
-  function addLoot(s2, type, tier, n) {
-    const k = `${type}:${tier}`;
-    s2.loot.cr[k] = (s2.loot.cr[k] ?? 0) + n;
-  }
-  function dropCrystals(s2, x, y, rolls, bonusShift = 0) {
+  var GEM_COLOR = "#3fd4ff";
+  function dropGems(s2, x, y, rolls, bonusShift = 0) {
+    let got = 0, top = 0;
     for (let i = 0; i < rolls; i++) {
-      const type = rollType(s2.chapter), tier = rollTier(s2.chapter, s2.tierShift + bonusShift), n = amountFor(tier);
-      addLoot(s2, type, tier, n);
-      vfx(s2, { k: "drop", x, y, color: CRYSTALS[type].color, tier });
-      if (tier >= 2 || type === "prism") toast(s2, `${CRYSTALS[type].name} ${TIERS[tier]}!`);
+      const g = gemRoll(s2.chapter, s2.tierShift + bonusShift);
+      got += g.n;
+      top = Math.max(top, g.tier);
+      vfx(s2, { k: "drop", x, y, color: GEM_COLOR, tier: g.tier });
     }
+    s2.loot.gems += got;
+    if (s2.fx.length < 140) s2.fx.push({ kind: "coin", x, y: y - 18, t: 0, life: 1, text: `+${got}\u{1F48E}` });
+    if (top >= 2) toast(s2, `Big gem drop! +${got}`);
     snd(s2, "crystal");
   }
   function bossDrops(s2, x, y) {
     const [a, b] = DROP.bossCrystals;
-    dropCrystals(s2, x, y, a + Math.floor(Math.random() * (b - a + 1)));
+    dropGems(s2, x, y, a + Math.floor(Math.random() * (b - a + 1)));
+    // now and then a boss leaves a whole pile of gems (pity keeps the wait short)
     if (Math.random() < DROP.sigilChance * s2.dropBoost || s2.pity + 1 >= DROP.sigilPity) {
-      s2.loot.sigil++;
+      s2.loot.gems += GEM_PILE;
       s2.pity = 0;
-      banner(s2, "Legend Sigil!", RARITIES[3].color);
+      banner(s2, `Gem pile! +${GEM_PILE}`, GEM_COLOR);
       snd(s2, "unlock");
-      vfx(s2, { k: "drop", x, y, color: RARITIES[3].color, tier: 3 });
+      vfx(s2, { k: "drop", x, y, color: GEM_COLOR, tier: 3 });
     } else s2.pity++;
     if (s2.mapId === "void") {
       if (Math.random() < DROP.coreChance * s2.dropBoost || s2.corePity + 1 >= DROP.corePity) {
-        s2.loot.core++;
+        s2.loot.gems += GEM_HOARD;
         s2.corePity = 0;
-        banner(s2, "Mythic Core!", RARITIES[4].color);
+        banner(s2, `Gem hoard! +${GEM_HOARD}`, RARITIES[4].color);
         snd(s2, "mythic");
         vfx(s2, { k: "drop", x, y, color: RARITIES[4].color, tier: 4 });
       } else s2.corePity++;
@@ -3475,7 +3444,7 @@
         snd(s2, "rise");
       }
       snd(s2, def.boss ? "bosskill" : "coin");
-      if (m.elite && Math.random() < DROP.eliteDropChance * s2.dropBoost) dropCrystals(s2, m.x, m.y, 1 + Math.floor(Math.random() * 2));
+      if (m.elite && Math.random() < DROP.eliteDropChance * s2.dropBoost) dropGems(s2, m.x, m.y, 1 + Math.floor(Math.random() * 2));
       if (def.boss) bossDrops(s2, m.x, m.y);
       if (def.boss) {
         toast(s2, `Boss defeated! +${def.stones} luck stones`);
@@ -15900,20 +15869,21 @@
   function testerProfile() {
     const p = freshProfile();
     p.tutorialDone = true;
-    for (const t2 of Object.keys(p.inv)) p.inv[t2] = [9999, 9999, 9999];
-    p.sigils = 999;
-    p.cores = 999;
+    p.gems = 999999;
     p.heroes = HEROES.map((h) => h.id);
     p.crafted = HEROES.filter((h) => h.rarity === 4).map((h) => h.id);
     return p;
   }
-  var emptyInv = () => ({ soul: [0, 0, 0], radiant: [0, 0, 0], arcane: [0, 0, 0], prism: [0, 0, 0] });
+  // what the old crystals, Legend Sigils and Mythic Cores of a save are worth in gems
+  function gemsFromOldSave(p) {
+    let g = 0;
+    for (const t2 of Object.values(p.inv ?? {})) if (Array.isArray(t2)) t2.forEach((n, tier) => g += (n || 0) * GEM_DROP[tier]);
+    return Math.round(g + (p.sigils || 0) * GEM_PILE + (p.cores || 0) * GEM_HOARD);
+  }
   function freshProfile() {
     return {
-      v: 2,
-      inv: emptyInv(),
-      sigils: 0,
-      cores: 0,
+      v: 3,
+      gems: 0,
       pity: 0,
       corePity: 0,
       heroes: [...START_HEROES],
@@ -15934,7 +15904,7 @@
     n.tutorialDone = p.tutorialDone ?? (p.totalRuns ?? 0) > 0;
     n.totalRuns = p.totalRuns ?? 0;
     n.totalKills = p.totalKills ?? 0;
-    n.inv.arcane[0] = Math.round(p.crystals ?? 0);
+    n.gems = Math.round(p.crystals ?? 0) * GEM_DROP[0];
     return n;
   }
   function cleanProfile(p) {
@@ -15951,7 +15921,15 @@
       if (raw) {
         const p = JSON.parse(raw);
         if (p?.v === 2) {
-          const n = cleanProfile({ ...freshProfile(), ...p, inv: { ...emptyInv(), ...p.inv } });
+          // crystal save: everything becomes gems, heroes, levels and stars stay
+          const { inv, sigils, cores, ...rest } = p;
+          const n = cleanProfile({ ...freshProfile(), ...rest, v: 3, gems: gemsFromOldSave(p) });
+          n.converted = n.gems;
+          saveProfile(n);
+          return n;
+        }
+        if (p?.v === 3) {
+          const n = cleanProfile({ ...freshProfile(), ...p });
           if ((n.bossGifts?.length ?? 0) !== (p.bossGifts?.length ?? 0)) saveProfile(n);
           return n;
         }
@@ -15985,25 +15963,9 @@
     saveProfile(p);
     return p;
   }
-  function canPay(p, c) {
-    if (!c) return true;
-    for (let t2 = 0; t2 < 3; t2++) if (p.inv[c.type][t2] + p.inv.prism[t2] < c.tiers[t2]) return false;
-    return p.sigils >= (c.sigil ?? 0) && p.cores >= (c.core ?? 0);
-  }
+  var canPay = (p, c) => !c || p.gems >= c.gems;
   function pay(p, c) {
-    for (let t2 = 0; t2 < 3; t2++) {
-      const own = Math.min(p.inv[c.type][t2], c.tiers[t2]);
-      p.inv[c.type][t2] -= own;
-      p.inv.prism[t2] -= c.tiers[t2] - own;
-    }
-    p.sigils -= c.sigil ?? 0;
-    p.cores -= c.core ?? 0;
-  }
-  function prismNeeded(p, c) {
-    if (!c) return 0;
-    let n = 0;
-    for (let t2 = 0; t2 < 3; t2++) n += Math.max(0, c.tiers[t2] - p.inv[c.type][t2]);
-    return n;
+    if (c) p.gems -= c.gems;
   }
   var isUnlocked = (p, id) => testerMode || p.heroes.includes(id);
   var ownedHeroes = (p) => testerMode ? HEROES.map((h) => h.id) : p.heroes;
@@ -16055,14 +16017,8 @@
     saveProfile(p);
     return true;
   }
-  function fuse(p, type, tier) {
-    if (tier > 1 || p.inv[type][tier] < FUSE_COST) return false;
-    p.inv[type][tier] -= FUSE_COST;
-    p.inv[type][tier + 1]++;
-    saveProfile(p);
-    return true;
-  }
-  var crystalTotal = (p, t2) => p.inv[t2][0] + p.inv[t2][1] + p.inv[t2][2];
+  // is there anything to spend gems on right now? (the dot on the home screen's Upgrade button)
+  var canUpgradeSomething = (p) => ownedHeroes(p).some((id) => (p.heroLv[id] || 0) < HERO_LEVEL_MAX && canPay(p, levelCost(id, p.heroLv[id] || 0))) || HEROES.some((h) => canUnlock(p, h.id));
   var starsOf = (p, id) => p.levels[id]?.stars ?? 0;
   var cleared = (p, id) => (p.levels[id]?.clears ?? 0) > 0;
   var totalStars = (p) => LEVELS.reduce((a, l) => a + (l.kind === "level" || l.kind === "boss" ? starsOf(p, l.id) : 0), 0);
@@ -16088,12 +16044,7 @@
   var runScore = (s2) => Math.round((s2.wave + s2.offset) * 100 * MAP_BY_ID[s2.mapId].crystalMult + s2.kills);
   function finishRun(p, s2) {
     const L = LEVEL_BY_ID[s2.levelId];
-    for (const [k, n] of Object.entries(s2.loot.cr)) {
-      const [type, tier] = k.split(":");
-      p.inv[type][Number(tier)] += n;
-    }
-    p.sigils += s2.loot.sigil;
-    p.cores += s2.loot.core;
+    p.gems += s2.loot.gems;
     p.pity = s2.pity;
     p.corePity = s2.corePity;
     for (const id of s2.pool) if (HEROES.find((h) => h.id === id)?.rarity === 4 && !p.crafted.includes(id)) p.crafted.push(id);
@@ -16102,25 +16053,22 @@
     const nStars = stars.filter(Boolean).length;
     const prev = p.levels[L.id] ?? { stars: 0, clears: 0 };
     const firstClear = s2.won && prev.clears === 0;
-    const chest = {};
-    let heroReward, sigilReward = 0;
+    let chest = 0;
+    let heroReward;
     if (s2.won && L.kind !== "endless") {
       let rolls = firstClear ? CHEST.firstRolls : CHEST.repeatRolls;
       if (nStars === 3 && prev.stars < 3) rolls += CHEST.starBonusRolls;
       for (let i = 0; i < rolls; i++) {
-        const type = rollType(L.chapter), tier = rollTier(L.chapter, L.tierShift), n = amountFor(tier) + (tier === 0 ? 1 : 0);
-        p.inv[type][tier] += n;
-        chest[`${type}:${tier}`] = (chest[`${type}:${tier}`] ?? 0) + n;
+        chest += gemRoll(L.chapter, L.tierShift, true).n;
       }
       if (firstClear && L.reward && !p.heroes.includes(L.reward)) {
         p.heroes.push(L.reward);
         heroReward = L.reward;
       }
       if (!heroReward) heroReward = giftHero(p, L.id) ?? void 0;
-      if (firstClear && L.kind === "boss") {
-        p.sigils++;
-        sigilReward = 1;
-      }
+      // a chapter boss's first clear adds a gem pile to the chest
+      if (firstClear && L.kind === "boss") chest += GEM_PILE;
+      p.gems += chest;
     }
     p.levels[L.id] = { stars: Math.max(prev.stars, L.kind === "level" || L.kind === "boss" ? nStars : 0), clears: prev.clears + (s2.won ? 1 : 0) };
     let newBest = false;
@@ -16137,7 +16085,7 @@
     p.totalRuns++;
     p.totalKills += s2.kills;
     saveProfile(p);
-    return { score, newBest, stars, newStars: Math.max(0, nStars - prev.stars), firstClear, chest, heroReward, sigilReward };
+    return { score, newBest, stars, newStars: Math.max(0, nStars - prev.stars), firstClear, chest, heroReward };
   }
 
   // src/audio.ts
@@ -17563,10 +17511,9 @@
     "Three of the same hero on one spot can merge into a rarer one: double-tap them.",
     "Drag a hero onto the same hero to stack them.",
     "Bosses drop luck stones. Two stones = a 25% shot at a Legendary.",
-    "Golden elite monsters drop crystals. Treasure levels are full of them.",
-    "Unlock heroes with crystals of their faction. Prism crystals count as any type.",
-    "Fuse 5 crystals into 1 of the next tier at the Forge.",
-    "Bosses drop Legend Sigils, needed to unlock every Legendary hero.",
+    "Golden elite monsters drop gems. Treasure levels are full of them.",
+    "Spend gems in Heroes to unlock new heroes and upgrade the ones you have.",
+    "Bosses sometimes drop a whole pile of gems.",
     "Earn 3 stars on a level: clear it, keep the road under 50 monsters, and meet its bonus goal.",
     "Iron Fang's howl makes nearby heroes attack 50% faster.",
     "Three Necro heroes on the board make slain monsters burst into soul fire.",
@@ -17645,24 +17592,20 @@
   var screen = $("screen");
   var screenName = "home";
   var homeScene = null;
-  var gemIcon = (type, tier) => `<i class="cg t${tier}" style="--c:${CRYSTALS[type].color};--l:${CRYSTALS[type].light}" title="${CRYSTALS[type].name} ${TIERS[tier]}"></i>`;
-  var sigilIcon = '<i class="sigil" title="Legend Sigil"></i>';
-  var coreIcon = '<i class="core" title="Mythic Core"></i>';
+  var GEM = `<i class="cg t1" style="--c:${GEM_COLOR};--l:#dff8ff" title="Gems"></i>`;
+  var fmtGems = (n) => n >= 1e4 ? `${Math.floor(n / 1e3)}k` : `${n}`;
   function costHtml(c) {
     if (!c) return "Free";
-    const parts = [];
-    c.tiers.forEach((n, t2) => {
-      if (n) {
-        const have = profile.inv[c.type][t2] + profile.inv.prism[t2];
-        parts.push(`<span class="${have < n ? "short" : ""}">${gemIcon(c.type, t2)}${n}</span>`);
-      }
-    });
-    if (c.sigil) parts.push(`<span class="${profile.sigils < c.sigil ? "short" : ""}">${sigilIcon}${c.sigil}</span>`);
-    if (c.core) parts.push(`<span class="${profile.cores < c.core ? "short" : ""}">${coreIcon}${c.core}</span>`);
-    return `<span class="cost">${parts.join("")}</span>`;
+    return `<span class="cost"><span class="${profile.gems < c.gems ? "short" : ""}">${GEM}${c.gems}</span></span>`;
   }
   function walletHtml() {
-    return `<span class="wallet">${CRYSTAL_TYPES.map((t2) => `<span>${gemIcon(t2, 1)}<b>${crystalTotal(profile, t2)}</b></span>`).join("")}<span>${sigilIcon}<b>${profile.sigils}</b></span></span>`;
+    return `<span class="wallet"><span>${GEM}<b>${fmtGems(profile.gems)}</b></span><span><i class="st">\u2605</i><b>${totalStars(profile)}</b></span></span>`;
+  }
+  // average gems of a level's chest: first clear and replays
+  function chestGems(L, first) {
+    const o = TIER_ODDS[L.chapter], sh = L.tierShift ?? 0;
+    const per = [0, 1, 2].reduce((a, t2) => a + (o[t2] ?? 0) * ((t2 + sh >= 1 ? 1 : 4) * GEM_DROP[Math.min(2, t2 + sh)]), 0);
+    return Math.round(((first ? CHEST.firstRolls : CHEST.repeatRolls) * per + (first && L.kind === "boss" ? GEM_PILE : 0)) / 5) * 5;
   }
   function showScreen(name) {
     mode = "menu";
@@ -17675,7 +17618,6 @@
     if (name === "home") screen.innerHTML = homeHtml();
     if (name === "roadmap") screen.innerHTML = head2("Roadmap") + roadmapHtml() + tabBar("roadmap");
     if (name === "heroes") screen.innerHTML = head2("Heroes") + heroesHtml();
-    if (name === "forge") screen.innerHTML = head2("Forge") + forgeHtml();
     if (name === "scores") screen.innerHTML = head2("Scoreboard") + scoresHtml();
     if (name === "help") screen.innerHTML = head2("How to play") + helpHtml();
     if (name === "settings") screen.innerHTML = head2("Settings") + settingsHtml(false) + tabBar("settings");
@@ -17693,6 +17635,14 @@
       const own = [...ownedHeroes(profile)].sort((a, b) => HERO_BY_ID[b].rarity - HERO_BY_ID[a].rarity).slice(0, 4);
       homeScene = makeScene(hs, own.length ? own : ["squire"], levelBoard(LEVEL_BY_ID[currentLevel(profile)]));
       startScene(homeScene);
+    }
+    if (name === "home" && profile.converted) {
+      // once, for a save from before gems: say what happened to the crystals
+      openModal(`<h2>${GEM} Crystals are now gems</h2>
+      <p class="lead">Unlocking and upgrading heroes is simpler: one currency for everything. Your crystals, Legend Sigils and Mythic Cores were turned into <b>${profile.converted} gems</b>. Your heroes, levels and stars are all kept.</p>
+      <div class="row"><button class="big" data-act="upgrade">See my heroes</button><button data-act="close">OK</button></div>`);
+      delete profile.converted;
+      saveProfile(profile);
     }
     screen.querySelectorAll("canvas[data-map]").forEach((cv2) => {
       const bg = getBg(cv2.dataset.map, dpr);
@@ -17749,12 +17699,11 @@
   function homeHtml() {
     const stars = totalStars(profile), done = LEVELS.filter((l) => (l.kind === "level" || l.kind === "boss") && cleared(profile, l.id)).length;
     const cur = currentLevel(profile), L = LEVEL_BY_ID[cur], board = BOARDS[levelBoard(L)];
-    const gems = CRYSTAL_TYPES.reduce((a, t2) => a + crystalTotal(profile, t2), 0);
     const best = [...ownedHeroes(profile)].sort((a, b) => HERO_BY_ID[b].rarity - HERO_BY_ID[a].rarity)[0] ?? "squire";
     return `<div class="home dungeon2">
     <header class="htop">
       <div class="who"><span class="ava"><span data-portrait="${best}" data-size="46"></span><b>Lv ${done + 1}</b></span><span><b>Commander</b><small>${ownedHeroes(profile).length}/${HEROES.length} heroes${testerMode ? " \xB7 Tester mode" : ""}</small></span></div>
-      <div class="cur"><span class="cpill">${gemIcon("arcane", 1)}<b>${gems}</b></span><span class="cpill">${coreIcon}<b>${profile.cores}</b></span><span class="cpill"><i class="st">\u2605</i><b>${stars}</b></span></div>
+      <div class="cur"><span class="cpill">${GEM}<b>${fmtGems(profile.gems)}</b></span><span class="cpill"><i class="st">\u2605</i><b>${stars}</b></span></div>
     </header>
     <p class="gsub hsub">Summon<i>\u2726</i>Stack<i>\u2726</i>Merge<i>\u2726</i>Defend</p>
     ${titleHtml("htitle")}
@@ -17762,7 +17711,7 @@
     <button class="goldbtn wide playbtn" data-act="roadmap">${IC.swords}Play \xB7 Level ${cur}</button>
     <div class="cgrid">
       <button class="cbtn c1" data-act="heroes"><span data-portrait="sage" data-size="34"></span>Heroes</button>
-      <button class="cbtn c2" data-act="forge">${IC.anvil}Forge</button>
+      <button class="cbtn c2" data-act="upgrade">${IC.anvil}Upgrade${canUpgradeSomething(profile) ? '<i class="dot" aria-label="Something to upgrade"></i>' : ""}</button>
       <button class="cbtn c3" data-act="scores">${IC.trophy}Scoreboard</button>
       <button class="cbtn c4" data-act="help">${IC.book}How to play</button>
     </div>
@@ -17905,17 +17854,11 @@
   }
   function levelSheet(id) {
     const L = LEVEL_BY_ID[id], m = MAP_BY_ID[L.mapId], isOpen = levelOpen(profile, id), done = cleared(profile, id);
-    const w = TYPE_WEIGHTS[L.chapter], tw = w.soul + w.radiant + w.arcane, odds = TIER_ODDS[L.chapter];
-    const typeRows = ["soul", "radiant", "arcane"].map((t2) => `<span>${gemIcon(t2, 1)} ${CRYSTALS[t2].name} ${Math.round(w[t2] / tw * (100 - w.prism))}%</span>`).join("") + `<span>${gemIcon("prism", 1)} Prism ${w.prism}%</span>`;
-    const tierRows = [0, 1, 2].map((t2) => {
-      const p = Math.round((odds[Math.max(0, t2 - L.tierShift)] ?? 0) * 100);
-      return `<div class="tierbar"><span>${TIERS[t2]}</span><i style="width:${L.tierShift && t2 === 0 ? 0 : p}%"></i><b>${L.tierShift && t2 === 0 ? 0 : p}%</b></div>`;
-    }).join("");
     const kindText = {
       level: `Survive <b>${L.waves} waves</b>${L.waves >= 5 ? ` \xB7 ${Math.floor(L.waves / 5)} boss${L.waves >= 10 ? "es" : ""}` : ""}`,
       boss: `Chapter boss: survive <b>${L.waves} waves</b> and <b>3 bosses</b>`,
-      treasure: `Treasure hunt: <b>${L.waves} waves</b> full of elite monsters. Every elite drops crystals`,
-      elite: `Elite challenge: <b>${L.waves} waves</b>, monsters +25% HP. Better crystals and double Legend Sigil chance`,
+      treasure: `Treasure hunt: <b>${L.waves} waves</b> full of elite monsters. Every elite drops gems`,
+      elite: `Elite challenge: <b>${L.waves} waves</b>, monsters +25% HP. Bigger gem drops`,
       endless: "Endless: survive as long as you can. Your best score is kept"
     };
     const st = starsOf(profile, id);
@@ -17925,16 +17868,14 @@
       <li class="${st >= 3 ? "got" : ""}">\u2605 ${BONUS_TEXT[L.bonus]}</li></ul>` : "";
     const best = profile.endless[id];
     const reward = L.reward ? `<div class="reward"><span data-portrait="${L.reward}" data-size="44" data-locked="${ownedHeroes(profile).includes(L.reward) ? 0 : 1}"></span>
-      <div><small>First clear reward</small><b>${HERO_BY_ID[L.reward].name}</b> ${rarityTag(HERO_BY_ID[L.reward].rarity)}${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : L.kind === "boss" ? `<div class="reward">${sigilIcon}<div><small>First clear reward</small><b>Legend Sigil</b>${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : "";
+      <div><small>First clear reward</small><b>${HERO_BY_ID[L.reward].name}</b> ${rarityTag(HERO_BY_ID[L.reward].rarity)}${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : L.kind === "boss" ? `<div class="reward">${GEM}<div><small>First clear reward</small><b>Gem pile +${GEM_PILE}</b>${done ? ' <span class="ok">Claimed</span>' : ""}</div></div>` : "";
     openModal(`<h2>${L.kind === "level" ? `Level ${L.id}` : L.kind === "boss" ? `Boss level ${L.id}` : L.annih ? "After Annihilation" : `${L.label} \xB7 Chapter ${L.chapter + 1}`}</h2>
     <p class="lead">${L.annih ? "After Annihilation \xB7 Endless hard mode: every wave mixes 2 infected races, a mid boss comes every 5 waves and a dragon every 10. Monsters are about 20% tougher than normal Endless at first, 30% by wave 30 and 50% from wave 50. <b>Upgrade your heroes</b> and save luck stones for lucky pulls." : `${m.name} \xB7 ${kindText[L.kind]}`}</p>
     ${objectives2}
     ${reward}
     ${isOpen && profile.tutorialDone ? `<h3>Team</h3>${teamStrip(id)}` : ""}
-    <h3>Drops</h3>
-    <p class="small dim">Elite monsters (golden glow) ${L.kind === "treasure" ? "always" : `${Math.round(DROP.eliteDropChance * L.dropBoost * 100)}% of the time`} drop crystals; bosses always do. ${L.kind === "endless" ? "" : "Winning opens a chest, bigger on the first clear."}</p>
-    <div class="types">${typeRows}</div>
-    ${tierRows}
+    <h3>${GEM} Gems</h3>
+    <p class="small dim">Elite monsters (golden glow) ${L.kind === "treasure" ? "always" : `${Math.round(DROP.eliteDropChance * L.dropBoost * 100)}% of the time`} drop gems; bosses always do. ${L.kind === "endless" ? "" : `Winning opens a chest: about <b>${chestGems(L, true)}</b> ${GEM} on the first clear, <b>${chestGems(L, false)}</b> ${GEM} on a replay.`}</p>
     ${best ? `<p class="small">Best: wave ${best.wave} \xB7 score ${best.score}</p>` : ""}
     <div class="row">${isOpen ? `<button class="big" data-act="play" data-id="${id}">${done ? "Play again" : "Play"}</button>` : "<button disabled>Locked</button>"}<button data-act="close">Close</button></div>`);
   }
@@ -18010,61 +17951,42 @@
     saveProfile(profile);
   }
   function heroesHtml() {
-    const rows = [4, 3, 2, 1, 0].map((r) => {
-      const list = HEROES.filter((h) => h.rarity === r);
-      return `<h3>${rarityTag(r)} <span class="small dim">${list.filter((h) => isUnlocked(profile, h.id)).length}/${list.length}</span></h3>
+    // your heroes first (strongest first, to upgrade), then the ones still locked, cheapest first
+    const owned = HEROES.filter((h) => isUnlocked(profile, h.id)).sort((a, b) => b.rarity - a.rarity || (profile.heroLv[b.id] || 0) - (profile.heroLv[a.id] || 0));
+    const locked = HEROES.filter((h) => !isUnlocked(profile, h.id)).sort((a, b) => a.rarity - b.rarity);
+    const groups = [{ title: `Your heroes <span class="small dim">${owned.length}/${HEROES.length}</span>`, list: owned }];
+    for (const r of [1, 2, 3, 4]) {
+      const list = locked.filter((h) => h.rarity === r);
+      if (list.length) groups.push({ title: `To unlock \xB7 ${rarityTag(r)} <span class="small dim">${r < 4 ? `${GEM} ${UNLOCK_GEMS[r]} each` : "craft once in a run first"}</span>`, list });
+    }
+    const rows = groups.map(({ title, list }) => {
+      return `<h3>${title}</h3>
     <div class="hgrid">${list.map((h) => {
         const own = isUnlocked(profile, h.id), lv = profile.heroLv[h.id] || 0;
-        const ct = crystalOf(h.id), rc = recipeFor(h.id);
+        const rc = recipeFor(h.id);
         let body2 = "";
         if (own) {
           const lc = levelCost(h.id, lv), ok = lv < HERO_LEVEL_MAX && canPay(profile, lc);
           body2 = `<span class="small dim">${h.role} \xB7 Lv ${lv}/${HERO_LEVEL_MAX}</span>
           <span class="small skl">${h.skill.name}: ${h.skill.desc}</span>
           <span class="small lvdmg">Damage <b>${fmt(h.dmg * (1 + HERO_LEVEL_BONUS * lv))}</b>${lv < HERO_LEVEL_MAX ? ` \u2192 ${fmt(h.dmg * (1 + HERO_LEVEL_BONUS * (lv + 1)))}` : ""} \xB7 Speed <b>${+(h.rate * (1 + HERO_LEVEL_SPEED * lv)).toFixed(2)}</b>${lv < HERO_LEVEL_MAX ? ` \u2192 ${+(h.rate * (1 + HERO_LEVEL_SPEED * (lv + 1))).toFixed(2)}` : ""}/s</span>
-          <button class="lvl" data-act="lvl" data-id="${h.id}" ${ok ? "" : "disabled"}>${lv >= HERO_LEVEL_MAX ? "Max level" : `Level up: +${HERO_LEVEL_BONUS * 100}% damage, +${HERO_LEVEL_SPEED * 100}% speed \xB7 ${costHtml(lc)}`}</button>`;
+          <button class="lvl" data-act="lvl" data-id="${h.id}" ${ok ? "" : "disabled"}>${lv >= HERO_LEVEL_MAX ? "Max level" : `Upgrade Lv ${lv} \u2192 ${lv + 1} \xB7 ${costHtml(lc)}`}</button>`;
         } else if (rc && !profile.crafted.includes(h.id)) {
-          body2 = `<span class="small dim">Craft it once in a run: ${rc.needs.map((n) => HERO_BY_ID[n].name).join(" + ")}, then unlock it with a Mythic Core.</span>`;
+          body2 = `<span class="small dim">Craft it once in a run: ${rc.needs.map((n) => HERO_BY_ID[n].name).join(" + ")}. Then unlock it for ${GEM} ${UNLOCK_GEMS[4]}.</span>`;
         } else {
-          const c = unlockCost(h.id), pn = prismNeeded(profile, c), ok = canUnlock(profile, h.id);
+          const c = unlockCost(h.id), ok = canUnlock(profile, h.id);
           const lvlReward = LEVELS.find((l) => l.reward === h.id);
-          body2 = `<span class="small dim">${h.role} \xB7 ${CRYSTALS[ct].name} crystals${lvlReward ? ` \xB7 or clear ${lvlReward.id}` : ""}</span>
-          <button class="unlock" data-act="unlock" data-id="${h.id}" ${ok ? "" : "disabled"}>Unlock \xB7 ${costHtml(c)}</button>
-          ${ok && pn ? `<small class="dim">Uses ${pn} Prism</small>` : ""}`;
+          body2 = `<span class="small dim">${h.role}${lvlReward ? ` \xB7 free for clearing ${lvlReward.id}` : ""}</span>
+          <button class="unlock" data-act="unlock" data-id="${h.id}" ${ok ? "" : "disabled"}>Unlock \xB7 ${costHtml(c)}</button>`;
         }
         return `<div class="hcard ${own ? "" : "locked"}" style="--rc:${RARITIES[h.rarity].color}">
         <span class="hpic" data-portrait="${h.id}" data-size="92" data-locked="${own ? 0 : 1}"></span>
-        <b>${h.name}</b> <span>${facTag(h.id)}</span>${body2}
+        <b>${h.name}</b> <span>${own ? rarityTag(h.rarity) + " " : ""}${facTag(h.id)}</span>${body2}
       </div>`;
       }).join("")}</div>`;
     }).join("");
-    return `<div class="pad"><h3>Your team</h3>${teamStrip()}</div><p class="small pad">Unlock heroes with crystals of their faction: ${gemIcon("soul", 1)} Soul for Necro, ${gemIcon("radiant", 1)} Radiant for Holy, ${gemIcon("arcane", 1)} Arcane for Neutral and Wild. ${gemIcon("prism", 1)} Prism covers any type. Legendaries also need a ${sigilIcon} Legend Sigil from bosses.</p>
+    return `<div class="pad"><h3>Your team</h3>${teamStrip()}</div><div class="pad gemguide"><b>${GEM} ${fmtGems(profile.gems)} gems</b><span class="small">Win levels, beat bosses and elites to earn gems. Spend them here: <b>unlock</b> a hero (${RARITIES.slice(1, 4).map((r, i) => `${r.name} ${UNLOCK_GEMS[i + 1]}`).join(" \xB7 ")}) or <b>upgrade</b> one (+${HERO_LEVEL_BONUS * 100}% damage, +${HERO_LEVEL_SPEED * 100}% speed per level, up to Lv ${HERO_LEVEL_MAX}).</span></div>
   <p class="small pad dim">Factions: 3+ heroes of one faction on the board switch on its bonus. ${facTag("acolyte")} ${FACTIONS.necro.bonus}. ${facTag("paladin")} ${FACTIONS.holy.bonus}. ${facTag("ninja")} ${FACTIONS.wild.bonus}.</p>${rows}`;
-  }
-  function forgeHtml() {
-    const rows = CRYSTAL_TYPES.map((t2) => `<tr><th>${gemIcon(t2, 1)} ${CRYSTALS[t2].name}<br><small class="dim">${t2 === "prism" ? "Any faction" : FACTIONS[CRYSTALS[t2].faction].name}</small></th>
-    ${[0, 1, 2].map((tier) => `<td><div class="inv">${gemIcon(t2, tier)}<b>${profile.inv[t2][tier]}</b></div>
-      ${tier < 2 ? `<button class="fuse" data-act="fuse" data-type="${t2}" data-tier="${tier}" ${profile.inv[t2][tier] >= FUSE_COST ? "" : "disabled"}>${FUSE_COST} \u2192 1 ${TIERS[tier + 1]}</button>` : ""}</td>`).join("")}</tr>`).join("");
-    return `<div class="pad">
-    <p class="small">Fuse <b>${FUSE_COST}</b> crystals of one tier into <b>1</b> of the next tier, same type.</p>
-    <table class="tbl forge"><thead><tr><th>Type</th><th>${TIERS[0]}</th><th>${TIERS[1]}</th><th>${TIERS[2]}</th></tr></thead><tbody>${rows}</tbody></table>
-    <h3>Special items</h3>
-    <div class="stats left">
-      <span>${sigilIcon} Legend Sigils <b>${profile.sigils}</b></span>
-      <span>${coreIcon} Mythic Cores <b>${profile.cores}</b></span>
-    </div>
-    <p class="small dim">Legend Sigils drop from bosses (${Math.round(DROP.sigilChance * 100)}%, guaranteed after ${DROP.sigilPity} boss kills without one: <b>${Math.max(1, DROP.sigilPity - profile.pity)}</b> to go). Every chapter boss gives one on its first clear.
-    Mythic Cores drop from Crypt & Altar bosses (${Math.round(DROP.coreChance * 100)}%, guaranteed after ${DROP.corePity}: <b>${Math.max(1, DROP.corePity - profile.corePity)}</b> to go).</p>
-    <h3>Where to farm</h3>
-    <table class="tbl"><thead><tr><th>Chapter</th><th>Mostly</th><th>Shard / Crystal / Prime</th></tr></thead><tbody>
-    ${MAPS.map((m, c) => {
-      const w = TYPE_WEIGHTS[c];
-      const top = ["soul", "radiant", "arcane"].sort((a, b) => w[b] - w[a])[0];
-      return `<tr><td>${c + 1}. ${m.name}</td><td>${gemIcon(top, 1)} ${CRYSTALS[top].name}</td><td>${TIER_ODDS[c].map((x) => Math.round(x * 100) + "%").join(" / ")}</td></tr>`;
-    }).join("")}
-    </tbody></table>
-    <p class="small dim">Treasure levels are full of elites and the best place to farm. Elite levels give one tier better crystals.</p>
-  </div>`;
   }
   function scoresHtml() {
     const rows = MAPS.map((m, c) => {
@@ -18107,12 +18029,12 @@
         <button data-act="replaytut" ${profile.tutorialDone ? "" : "disabled"}>Replay tutorial</button></div>
     </section>
     ${inRun ? "" : `<section class="tester"><h3>Tester</h3>
-      <div class="srow"><span>Tester mode<br><small class="dim">Opens every level, map, hero and bestiary monster, with lots of crystals, so you can test anything. Uses a separate save: your real progress is kept and comes back when you turn it off.</small></span>
+      <div class="srow"><span>Tester mode<br><small class="dim">Opens every level, map, hero and bestiary monster, with lots of gems, so you can test anything. Uses a separate save: your real progress is kept and comes back when you turn it off.</small></span>
         <button data-act="settester" aria-pressed="${testerMode}" class="${testerMode ? "on" : ""}">${testerMode ? "On" : "Off"}</button></div>
-      ${testerMode ? '<div class="srow"><span>Reset tester save<br><small class="dim">Back to everything unlocked with full crystals.</small></span><button data-act="resettester">Reset</button></div>' : ""}
+      ${testerMode ? '<div class="srow"><span>Reset tester save<br><small class="dim">Back to everything unlocked with lots of gems.</small></span><button data-act="resettester">Reset</button></div>' : ""}
     </section>`}
     ${inRun ? '<div class="row"><button class="big" data-act="close">Back to game</button></div>' : `<section class="danger-zone"><h3>Progress${testerMode ? " (tester save)" : ""}</h3>
-      ${confirmReset ? `<p>This deletes all heroes, maps, crystals, levels and scores. It can't be undone.</p>
+      ${confirmReset ? `<p>This deletes all heroes, maps, gems, levels and scores. It can't be undone.</p>
            <div class="row"><button data-act="resetno">Cancel</button><button class="danger" data-act="resetyes">Yes, delete everything</button></div>` : `<div class="srow"><span>Reset progress<br><small class="dim">Settings are kept.</small></span><button class="danger" data-act="reset">Reset\u2026</button></div>`}
     </section>`}
   </div>`;
@@ -18176,10 +18098,10 @@
     <li><b>Team:</b> before a level, pick up to 4 Common, 5 Rare, 5 Epic and 4 Legendary heroes (empty slots are filled with your strongest). Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
     <li>Each hero's <b>blue bar</b> fills as it attacks. When it's full, the hero casts its own skill.</li>
     <li>You lose when ${CFG.maxWeight} monsters are on the road (a boss counts as 20), <b>or</b> if a boss is still alive when the next one is due. Watch the boss timer.</li>
-    <li><b>Roadmap:</b> beat a level to open the next. Each chapter ends with a boss level, and opening a new chapter also needs enough stars. Side paths hold <b>Treasure</b> levels (farming), <b>Elite</b> levels (better crystals) and <b>Endless</b> mode.</li>
+    <li><b>Roadmap:</b> beat a level to open the next. Each chapter ends with a boss level, and opening a new chapter also needs enough stars. Side paths hold <b>Treasure</b> levels (farming), <b>Elite</b> levels (bigger gem drops) and <b>Endless</b> mode.</li>
     <li><b>Stars:</b> \u2605 clear the level, \u2605 never more than 50 monsters on the road, \u2605 meet the level's bonus goal.</li>
-    <li><b>Crystals</b> come in 4 types (Soul, Radiant, Arcane, Prism) and 3 tiers (Shard, Crystal, Prime). Golden elite monsters and bosses drop them, and winning opens a chest. Later chapters drop better tiers. You keep drops even if you lose.</li>
-    <li>Spend crystals in <b>Heroes</b> to unlock and level up heroes. Legendaries also need a <b>Legend Sigil</b> (bosses); Mythics need to be crafted once in a run plus a <b>Mythic Core</b> (Crypt & Altar bosses). The <b>Forge</b> fuses 5 crystals into 1 of the next tier.</li>
+    <li><b>Gems</b> are the one currency. Golden elite monsters and bosses drop them, and winning opens a chest (bigger on the first clear). Later chapters pay more. You keep drops even if you lose.</li>
+    <li>Spend gems in <b>Heroes</b> (or tap <b>Upgrade</b> on the home screen): <b>unlock</b> a hero for ${UNLOCK_GEMS.slice(1, 4).join(" / ")} gems (Rare / Epic / Legendary), or <b>upgrade</b> one for +${HERO_LEVEL_BONUS * 100}% damage and +${HERO_LEVEL_SPEED * 100}% speed per level, up to Lv ${HERO_LEVEL_MAX}. A Mythic must be crafted once in a run first, then unlocks for ${UNLOCK_GEMS[4]} gems.</li>
     <li><b>Mythic heroes</b> can't be summoned. Put the 3 ingredients of a recipe on the board and craft it from the Mythic button.</li>
     <li><b>Factions:</b> 3+ Necro heroes on the board make slain monsters burst into soul fire that hurts the monsters around them. 3+ Holy heroes give every hero +20% damage to bosses. 3+ Wild heroes (the creatures) give every hero +15% attack speed.</li>
     <li><b>Special monsters:</b> from the middle of a chapter, each wave brings one trait. <b>Shielded</b>: a bubble blocks 2 hits. <b>Flying</b>: area attacks deal half damage. <b>Steadfast</b>: can't be slowed, stuns are halved. <b>Splitter</b>: splits in 2 when it dies.</li>
@@ -18194,15 +18116,18 @@
       confirmReset = false;
       showScreen("settings");
     }
-    if (act === "home" || act === "bestiary" || act === "roadmap" || act === "heroes" || act === "forge" || act === "scores" || act === "help") showScreen(act);
+    if (act === "home" || act === "bestiary" || act === "roadmap" || act === "heroes" || act === "scores" || act === "help") showScreen(act);
+    if (act === "upgrade") {
+      closeModal();
+      // the heroes screen, scrolled to the first hero you can unlock or upgrade right now
+      showScreen("heroes");
+      const go = screen.querySelector(".hcard button.lvl:not([disabled]), .hcard button.unlock:not([disabled])");
+      go?.closest(".hcard")?.scrollIntoView({ block: "center" });
+    }
     if (act === "lvl" && levelUp(profile, b.dataset.id)) showScreenKeepScroll("heroes");
     if (act === "unlock" && unlockHero(profile, b.dataset.id)) {
       play("unlock");
       showScreenKeepScroll("heroes");
-    }
-    if (act === "fuse" && fuse(profile, b.dataset.type, Number(b.dataset.tier))) {
-      play("crystal");
-      showScreenKeepScroll("forge");
     }
     if (act === "level") levelSheet(b.dataset.id);
     if (act === "team") teamModal("");
@@ -18472,18 +18397,14 @@
     <div class="col"><button class="big ptoggle" data-act="togglepause" aria-pressed="${paused}">${paused ? "\u25B6 Resume" : "\u275A\u275A Pause"}</button><button data-act="close">${paused ? "Close (stay paused)" : "Back to game"}</button><button data-act="runsettings">Settings</button><button class="quit" data-act="quit">Quit level</button></div></div>`);
   }
   function quitConfirm() {
-    openModal(`<h2>Quit this run?</h2><p class="lead">You keep the crystals dropped so far. The level counts as lost.</p>
+    openModal(`<h2>Quit this run?</h2><p class="lead">You keep the gems dropped so far. The level counts as lost.</p>
     <div class="row"><button data-act="close">Keep playing</button><button class="danger" data-act="endnow">Quit</button></div>`);
   }
   function resultsModal() {
     const r = lastResult, L = LEVEL_BY_ID[s.levelId], m = MAP_BY_ID[s.mapId];
     const why = s.loseReason === "boss" ? "A boss was still alive when the next one was due." : s.loseReason === "road" ? `${CFG.maxWeight} monsters reached the road.` : "";
     const title = L.kind === "endless" ? "Run over" : s.won ? "Victory!" : s.loseReason === "boss" ? "Overrun by bosses" : "The road has fallen";
-    const lootList = (cr) => Object.entries(cr).sort().map(([k, n]) => {
-      const [t2, tier] = k.split(":");
-      return `<span>${gemIcon(t2, Number(tier))}<b>${n}</b></span>`;
-    }).join("");
-    const loot = lootList(s.loot.cr), chest = lootList(r.chest);
+    const loot = s.loot.gems, chest = r.chest;
     const objectives2 = L.kind === "level" || L.kind === "boss" ? ["Clear the level", "Never more than 50 monsters", BONUS_TEXT[L.bonus]] : [];
     const next = LEVELS.find((l) => l.after === L.id && (l.kind === "level" || l.kind === "boss")) ?? (L.kind === "boss" ? LEVEL_BY_ID[`${L.chapter + 2}-1`] : void 0);
     const nextOpen = next && levelOpen(profile, next.id);
@@ -18493,8 +18414,7 @@
     ${objectives2.length ? `<div class="bigstars">${r.stars.map((on, i) => `<i class="${on ? "on" : ""}" style="animation-delay:${0.15 + i * 0.25}s">\u2605</i>`).join("")}</div>
       <ul class="obj">${objectives2.map((o, i) => `<li class="${r.stars[i] ? "got" : ""}">${o}</li>`).join("")}</ul>` : ""}
     ${L.kind === "endless" ? `<div class="stats"><span>Score <b>${r.score}</b>${r.newBest ? ' <span class="ok">New best</span>' : ""}</span></div>` : ""}
-    ${loot || s.loot.sigil || s.loot.core ? `<h3>Drops${s.won ? "" : " (kept)"}</h3><div class="lootrow">${loot}${s.loot.sigil ? `<span>${sigilIcon}<b>${s.loot.sigil}</b></span>` : ""}${s.loot.core ? `<span>${coreIcon}<b>${s.loot.core}</b></span>` : ""}</div>` : ""}
-    ${chest ? `<h3>${r.firstClear ? "First clear chest" : "Chest"}</h3><div class="lootrow">${chest}${r.sigilReward ? `<span>${sigilIcon}<b>${r.sigilReward}</b></span>` : ""}</div>` : ""}
+    ${loot || chest ? `<h3>Gems earned</h3><div class="lootrow">${loot ? `<span>${GEM}<b>${loot}</b> <small>drops${s.won ? "" : " (kept)"}</small></span>` : ""}${chest ? `<span>${GEM}<b>${chest}</b> <small>${r.firstClear ? "first clear chest" : "chest"}</small></span>` : ""}<span class="tot">Total&nbsp;<b>${fmtGems(profile.gems)}</b></span></div>` : ""}
     ${r.heroReward ? `<h3>New hero!</h3><div class="unl"><span class="u"><span data-portrait="${r.heroReward}" data-size="56"></span><small>${HERO_BY_ID[r.heroReward].name}</small></span></div>` : ""}
     <div class="row">${s.won && nextOpen ? `<button class="big" data-act="next" data-id="${next.id}">Continue \u2192 ${next.id}</button>` : ""}
       <button class="${s.won && nextOpen ? "" : "big"}" data-act="retry">Retry</button>${s.won && nextOpen ? "" : '<button data-act="toroad">Roadmap</button>'}<button data-act="toheroes">Heroes</button></div>`);
@@ -18620,7 +18540,7 @@
       if (k2 !== objKey) {
         objKey = k2;
         mini.innerHTML = "";
-        box.innerHTML = `<h4>${L.label} level</h4><p class="small">${L.kind === "treasure" ? "Golden elites everywhere: every one drops crystals." : L.kind === "elite" ? "Tougher monsters, better crystals." : "Survive as long as you can."}</p>`;
+        box.innerHTML = `<h4>${L.label} level</h4><p class="small">${L.kind === "treasure" ? "Golden elites everywhere: every one drops gems." : L.kind === "elite" ? "Tougher monsters, bigger gem drops." : "Survive as long as you can."}</p>`;
       }
       return;
     }
@@ -18662,7 +18582,7 @@
         mn.title = L.annih ? "After Annihilation" : `${lbl} ${L.id} \xB7 ${BOARDS[s.board].name}`;
       }
     }
-    const lootN = Object.values(s.loot.cr).reduce((a, n) => a + n, 0);
+    const lootN = s.loot.gems;
     $("loot").textContent = String(lootN);
     $("gold").textContent = String(s.gold);
     $("stones").textContent = String(s.stones);

@@ -30,10 +30,10 @@ Name each file after the sound it replaces. For several versions of one sound, a
 | `stack` | a hero joins a stack on the board |
 | `sell` | a hero is sold |
 | `coin` | a monster is killed (and drops gold) |
-| `crystal` | a crystal drops, or crystals are fused in the Forge |
+| `crystal` | gems drop from an elite or a boss |
 | `lucky` | a lucky roll wins a hero |
 | `upgrade` | a damage upgrade is bought, or a hero levels up |
-| `unlock` | a hero is unlocked, or a Legend Sigil drops |
+| `unlock` | a hero is unlocked, or a boss drops a gem pile |
 | `fail` | an action can't be done (not enough gold, missing ingredients) or a lucky roll misses |
 | `wave` | a wave starts |
 | `boss` | a boss arrives |
