@@ -16147,6 +16147,58 @@
   var musicBus;
   var noiseBuf;
   var vol = { on: true, music: 0.5, sfx: 0.8 };
+  // ---------- sound files: assets/audio/ (see assets/audio/README.md) ----------
+  // List each file here once it is in the folder. "merge.mp3" replaces the merge sound,
+  // "coin-1.mp3" and "coin-2.mp3" are picked at random, "music_frost.mp3" loops as the frost music.
+  // Any sound without a file keeps its built-in synth version.
+  var AUDIO_FILES = [];
+  // optional loudness per sound or music track (1 = as recorded)
+  var AUDIO_GAIN = {};
+  var audioBufs = {};
+  var audioLoading = false;
+  function loadAudioFiles() {
+    if (audioLoading || !ctx || !AUDIO_FILES.length) return;
+    audioLoading = true;
+    for (const file of AUDIO_FILES) {
+      const name = file.replace(/\.[a-z0-9]+$/i, "").replace(/-\d+$/, "");
+      fetch("assets/audio/" + file).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then((data) => new Promise((ok, no) => ctx.decodeAudioData(data, ok, no))).then((buf) => {
+        (audioBufs[name] ??= []).push(buf);
+        // a music file that arrives while its track is already playing takes over at once
+        if (name === "music_" + songName) {
+          const n = songName;
+          songName = "";
+          playMusic(n);
+        }
+      }).catch(() => {
+      });
+    }
+  }
+  function playFile(name) {
+    const list = audioBufs[name];
+    if (!list?.length) return false;
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = list[Math.floor(Math.random() * list.length)];
+    // small pitch changes so repeated sounds don't feel copy-pasted
+    if (list.length === 1 && !/^(click|wave|boss|clear|lose|unlock|mythic|legendary)$/.test(name)) src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    g.gain.value = (AUDIO_GAIN[name] ?? 1) * 2;
+    src.connect(g).connect(sfxBus);
+    src.start();
+    return true;
+  }
+  var musicSrc = null;
+  var musicGain = null;
+  function stopMusicFile(fade = 0.6) {
+    if (!musicSrc) return;
+    const src = musicSrc, g = musicGain, t2 = ctx.currentTime;
+    g.gain.setTargetAtTime(0, t2, fade / 3);
+    setTimeout(() => {
+      try {
+        src.stop();
+      } catch {
+      }
+    }, fade * 1000 + 100);
+    musicSrc = musicGain = null;
+  }
   var audioWanted = false;
   function unlockAudio() {
     audioWanted = true;
@@ -16169,6 +16221,7 @@
         const d = noiseBuf.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
         applyVolumes();
+        loadAudioFiles();
       }
       if (ctx.state !== "running") {
         ctx.resume().catch(() => {
@@ -16426,12 +16479,12 @@
   var lastPlayed = {};
   var MIN_GAP = { crystal: 0.08, coin: 0.07, slash: 0.05, spark: 0.05, rise: 0.1 };
   function play(name) {
-    if (!ctx || !vol.on || !SFX[name]) return;
+    if (!ctx || !vol.on || !SFX[name] && !audioBufs[name]) return;
     const now = ctx.currentTime, gap = MIN_GAP[name] ?? 0.04;
     if (lastPlayed[name] && now - lastPlayed[name] < gap) return;
     lastPlayed[name] = now;
     try {
-      SFX[name]();
+      if (!playFile(name)) SFX[name]();
     } catch {
     }
   }
@@ -16452,6 +16505,21 @@
   function playMusic(name) {
     if (!ctx || songName === name) return;
     songName = name;
+    stopMusicFile();
+    const file = audioBufs["music_" + name];
+    if (file?.length) {
+      // a music file loops in place of the built-in tune
+      song = null;
+      musicGain = ctx.createGain();
+      musicGain.gain.value = 0;
+      musicGain.gain.setTargetAtTime((AUDIO_GAIN["music_" + name] ?? 1) * 0.35, ctx.currentTime, 0.4);
+      musicSrc = ctx.createBufferSource();
+      musicSrc.buffer = file[0];
+      musicSrc.loop = true;
+      musicSrc.connect(musicGain).connect(musicBus);
+      musicSrc.start();
+      return;
+    }
     song = SONGS[name] ?? SONGS.menu;
     nextNote = ctx.currentTime + 0.1;
     stepN = 0;
