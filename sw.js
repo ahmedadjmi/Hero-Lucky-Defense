@@ -1,11 +1,12 @@
 /* Offline support: precache the whole game. Code and page are network-first so updates
    arrive as soon as the player is online; images and fonts are served from the cache. */
-const VERSION = "hpd-v9";
+const VERSION = "hpd-v10";
 const CORE = [
   "./",
   "index.html",
   "game.js",
   "manifest.webmanifest",
+  "assets/art/keyart.webp",
   "assets/fonts/fredoka-500.woff2",
   "assets/fonts/fredoka-600.woff2",
   "assets/fonts/fredoka-700.woff2",

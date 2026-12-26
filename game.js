@@ -15606,6 +15606,7 @@
   // in the 950 x 1056 map pictures the bottom road runs at y 916-990 and the floor above it ends at y 840
   var SCENE_ROAD = 953, SCENE_FLOOR = 836, SCENE_BOTTOM = 1046, SCENE_CROP_W = 600;
   function makeScene(canvas2, ids, board) {
+    keyArt();
     const sc = { canvas: canvas2, ids, board, w: 0, h: 0, foes: [], shots: [], hits: [], skills: [], units: ids.map(() => ({ anim: 0, cast: 0, st: {}, seen: -1, castFoe: -1, castAt: 0 })), next: 0.6, nextCast: 1.6, running: false, t: 0, last: 0 };
     sceneMap(board);
     sceneResize(sc);
@@ -15687,9 +15688,54 @@
       return f.t < f.life;
     });
   }
+  // the painted key art: a hero squad charging along a castle wall, a tower under a beam of light
+  var KEY_ART = null;
+  function keyArt() {
+    if (!KEY_ART) {
+      KEY_ART = new Image();
+      KEY_ART.src = asset("assets/art/keyart.webp");
+    }
+    return KEY_ART.complete && KEY_ART.naturalWidth ? KEY_ART : null;
+  }
+  // where the picture keeps its focus when the frame crops it (the heroes and the tower), and its light source
+  var ART_FOCUS = { x: 0.56, y: 0.6 }, ART_LIGHT = { x: 0.42, y: 0.03 };
+  function drawKeyArt(c, sc, art) {
+    const W2 = sc.w, H2 = sc.h, t2 = sc.t, iw = art.naturalWidth, ih = art.naturalHeight;
+    // cover the frame, with a very slow zoom in and out so the scene never looks frozen
+    const zoom = 1.03 + 0.03 * Math.sin(t2 * 0.18);
+    const sc0 = Math.max(W2 / iw, H2 / ih) * zoom, cw = W2 / sc0, ch = H2 / sc0;
+    const sx = clamp(ART_FOCUS.x * iw - cw / 2, 0, iw - cw), sy = clamp(ART_FOCUS.y * ih - ch / 2, 0, ih - ch);
+    c.drawImage(art, sx, sy, cw, ch, 0, 0, W2, H2);
+    // the tower's light breathes
+    const lx = (ART_LIGHT.x * iw - sx) * sc0, ly = (ART_LIGHT.y * ih - sy) * sc0, R2 = Math.max(W2, H2) * 0.55;
+    const g = c.createRadialGradient(lx, ly, 0, lx, ly, R2);
+    g.addColorStop(0, `rgba(255,236,170,${0.16 + 0.1 * Math.sin(t2 * 1.3)})`);
+    g.addColorStop(1, "rgba(255,236,170,0)");
+    c.globalCompositeOperation = "lighter";
+    c.fillStyle = g;
+    c.fillRect(0, 0, W2, H2);
+    // embers and sparkles drifting up
+    for (let i = 0; i < 26; i++) {
+      const sp = 10 + i % 5 * 4, x = (i * 97.3 + Math.sin(t2 * 0.6 + i) * 14) % W2, y = H2 - (t2 * sp + i * 53.7) % (H2 + 20);
+      const a = 0.35 + 0.45 * Math.max(0, Math.sin(t2 * 2.2 + i * 1.7));
+      c.fillStyle = i % 3 ? `rgba(255,214,120,${a})` : `rgba(190,220,255,${a})`;
+      c.beginPath();
+      c.arc(x, y, i % 4 ? 1.3 : 2, 0, (Math.PI * 2));
+      c.fill();
+    }
+    c.globalCompositeOperation = "source-over";
+  }
   function draw(sc) {
     const c = sc.canvas.getContext("2d");
     const dpr2 = sc.canvas.width / sc.w, t2 = sc.t, W2 = sc.w, H2 = sc.h, k = sc.k;
+    const art = keyArt();
+    if (art) {
+      c.setTransform(dpr2, 0, 0, dpr2, 0, 0);
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = "high";
+      drawKeyArt(c, sc, art);
+      return;
+    }
     c.setTransform(dpr2, 0, 0, dpr2, 0, 0);
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = "high";
@@ -15750,7 +15796,10 @@
       const dt = Math.min(0.05, (now - sc.last) / 1e3);
       sc.last = now;
       sceneResize(sc);
-      if (!reduce) step(sc, dt);
+      if (!reduce) {
+        if (keyArt()) sc.t += dt;
+        else step(sc, dt);
+      }
       draw(sc);
       if (!sc.canvas.isConnected && sc.t > 1) {
         sc.running = false;
@@ -18298,8 +18347,8 @@
     ${loot || s.loot.sigil || s.loot.core ? `<h3>Drops${s.won ? "" : " (kept)"}</h3><div class="lootrow">${loot}${s.loot.sigil ? `<span>${sigilIcon}<b>${s.loot.sigil}</b></span>` : ""}${s.loot.core ? `<span>${coreIcon}<b>${s.loot.core}</b></span>` : ""}</div>` : ""}
     ${chest ? `<h3>${r.firstClear ? "First clear chest" : "Chest"}</h3><div class="lootrow">${chest}${r.sigilReward ? `<span>${sigilIcon}<b>${r.sigilReward}</b></span>` : ""}</div>` : ""}
     ${r.heroReward ? `<h3>New hero!</h3><div class="unl"><span class="u"><span data-portrait="${r.heroReward}" data-size="56"></span><small>${HERO_BY_ID[r.heroReward].name}</small></span></div>` : ""}
-    <div class="row">${s.won && nextOpen ? `<button class="big" data-act="next" data-id="${next.id}">Next: ${next.id}</button>` : ""}
-      <button class="${s.won && nextOpen ? "" : "big"}" data-act="retry">Retry</button><button data-act="toroad">Roadmap</button><button data-act="toheroes">Heroes</button></div>`);
+    <div class="row">${s.won && nextOpen ? `<button class="big" data-act="next" data-id="${next.id}">Continue \u2192 ${next.id}</button>` : ""}
+      <button class="${s.won && nextOpen ? "" : "big"}" data-act="retry">Retry</button>${s.won && nextOpen ? "" : '<button data-act="toroad">Roadmap</button>'}<button data-act="toheroes">Heroes</button></div>`);
   }
   modal.addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -18340,7 +18389,11 @@
       s.over = true;
     }
     if (act === "retry") startRun(s.levelId);
-    if (act === "next") startRun(b.dataset.id);
+    if (act === "next") {
+      // back to the roadmap, on the next level: the player sees their progress and picks the team and the target
+      closeModal();
+      showScreen("roadmap");
+    }
     if (act === "play") startRun(b.dataset.id);
     if (act === "team") teamModal(b.dataset.id);
     if (act === "teammythic") {
