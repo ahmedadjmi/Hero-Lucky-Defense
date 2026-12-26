@@ -73,15 +73,15 @@
       id: "gravekid",
       name: "Graveyard Kid",
       rarity: 1,
-      role: "Zombie herder",
-      lore: "Skips class to walk his zombies. They adore him.",
+      role: "Grave caller",
+      lore: "Skips class to wake the graveyard. The graveyard adores him.",
       dmg: 20,
       rate: 1.2,
       range: 180,
       proj: "rot",
       projSpeed: 460,
       slow: { pct: 0.25, dur: 1 },
-      skill: { name: "Shambling Horde", desc: "Sends 2 zombies down the road. They grab and slow every monster they touch.", every: 8, kind: "horde", mult: 1.2, minions: { n: 2, life: 8, slow: 0.5 } }
+      skill: { name: "Grave Grasp", desc: "Grave hands burst up under the monsters for 3.5 s: they slow them by 50% and hurt every monster in reach.", every: 8, kind: "horde", mult: 1.2, r: 40, pool: { life: 3.5, slow: 0.5 } }
     },
     {
       id: "archer",
@@ -352,11 +352,11 @@
       dot: { dps: 260, dur: 3 },
       skill: {
         name: "Army of the Grave",
-        desc: "Raises 5 skeleton soldiers and curses every monster in range: 3\xD7 damage.",
+        desc: "Bone hands erupt along the road for 2.5 s and curse every monster in range: 3\xD7 damage.",
         every: 8,
         kind: "archon",
         mult: 3,
-        minions: { n: 5, life: 7 },
+        pool: { n: 5, life: 2.5 },
         burn: { mult: 1, dur: 4 }
       }
     },
@@ -407,7 +407,7 @@
       projSpeed: 520,
       projCol: "#9b6bff",
       slow: { pct: 0.15, dur: 1 },
-      skill: { name: "Rise", desc: "Raises 2 shadow wisps that drift down the road and chip every monster they touch.", every: 7, kind: "shadowrise", mult: 1.2, minions: { n: 2, life: 6 } }
+      skill: { name: "Rise", desc: "A ring of ghosts haunts a spot on the road for 3 s, hitting every monster that passes through.", every: 7, kind: "shadowrise", mult: 1.2, r: 40, pool: { life: 3 } }
     },
     {
       id: "alchemist",
@@ -670,7 +670,7 @@
   var WILD = ["monkey", "cyber", "mechrider", "ninja", "monkeyking"];
   var factionOf = (id) => NECRO.includes(id) ? "necro" : HOLY.includes(id) ? "holy" : WILD.includes(id) ? "wild" : "neutral";
   var FACTIONS = {
-    necro: { name: "Necro", color: "#7dff9a", need: 3, bonus: "Slain monsters may rise as skeletons that fight for you (20%)" },
+    necro: { name: "Necro", color: "#7dff9a", need: 3, bonus: "Slain monsters may burst into soul fire that hurts the monsters around them (20%)" },
     holy: { name: "Holy", color: "#ffe07a", need: 3, bonus: "+20% damage to bosses for every hero" },
     wild: { name: "Wild", color: "#ffa04a", need: 3, bonus: "+15% attack speed for every hero" },
     neutral: { name: "Neutral", color: "#c9bfe6", need: 0, bonus: "" }
@@ -2550,8 +2550,15 @@
         s2.shake = Math.max(s2.shake, 0.2);
         break;
       }
-      case "legion":
       case "horde": {
+        // grave hands hold the pack: an area on the road that hurts and slows for a few seconds
+        t2 = packOf(sk.r);
+        const pl = sk.pool;
+        addPool(s2, def, t2.x, t2.y, sk.r, pl.life, D * 1.9, pl.slow);
+        s2.fx.push({ kind: "skill", sub: "rise", x: t2.x, y: t2.y, t: 0, life: pl.life + 0.3, color: "#9dff7a" });
+        break;
+      }
+      case "legion": {
         const mn = sk.minions;
         for (let k = 0; k < mn.n; k++) {
           const d0 = t2.dist + 40 + k * 24;
@@ -2600,11 +2607,11 @@
         later(0.2, t2.x, t2.y, sk.r);
         break;
       case "archon": {
-        for (let k = 0; k < sk.minions.n; k++) {
-          const d0 = t2.dist + 30 + k * 22;
-          spawnAlly(s2, "soldier", d0, sk.minions.life, D * 0.6);
-          const p = pathPos(d0);
-          s2.fx.push({ kind: "skill", sub: "rise", x: p.x, y: p.y, t: -k * 0.1, life: 0.7, color: "#b46bff" });
+        // bone hands erupt in a line along the road ahead of the monsters
+        for (let k = 0; k < sk.pool.n; k++) {
+          const p = pathPos(Math.max(0, t2.dist + 20 - k * 26));
+          addPool(s2, def, p.x, p.y, 28, sk.pool.life, D, 0, k * 0.1);
+          s2.fx.push({ kind: "skill", sub: "rise", x: p.x, y: p.y, t: -k * 0.1, life: sk.pool.life + 0.3, color: "#b46bff" });
         }
         fx("tide", cp.x, cp.y, 0.9, { r: def.range });
         later(0.35, cp.x, cp.y, def.range);
@@ -2612,7 +2619,13 @@
         break;
       }
 
-      case "shadowrise":
+      case "shadowrise": {
+        // a ring of ghosts haunts the busiest spot of the road
+        t2 = packOf(sk.r);
+        addPool(s2, def, t2.x, t2.y, sk.r, sk.pool.life, D);
+        s2.fx.push({ kind: "skill", sub: "rise", x: t2.x, y: t2.y, t: 0, life: sk.pool.life + 0.3, color: "#9b6bff" });
+        break;
+      }
       case "domain": {
         const mn = sk.minions;
         for (let k = 0; k < mn.n; k++) {
@@ -2919,6 +2932,22 @@
         break;
       }
     }
+  }
+  // an area a skill leaves on the road: every 0.5 s it hurts (and maybe slows) every monster inside
+  function addPool(s2, def, x, y, r, life, dmg, slow = 0, delay = 0) {
+    s2.pools ??= [];
+    s2.pools.push({ def, x, y, r, life, dmg, slow, tick: delay + 0.15 });
+  }
+  function updatePools(s2, dt) {
+    if (!s2.pools?.length) return;
+    for (const p of s2.pools) {
+      p.life -= dt;
+      p.tick -= dt;
+      if (p.tick > 0) continue;
+      p.tick += 0.5;
+      inRange(s2, p.x, p.y, p.r).forEach((m, k) => damage(s2, m, p.dmg, p.def, k === 0, false, p.slow ? { slow: { pct: p.slow, dur: 0.7 } } : void 0));
+    }
+    s2.pools = s2.pools.filter((p) => p.life > 0);
   }
   function spawnAlly(s2, kind, dist, life, dmg, slow = 0) {
     if (s2.allies.length >= 12) s2.allies.shift();
@@ -3346,6 +3375,7 @@
     });
     runStrikes(s2, dt);
     updateAllies(s2, dt);
+    updatePools(s2, dt);
     updateTurrets(s2, dt);
     updatePeels(s2, dt);
     updateBlades(s2, dt);
@@ -3391,8 +3421,10 @@
       s2.stones += def.stones;
       s2.kills++;
       if (!def.boss && s2.fac.necro >= FACTIONS.necro.need && Math.random() < 0.2) {
-        spawnAlly(s2, "risen", m.dist, 5, runHp(s2) * 0.25);
-        s2.fx.push({ kind: "skill", sub: "rise", x: m.x, y: m.y, t: 0, life: 0.6, color: "#7dff9a" });
+        // soul fire bursts from the fallen monster and hurts the ones around it
+        const burst = runHp(s2) * 0.6;
+        inRange(s2, m.x, m.y, 40).forEach((o, k) => o !== m && damage(s2, o, burst, ALLY_EFF_DEF, k < 2));
+        s2.fx.push({ kind: "boom", x: m.x, y: m.y, t: 0, life: 0.4, r: 26, color: "#7dff9a" });
         snd(s2, "rise");
       }
       snd(s2, def.boss ? "bosskill" : "coin");
@@ -17422,7 +17454,7 @@
     "Bosses drop Legend Sigils, needed to unlock every Legendary hero.",
     "Earn 3 stars on a level: clear it, keep the road under 50 monsters, and meet its bonus goal.",
     "Iron Fang's howl makes nearby heroes attack 50% faster.",
-    "Three Necro heroes on the board make slain monsters rise and fight for you.",
+    "Three Necro heroes on the board make slain monsters burst into soul fire.",
     "Three Holy heroes give every hero +20% damage against bosses.",
     "The Bone Captain's legion marches straight into the monsters.",
     "Bone Captain + Graveyard Kid + Bone Weaver craft the Mythic Ossuary Archon.",
@@ -18034,7 +18066,7 @@
     <li><b>Crystals</b> come in 4 types (Soul, Radiant, Arcane, Prism) and 3 tiers (Shard, Crystal, Prime). Golden elite monsters and bosses drop them, and winning opens a chest. Later chapters drop better tiers. You keep drops even if you lose.</li>
     <li>Spend crystals in <b>Heroes</b> to unlock and level up heroes. Legendaries also need a <b>Legend Sigil</b> (bosses); Mythics need to be crafted once in a run plus a <b>Mythic Core</b> (Crypt & Altar bosses). The <b>Forge</b> fuses 5 crystals into 1 of the next tier.</li>
     <li><b>Mythic heroes</b> can't be summoned. Put the 3 ingredients of a recipe on the board and craft it from the Mythic button.</li>
-    <li><b>Factions:</b> 3+ Necro heroes on the board make slain monsters rise as skeletons that fight for you. 3+ Holy heroes give every hero +20% damage to bosses. 3+ Wild heroes (the creatures) give every hero +15% attack speed.</li>
+    <li><b>Factions:</b> 3+ Necro heroes on the board make slain monsters burst into soul fire that hurts the monsters around them. 3+ Holy heroes give every hero +20% damage to bosses. 3+ Wild heroes (the creatures) give every hero +15% attack speed.</li>
     <li><b>Special monsters:</b> from the middle of a chapter, each wave brings one trait. <b>Shielded</b>: a bubble blocks 2 hits. <b>Flying</b>: area attacks deal half damage. <b>Steadfast</b>: can't be slowed, stuns are halved. <b>Splitter</b>: splits in 2 when it dies.</li>
   </ul>`;
   }
