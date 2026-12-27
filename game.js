@@ -1989,18 +1989,18 @@
   // Painted boss sheets (assets/bosses/<id>.webp, see tools/bosses/README.md). List an id here once its sheet
   // is in the folder; a boss without a sheet keeps its drawn look.
   var BOSS_SHEET_IDS = ["ruins_boss", "flora_boss", "aqua_boss", "sand_boss", "forge_boss", "crystal_boss", "clock_boss", "celestial_boss", "shadow_boss", "astral_boss"];
-  // [feet line, body height, body width] as fractions of a cell, from tools/bosses/import_sheet.py
+  // [feet line, body height, body width, when each walk frame starts (0 to 1)], from tools/bosses/import_sheet.py
   var BOSS_FIT = {
-    clock_boss: [0.957, 0.918, 0.604],
-    flora_boss: [0.92, 0.838, 0.816],
-    aqua_boss: [0.93, 0.775, 0.863],
-    celestial_boss: [0.943, 0.721, 0.709],
-    astral_boss: [0.918, 0.789, 0.781],
-    forge_boss: [0.949, 0.805, 0.793],
-    sand_boss: [0.934, 0.779, 0.848],
-    ruins_boss: [0.953, 0.826, 0.82],
-    crystal_boss: [0.934, 0.754, 0.805],
-    shadow_boss: [0.936, 0.816, 0.793]
+    clock_boss: [0.957, 0.918, 0.604, [0, 0.117, 0.302, 0.482, 0.516, 0.609, 0.779, 0.949]],
+    flora_boss: [0.920, 0.838, 0.816, [0, 0.082, 0.263, 0.371, 0.475, 0.596, 0.758, 0.944]],
+    aqua_boss: [0.930, 0.775, 0.863, [0, 0.097, 0.321, 0.494, 0.669, 0.811, 0.927, 0.963]],
+    celestial_boss: [0.943, 0.721, 0.709, [0, 0.132, 0.331, 0.477, 0.529, 0.652, 0.828, 0.965]],
+    astral_boss: [0.918, 0.789, 0.781, [0, 0.157, 0.317, 0.487, 0.565, 0.734, 0.864, 0.977]],
+    forge_boss: [0.949, 0.805, 0.793, [0, 0.067, 0.204, 0.420, 0.520, 0.700, 0.771, 0.960]],
+    sand_boss: [0.934, 0.779, 0.848, [0, 0.138, 0.223, 0.428, 0.607, 0.737, 0.894, 0.950]],
+    ruins_boss: [0.953, 0.822, 0.820, [0, 0.074, 0.230, 0.349, 0.472, 0.547, 0.734, 0.850]],
+    crystal_boss: [0.934, 0.756, 0.805, [0, 0.201, 0.399, 0.514, 0.609, 0.708, 0.803, 0.905]],
+    shadow_boss: [0.936, 0.822, 0.793, [0, 0.119, 0.286, 0.444, 0.534, 0.649, 0.786, 0.937]]
   };
   var BOSS_SHEETS = {};
   var curMon = null;
@@ -2036,11 +2036,17 @@
   }
   // one walk cycle (8 frames) per this many px of road, so the feet keep pace with the ground
   var BOSS_STRIDE = 48;
-  function bossSheetFrame(m, t2) {
+  function bossSheetFrame(m, t2, id) {
     if (m?.castT > 0) return [m.castT > 0.18 ? 10 : 11, -1, 0];
     if (m?.mvWarn) return [1 - Math.max(0, m.mvT) / BOSS_ABIL[m.mv].warn < 0.5 ? 8 : 9, -1, 0];
-    const ph = (m ? m.dist / BOSS_STRIDE : t2 * 0.7) * 8, fr = Math.floor(ph);
-    return [fr % 8, (fr + 1) % 8, ph - fr];
+    // each frame holds for as long as its pose needs, then dissolves quickly into the next
+    const st = BOSS_FIT[id]?.[3] ?? [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875];
+    const ph = (m ? m.dist / BOSS_STRIDE : t2 * 0.7) % 1;
+    let k = 7;
+    while (k > 0 && st[k] > ph) k--;
+    const end = k < 7 ? st[k + 1] : 1, u = (ph - st[k]) / Math.max(1e-3, end - st[k]);
+    const q = Math.min(1, Math.max(0, (u - 0.6) / 0.4));
+    return [k, (k + 1) % 8, q * q * (3 - 2 * q)];
   }
   var bossMove = (s2, type) => s2.annih ? null : BOSS_MOVES[type] ?? null;
   // which hero cells a move hits: the most valuable cross or row, or 3 random cells
@@ -8874,14 +8880,23 @@
     c.translate(0, -hop);
     const land = painted ? 0 : (1 - ph) * 0.12, hitPop = flash ? 0.12 : 0;
     c.translate(0, sz * 0.8);
-    c.scale(dir * (1 + land + hitPop), 1 - land + hitPop * 0.5);
+    let face = dir;
+    const cm = painted && curMon?.type === type ? curMon : null;
+    if (cm) {
+      // turn around over a moment instead of flipping in one frame
+      const dtv = Math.min(0.1, Math.max(0, t2 - (cm.faceT ?? t2)));
+      cm.faceT = t2;
+      cm.face = (cm.face ?? dir) + (dir - (cm.face ?? dir)) * Math.min(1, dtv * 9);
+      face = Math.abs(cm.face) < 0.15 ? Math.sign(cm.face || dir) * 0.15 : cm.face;
+    }
+    c.scale(face * (1 + land + hitPop), 1 - land + hitPop * 0.5);
     c.translate(0, -sz * 0.8);
     const k = sz / 14;
     c.scale(k, k);
     const ld = type in RUINS_LD ? RUINS_LD[type] : type in LD_SPECS ? (cc, tt, dd) => drawLD(cc, tt, dd, LD_SPECS[type]) : void 0, spr = ld ? void 0 : SPRITES[type];
     const bsh = def.boss ? BOSS_SHEETS[type] : null;
     if (bsh) {
-      const [fr, nx, mix] = bossSheetFrame(curMon?.type === type ? curMon : null, t2);
+      const [fr, nx, mix] = bossSheetFrame(curMon?.type === type ? curMon : null, t2, type);
       bossFrame(c, bsh, fr, flash, type, nx, mix);
     }
     else if (ld) {
