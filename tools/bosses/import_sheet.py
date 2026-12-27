@@ -5,8 +5,8 @@ Usage: python3 -I tools/bosses/import_sheet.py <sheet.png> <boss id> [--black]
 --black: the sheet was painted on solid black instead of a transparent background; the black is keyed out.
 
 What it does:
-- lines up the 8 walk frames (same feet line, same body center) so the boss doesn't wobble in place,
-  and puts the cast frames on the same feet line;
+- lines up the 8 walk frames (same feet line, body centered in the cell) so the boss doesn't wobble in
+  place, and moves the cast frames the same way;
 - fades the last 6 px of every cell, so effects that touch a cell border don't end in a hard line;
 - prints the line for BOSS_FIT in game.js: [feet line, body height, body width] as fractions of a cell,
   then when each walk frame starts (0 to 1). A frame that changes a lot from the next one gets more time,
@@ -42,8 +42,9 @@ for f in range(12):
     stats.append((xs.mean(), ys.max()))
 cx = np.median([s[0] for s in stats[:8]])
 by = np.median([s[1] for s in stats[:8]])
+# walk frames: body centered in the cell; cast frames: moved with the same median shift
 for f in range(12):
-    dx = int(round(cx - stats[f][0])) if f < 8 else 0
+    dx = int(round(128 - (stats[f][0] if f < 8 else cx)))
     shift(f, dx, int(round(by - stats[f][1])))
 
 # time for each walk frame: how much the pose changes to the next one
