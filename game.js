@@ -2013,12 +2013,19 @@
     }
   }
   // one frame of a boss sheet, feet on the ground point; the sheet faces right
-  function bossFrame(c, im, frame, flash, id) {
+  function bossFrame(c, im, frame, flash, id, next = -1, mix = 0) {
     const [bot, hgt, wid] = BOSS_FIT[id] ?? [0.906, 0.78, 0.7], cell = im.width / 4;
     // the body is 32 units tall, but no wider than 40
     const f = Math.min(32 / hgt, 40 / wid) / cell, sx = frame % 4 * cell, sy = Math.floor(frame / 4) * cell;
-    const draw = () => c.drawImage(im, sx, sy, cell, cell, -cell / 2 * f, 15 - cell * bot * f, cell * f, cell * f);
+    const draw = (fr = frame) => c.drawImage(im, fr % 4 * cell, Math.floor(fr / 4) * cell, cell, cell, -cell / 2 * f, 15 - cell * bot * f, cell * f, cell * f);
     draw();
+    if (next >= 0 && mix > 0.02) {
+      // blend into the next walk frame so the steps flow instead of snapping
+      const a = c.globalAlpha;
+      c.globalAlpha = a * mix;
+      draw(next);
+      c.globalAlpha = a;
+    }
     if (flash) {
       c.globalCompositeOperation = "lighter";
       c.globalAlpha = 0.5;
@@ -2027,10 +2034,13 @@
       c.globalCompositeOperation = "source-over";
     }
   }
+  // one walk cycle (8 frames) per this many px of road, so the feet keep pace with the ground
+  var BOSS_STRIDE = 48;
   function bossSheetFrame(m, t2) {
-    if (m?.castT > 0) return m.castT > 0.18 ? 10 : 11;
-    if (m?.mvWarn) return 1 - Math.max(0, m.mvT) / BOSS_ABIL[m.mv].warn < 0.5 ? 8 : 9;
-    return Math.floor(t2 * 9) % 8;
+    if (m?.castT > 0) return [m.castT > 0.18 ? 10 : 11, -1, 0];
+    if (m?.mvWarn) return [1 - Math.max(0, m.mvT) / BOSS_ABIL[m.mv].warn < 0.5 ? 8 : 9, -1, 0];
+    const ph = (m ? m.dist / BOSS_STRIDE : t2 * 0.7) * 8, fr = Math.floor(ph);
+    return [fr % 8, (fr + 1) % 8, ph - fr];
   }
   var bossMove = (s2, type) => s2.annih ? null : BOSS_MOVES[type] ?? null;
   // which hero cells a move hits: the most valuable cross or row, or 3 random cells
@@ -8870,7 +8880,10 @@
     c.scale(k, k);
     const ld = type in RUINS_LD ? RUINS_LD[type] : type in LD_SPECS ? (cc, tt, dd) => drawLD(cc, tt, dd, LD_SPECS[type]) : void 0, spr = ld ? void 0 : SPRITES[type];
     const bsh = def.boss ? BOSS_SHEETS[type] : null;
-    if (bsh) bossFrame(c, bsh, bossSheetFrame(curMon?.type === type ? curMon : null, t2), flash, type);
+    if (bsh) {
+      const [fr, nx, mix] = bossSheetFrame(curMon?.type === type ? curMon : null, t2);
+      bossFrame(c, bsh, fr, flash, type, nx, mix);
+    }
     else if (ld) {
       c.scale(dir, 1);
       const q = def.boss ? 0.72 : 1;
