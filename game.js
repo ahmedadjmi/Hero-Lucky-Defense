@@ -8200,7 +8200,7 @@
     reaper: { sub: "harvest", hit: 0.44 },
     phoenix: { sub: "blaze", range: 0.7 },
     dragon: { sub: "thunder", pts: 1, size: 90 },
-    archon: { sub: "rise", hit: 0.25, size: 110 },
+    archon: { sub: "rise", hit: 0.25, size: 110, also: ["tide"] },
     leviathan: { sub: "thunder", pts: 1, size: 90 },
     monkeyking: { sub: "giantstaff", hit: 0.66 },
     shadowhunter: { sub: "rise", hit: 0.2, size: 90, dz: 1 },
@@ -8214,7 +8214,7 @@
     legion: { sub: "shadowstrike", hit: 0.34, size: 80 },
     calamity: { sub: "claw", hit: 0.4, size: 150, dz: 1 },
     swordgod: { sub: "swords", pts: 1, size: 80 },
-    eternity: { sub: "edict", seal: 1, keep: 1, size: 110 },
+    eternity: { sub: "edict", seal: 1, keep: 1, size: 150 },
     monkey: { sub: "bananas", pts: 1, keep: 1, size: 60 },
     cyber: { sub: "overcharge", line: "beam", hit: 0.5 },
     mechrider: { sub: "missiles", pts: 1, keep: 1, size: 90 },
@@ -8256,7 +8256,7 @@
     { one: 72, each: 36, n: 3, th: 36, a: 0.8, atk: 0.8 },
     { one: 90, each: 42, n: 4, th: 44, a: 0.86, atk: 0.88 },
     { one: 170, each: 58, n: 6, th: 76, a: 0.92, atk: 1 },
-    { one: 210, each: 66, n: 7, th: 90, a: 1, atk: 1.08 }
+    { one: 210, each: 66, n: 7, th: 90, a: 1, atk: 1.08, big: 270 }
   ];
   var fxTier = (id) => FX_TIER[HERO_BY_ID[id]?.rarity ?? 0];
   var SKILL_SHEETS = {};
@@ -8330,7 +8330,7 @@
       w = h = f.size * 256 / (2 * hw), oy = -h * ay / 256;
     }
     // fainter when many effects are on screen at once, so heroes and monsters stay visible
-    const al = fade * (f.alpha ?? 1) * (s2.sheetCrowd ?? 1);
+    const al = fade * (f.alpha ?? 1) * (f.sig ? 1 : s2.sheetCrowd ?? 1);
     drawSheetCell(c, img, a, (1 - mix * 0.5) * al, w, h, oy);
     drawSheetCell(c, img, b, mix * al, w, h, oy);
     c.restore();
@@ -8379,6 +8379,19 @@
       o.alpha = T.a * (spec.soft ? 0.6 : 1);
       // common, rare and epic effects lie on the road under the monsters
       o.under = def.rarity <= 2;
+    }
+    // a mythic's signature: one large copy of its effect over the thickest part of the wave,
+    // bigger than any legendary's, at full strength (the small copies still mark each hit)
+    if (T.big && shown.length && !spec.seal && !shown[0].len) {
+      const near = (o) => out.reduce((k, q) => k + ((q.x - o.x) ** 2 + (q.y - o.y) ** 2 < 90 * 90), 0) + s2.monsters.reduce((k, m) => k + (m.hp > 0 && (m.x - o.x) ** 2 + (m.y - o.y) ** 2 < 90 * 90), 0);
+      const at = out.reduce((b, o) => near(o) > near(b) ? o : b, out[0]);
+      // t counts up from minus the delay: the largest t is the copy that plays first
+      const start = Math.max(...shown.map((o) => o.t));
+      if (shown.length === 1) Object.assign(shown[0], { size: Math.max(shown[0].size, T.big), sig: true });
+      else {
+        for (const o of shown) o.alpha *= 0.7;
+        shown.push({ ...at, t: start - 0.06, size: T.big, alpha: 1, mid: void 0, sig: true });
+      }
     }
     s2.fx.push(...shown);
   }
@@ -15237,7 +15250,7 @@
     });
     {
       // skill effects of common, rare and epic heroes go under the monsters
-      const n = s2.fx.reduce((k, f) => k + (f.kind === "sheet" && f.t >= 0), 0);
+      const n = s2.fx.reduce((k, f) => k + (f.kind === "sheet" && f.t >= 0 && !f.sig), 0);
       s2.sheetCrowd = n > 4 ? Math.max(0.45, Math.sqrt(4 / n)) : 1;
       for (const f of s2.fx) if (f.kind === "sheet" && f.under) drawSkillSheet(c, f, s2);
     }
