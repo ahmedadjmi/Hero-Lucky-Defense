@@ -1988,7 +1988,20 @@
   };
   // Painted boss sheets (assets/bosses/<id>.webp, see tools/bosses/README.md). List an id here once its sheet
   // is in the folder; a boss without a sheet keeps its drawn look.
-  var BOSS_SHEET_IDS = [];
+  var BOSS_SHEET_IDS = ["ruins_boss", "flora_boss", "aqua_boss", "sand_boss", "forge_boss", "crystal_boss", "clock_boss", "celestial_boss", "shadow_boss", "astral_boss"];
+  // [feet line, body height, body width] as fractions of a cell, from tools/bosses/import_sheet.py
+  var BOSS_FIT = {
+    clock_boss: [0.957, 0.918, 0.604],
+    flora_boss: [0.92, 0.838, 0.816],
+    aqua_boss: [0.93, 0.775, 0.863],
+    celestial_boss: [0.943, 0.721, 0.709],
+    astral_boss: [0.918, 0.789, 0.781],
+    forge_boss: [0.949, 0.805, 0.793],
+    sand_boss: [0.934, 0.779, 0.848],
+    ruins_boss: [0.953, 0.826, 0.82],
+    crystal_boss: [0.934, 0.754, 0.805],
+    shadow_boss: [0.936, 0.816, 0.793]
+  };
   var BOSS_SHEETS = {};
   var curMon = null;
   function loadBossSheets() {
@@ -2000,9 +2013,11 @@
     }
   }
   // one frame of a boss sheet, feet on the ground point; the sheet faces right
-  function bossFrame(c, im, frame, flash) {
-    const cell = im.width / 4, f = 32 / (cell * 0.78), sx = frame % 4 * cell, sy = Math.floor(frame / 4) * cell;
-    const draw = () => c.drawImage(im, sx, sy, cell, cell, -cell / 2 * f, 15 - cell * 0.906 * f, cell * f, cell * f);
+  function bossFrame(c, im, frame, flash, id) {
+    const [bot, hgt, wid] = BOSS_FIT[id] ?? [0.906, 0.78, 0.7], cell = im.width / 4;
+    // the body is 32 units tall, but no wider than 40
+    const f = Math.min(32 / hgt, 40 / wid) / cell, sx = frame % 4 * cell, sy = Math.floor(frame / 4) * cell;
+    const draw = () => c.drawImage(im, sx, sy, cell, cell, -cell / 2 * f, 15 - cell * bot * f, cell * f, cell * f);
     draw();
     if (flash) {
       c.globalCompositeOperation = "lighter";
@@ -8843,9 +8858,11 @@
       const sp = SPRITES[type], sw = sp ? Math.min(1.3, Math.sqrt(sp.width / sp.height)) : 1;
       ell(c, 0, sz * 0.92, sz * 0.85 * sw, sz * 0.28, "rgba(0,0,0,.3)");
     }
-    const ph = Math.abs(Math.sin(t2 * 8 + x * 0.05)), hop = ph * (def.boss ? 1.5 : 3);
+    // a painted boss sheet has its own walk cycle: no extra hop or squash
+    const painted = def.boss && !!BOSS_SHEETS[type];
+    const ph = painted ? 0 : Math.abs(Math.sin(t2 * 8 + x * 0.05)), hop = ph * (def.boss ? 1.5 : 3);
     c.translate(0, -hop);
-    const land = (1 - ph) * 0.12, hitPop = flash ? 0.12 : 0;
+    const land = painted ? 0 : (1 - ph) * 0.12, hitPop = flash ? 0.12 : 0;
     c.translate(0, sz * 0.8);
     c.scale(dir * (1 + land + hitPop), 1 - land + hitPop * 0.5);
     c.translate(0, -sz * 0.8);
@@ -8853,7 +8870,7 @@
     c.scale(k, k);
     const ld = type in RUINS_LD ? RUINS_LD[type] : type in LD_SPECS ? (cc, tt, dd) => drawLD(cc, tt, dd, LD_SPECS[type]) : void 0, spr = ld ? void 0 : SPRITES[type];
     const bsh = def.boss ? BOSS_SHEETS[type] : null;
-    if (bsh) bossFrame(c, bsh, bossSheetFrame(curMon?.type === type ? curMon : null, t2), flash);
+    if (bsh) bossFrame(c, bsh, bossSheetFrame(curMon?.type === type ? curMon : null, t2), flash, type);
     else if (ld) {
       c.scale(dir, 1);
       const q = def.boss ? 0.72 : 1;
@@ -15424,7 +15441,7 @@
           c.translate(f.x, f.y + sz * 0.8);
           c.scale(f.dir * sz / 14 * US, sz / 14 * US);
           c.translate(0, -14 * 0.8);
-          bossFrame(c, im, 12 + Math.min(3, Math.floor(k * 4)), false);
+          bossFrame(c, im, 12 + Math.min(3, Math.floor(k * 4)), false, f.type);
           break;
         }
         case "slam":
