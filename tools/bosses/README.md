@@ -5,8 +5,9 @@ its drawn look, so you can add sheets one at a time.
 
 ## Adding a sheet
 
-1. Save the sheet as `assets/bosses/<boss id>.webp` (a PNG source is fine: convert it to WebP).
-2. Add the id to `BOSS_SHEET_IDS` in `game.js`, for example `var BOSS_SHEET_IDS = ["ruins_boss"];`.
+1. Run `python3 -I tools/bosses/import_sheet.py <sheet.png> <boss id>` (add `--black` if it was painted on black).
+   It writes `assets/bosses/<boss id>.webp`, lines up the frames and prints a line for `BOSS_FIT` in `game.js`.
+2. Add the id to `BOSS_SHEET_IDS` and its printed line to `BOSS_FIT` in `game.js`.
 3. Bump `VERSION` in `sw.js` so phones download the new file.
 
 | Map | Boss id | Boss | Move (cast pose) |
@@ -39,7 +40,7 @@ The second bosses (`ruins_caster`, `flora_giant`, `aqua_caster`, `sand_giant`, `
 
 | Frames | Row | What happens |
 |---|---|---|
-| 1–8 | rows 1–2 | **Walk cycle.** Frame 8 must flow back into frame 1. Steady steps, the body bobs a little |
+| 1–8 | rows 1–2 | **Walk cycle.** 8 evenly spaced steps, each a clearly different pose (no near copies). The body stays at the same height and position. Frame 8 must flow back into frame 1 |
 | 9–10 | row 3 | **Wind-up** of the move: the boss gathers power (played during the warning) |
 | 11–12 | row 3 | **Release** of the move, then a short recover pose |
 | 13–16 | row 4 | **Defeat:** it staggers, falls apart or fades. Frame 16 is almost empty |
@@ -64,7 +65,8 @@ facing right, feet on the same baseline near the bottom of each cell, about 200 
 crossing into another cell. Thick dark outline and cel shading, bright saturated colors.
 Character: [BOSS].
 Frames in reading order:
-1-8: a looping walk cycle, heavy steady steps, frame 8 flows back into frame 1.
+1-8: a looping walk cycle of 8 evenly spaced steps, each frame a clearly different pose,
+the body at the same height and position in every frame, frame 8 flows back into frame 1.
 9-10: [WIND-UP].
 11-12: [RELEASE], then a short recover pose.
 13-16: [DEFEAT], frame 16 almost empty.
