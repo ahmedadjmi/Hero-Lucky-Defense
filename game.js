@@ -2088,9 +2088,18 @@
       (m.hist ??= []).push([s2.time, m.hp]);
       while (m.hist.length > 1 && m.hist[0][0] < s2.time - 3) m.hist.shift();
     }
-    // a stunned boss can't cast: its timer waits
-    if (m.stunT > 0 || m.liftT > 0 || m.fearT > 0 || m.hp <= 0) return;
     const A = BOSS_ABIL[m.mv];
+    const held = m.stunT > 0 || m.liftT > 0 || m.fearT > 0;
+    if (held && m.mvWarn) {
+      // a stun during the warning interrupts the move: the marks go away and the next one comes sooner
+      m.mvWarn = false;
+      m.mvCells = null;
+      m.mvT = A.every * 0.5;
+      if (s2.fx.length < 130) s2.fx.push({ kind: "text", x: m.x, y: m.y - 46, t: 0, life: 1, text: "Interrupted!", color: "#ffffff" });
+      return;
+    }
+    // a stunned boss can't cast: its timer waits
+    if (held || m.hp <= 0) return;
     m.mvT -= dt;
     if (!m.mvWarn && m.mvT <= A.warn) {
       m.mvWarn = true;
@@ -15431,20 +15440,30 @@
         rr(c, x, y, w, h, 10);
         c.stroke();
         c.setLineDash([]);
-        // the ring closes as the move gets ready
+        // a ring closes in on the cell as the move gets ready
         c.beginPath();
-        c.arc(p.x, p.y, 16, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2);
-        c.lineWidth = 4;
-        c.strokeStyle = "#fff";
+        c.arc(p.x, p.y, 34 - q * 20, 0, Math.PI * 2);
+        c.lineWidth = 2 + q * 2;
+        c.strokeStyle = "#ff3d55";
         c.stroke();
-        c.font = "900 18px Fredoka, system-ui, sans-serif";
+        // red warning sign
+        const ty = p.y - 2, sz = 11 + Math.sin(t2 * 16) * 1.2;
+        c.beginPath();
+        c.moveTo(p.x, ty - sz);
+        c.lineTo(p.x + sz * 1.05, ty + sz * 0.75);
+        c.lineTo(p.x - sz * 1.05, ty + sz * 0.75);
+        c.closePath();
+        c.lineJoin = "round";
+        c.lineWidth = 3;
+        c.strokeStyle = "#2a1020";
+        c.fillStyle = "#ff3d55";
+        c.fill();
+        c.stroke();
+        c.font = "900 13px Fredoka, system-ui, sans-serif";
         c.textAlign = "center";
         c.textBaseline = "middle";
-        c.lineWidth = 4;
-        c.strokeStyle = "rgba(40,20,50,.9)";
-        c.strokeText("!", p.x, p.y + 1);
         c.fillStyle = "#fff";
-        c.fillText("!", p.x, p.y + 1);
+        c.fillText("!", p.x, ty + 2);
         c.restore();
       }
     }
@@ -15582,9 +15601,9 @@
       c.stroke();
       c.globalAlpha = 1;
       c.beginPath();
-      c.arc(m.x, m.y - 2, R + 4, -Math.PI / 2, -Math.PI / 2 + q * Math.PI * 2);
-      c.lineWidth = 3;
-      c.strokeStyle = "#fff";
+      c.arc(m.x, m.y - 2, R * (1.9 - q * 0.8), 0, Math.PI * 2);
+      c.lineWidth = 2 + q * 2;
+      c.strokeStyle = "#ff3d55";
       c.stroke();
     }
     if (m.stoneT > 0) {
@@ -18617,7 +18636,7 @@
     <li><b>Summon</b> costs gold and gives a random hero you own. Odds: Common 70%, Rare 24.5%, Epic 5%, Legendary 0.5%.</li>
     <li><b>3 of the same hero</b> on a tile merge into a random hero one rarity higher. Drag a hero onto the same hero to stack it.</li>
     <li><b>Team:</b> before a level, pick up to 4 Common, 5 Rare, 5 Epic and 4 Legendary heroes (empty slots are filled with your strongest). Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
-    <li><b>Boss moves:</b> every boss casts a move every 10 s or so. When hero cells flash with a <b>!</b>, drag your heroes away before the ring closes. A stunned boss can't cast.</li>
+    <li><b>Boss moves:</b> every boss casts a move every 10 s or so. When hero cells show a red <b>!</b> sign, drag your heroes away before the ring closes in. Stunning the boss during the warning interrupts its move.</li>
     <li>Each hero's <b>blue bar</b> fills as it attacks. When it's full, the hero casts its own skill.</li>
     <li>You lose when ${CFG.maxWeight} monsters are on the road (a boss counts as 20), <b>or</b> if a boss is still alive when the next one is due. Watch the boss timer.</li>
     <li><b>Roadmap:</b> beat a level to open the next. Each chapter ends with a boss level, and opening a new chapter also needs enough stars. Side paths hold <b>Treasure</b> levels (farming), <b>Elite</b> levels (bigger gem drops) and <b>Endless</b> mode.</li>
