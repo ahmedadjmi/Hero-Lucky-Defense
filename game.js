@@ -1958,9 +1958,9 @@
     heal: { every: 11, warn: 1, hpK: 0.86, desc: "heals 6% and nearby monsters 20%" },
     rewind: { every: 11, warn: 1, hpK: 0.88, desc: "undoes the last 3 s of damage (max 10%)" },
     summon: { every: 11, warn: 1, hpK: 1, desc: "calls 3 minions behind it" },
-    slam: { every: 10, warn: 1.3, hpK: 0.96, cells: 1, desc: "heroes on the marked cross stop for 2 s" },
-    breath: { every: 10, warn: 1.3, hpK: 0.96, cells: 1, desc: "heroes on the marked row stop for 2 s" },
-    storm: { every: 10, warn: 1.3, hpK: 0.96, cells: 1, desc: "3 marked hero cells stop for 2 s" },
+    slam: { every: 10, warn: 1.3, hpK: 0.96, cells: 1, desc: "stuns heroes on the marked cross" },
+    breath: { every: 10, warn: 1.3, hpK: 0.96, cells: 1, desc: "hits the heroes on the marked row" },
+    storm: { every: 10, warn: 1.3, hpK: 0.96, cells: 1, desc: "hits 3 marked hero cells" },
     drain: { every: 10, warn: 1.3, hpK: 0.98, cells: 1, desc: "marked heroes lose half their skill charge" },
     phase: { every: 10, warn: 0.9, hpK: 0.92, desc: "can't be hurt for 1.5 s" }
   };
@@ -1969,22 +1969,22 @@
     ruins_caster: ["heal", "Rune Mend", "#7dffd8"],
     flora_boss: ["summon", "Spore Brood", "#b8ff6a"],
     flora_giant: ["stone", "Bark Skin", "#c8a57a"],
-    aqua_boss: ["slam", "Tidal Crash", "#5fd0ff"],
-    aqua_caster: ["drain", "Siren Song", "#ff8ad8"],
+    aqua_boss: ["slam", "Tidal Crash", "#5fd0ff", "stun"],
+    aqua_caster: ["drain", "Siren Song", "#ff8ad8", "drain"],
     sand_boss: ["heal", "Sun Blessing", "#ffd86a"],
-    sand_giant: ["storm", "Sand Curse", "#ffc06a"],
-    forge_boss: ["breath", "Flame Breath", "#ff6a2a"],
-    forge_giant: ["slam", "Anvil Slam", "#ffa04a"],
+    sand_giant: ["storm", "Sand Curse", "#ffc06a", "blind"],
+    forge_boss: ["breath", "Flame Breath", "#ff6a2a", "burn"],
+    forge_giant: ["slam", "Anvil Slam", "#ffa04a", "stun"],
     crystal_boss: ["shell", "Crystal Shell", "#9fe8ff"],
     crystal_giant: ["stone", "Quartz Skin", "#d8b8ff"],
     clock_boss: ["rewind", "Rewind", "#ffd84a"],
     clock_giant: ["summon", "Gear Swarm", "#ffc84a"],
-    celestial_boss: ["storm", "Thunder Call", "#fff07a"],
+    celestial_boss: ["storm", "Thunder Call", "#fff07a", "stun"],
     celestial_giant: ["shell", "Star Shell", "#fff6c8"],
-    shadow_boss: ["drain", "Soul Drain", "#c47aff"],
+    shadow_boss: ["drain", "Soul Drain", "#c47aff", "drain"],
     shadow_giant: ["summon", "Shadow Brood", "#9a7aff"],
     astral_boss: ["phase", "Void Phase", "#b06bff"],
-    astral_giant: ["breath", "Star Breath", "#8ab8ff"]
+    astral_giant: ["breath", "Star Breath", "#8ab8ff", "blind"]
   };
   // Painted boss sheets (assets/bosses/<id>.webp, see tools/bosses/README.md). List an id here once its sheet
   // is in the folder; a boss without a sheet keeps its drawn look.
@@ -2058,6 +2058,19 @@
     const q = Math.min(1, Math.max(0, (u - 0.6) / 0.4));
     return [k, (k + 1) % 8, q * q * (3 - 2 * q)];
   }
+  // what a cell move does to the heroes it hits
+  var BOSS_STATUS = {
+    stun: { label: "STUN", t: 2, desc: "stop for 2 s" },
+    burn: { label: "BURN", t: 3, desc: "attack at half speed for 3 s" },
+    blind: { label: "BLIND", t: 3, desc: "see half as far for 3 s" },
+    drain: { label: "DRAIN", t: 0, desc: "lose half their skill charge" }
+  };
+  function bossMoveDesc(type) {
+    const [kind, , , st] = BOSS_MOVES[type];
+    if (!st) return BOSS_ABIL[kind].desc;
+    const where = kind === "slam" ? "the marked cross" : kind === "breath" ? "the marked row" : kind === "storm" ? "3 marked cells" : "the marked cross";
+    return `heroes on ${where} ${BOSS_STATUS[st].desc}`;
+  }
   var bossMove = (s2, type) => s2.annih ? null : BOSS_MOVES[type] ?? null;
   // which hero cells a move hits: the most valuable cross or row, or 3 random cells
   function bossCells(s2, kind) {
@@ -2104,6 +2117,10 @@
     if (!m.mvWarn && m.mvT <= A.warn) {
       m.mvWarn = true;
       m.mvCells = A.cells ? bossCells(s2, m.mv) : null;
+      {
+        const [, name, color] = BOSS_MOVES[m.type];
+        s2.fx.push({ kind: "text", x: m.x, y: m.y - 46, t: 0, life: A.warn + 0.9, text: name, color });
+      }
       snd(s2, "dark");
     }
     if (m.mvT > 0) return;
@@ -2113,10 +2130,9 @@
     m.mvCells = null;
   }
   function castBossMove(s2, m) {
-    const [kind, name, color] = BOSS_MOVES[m.type];
+    const [kind, name, color, status] = BOSS_MOVES[m.type];
     m.castT = 0.36;
-    s2.fx.push({ kind: "text", x: m.x, y: m.y - 46, t: 0, life: 1.4, text: name, color });
-    (s2.bfx ??= []).push({ k: kind, x: m.x, y: m.y, id: m.id, t: 0, life: kind === "stone" ? 3 : kind === "phase" ? 1.5 : 0.9, color, cells: m.mvCells });
+    (s2.bfx ??= []).push({ k: kind, st: status, x: m.x, y: m.y, id: m.id, t: 0, life: kind === "stone" ? 3 : kind === "phase" ? 1.5 : 0.9, color, cells: m.mvCells });
     if (s2.bfx.length > 12) s2.bfx.shift();
     switch (kind) {
       case "stone":
@@ -2154,12 +2170,27 @@
       case "slam":
       case "breath":
       case "storm":
-        for (const i of m.mvCells ?? []) s2.cells[i].dazeT = 2;
+        for (const i of m.mvCells ?? []) {
+          const cl = s2.cells[i];
+          if (status === "burn") cl.burnT = 3;
+          else if (status === "blind") {
+            cl.blindT = 3;
+            BOSS_MOVES_COLOR_CACHE[i] = m.type === "sand_giant" ? "#8a6638" : "#d8e4ff";
+          }
+          else cl.dazeT = 2;
+        }
         s2.shake = Math.max(s2.shake, 0.25);
         snd(s2, kind === "storm" ? "thunder" : kind === "breath" ? "breath" : "quake");
         break;
       case "drain":
-        for (const i of m.mvCells ?? []) for (const u of s2.cells[i].units) u.mana = Math.max(0, (u.mana ?? 0) - 50);
+        {
+          const hit = (m.mvCells ?? []).filter((i) => s2.cells[i].units.length);
+          for (const i of hit) for (const u of s2.cells[i].units) u.mana = Math.max(0, (u.mana ?? 0) - 50);
+          if (hit.length && s2.fx.length < 130) {
+            const ps = hit.map(cellCenter), x = ps.reduce((a, p) => a + p.x, 0) / ps.length, y = Math.min(...ps.map((p) => p.y));
+            s2.fx.push({ kind: "text", x, y: y - 30, t: 0, life: 1.1, text: "-50% skill charge", color: "#7fd8ff" });
+          }
+        }
         snd(s2, "dark");
         break;
       case "phase":
@@ -3512,6 +3543,8 @@
     const incoming = new Map();
     for (const p of s2.projs) incoming.set(p.target, (incoming.get(p.target) ?? 0) + p.dmg);
     s2.cells.forEach((c, i) => {
+      if (c.burnT > 0) c.burnT -= dt;
+      if (c.blindT > 0) c.blindT -= dt;
       if (!c.units.length) {
         if (c.dazeT > 0) c.dazeT -= dt;
         return;
@@ -3534,16 +3567,16 @@
         if (u.temper > 0) u.temper -= dt;
         if (u.skillAt > 0 && (u.skillAt -= dt) <= 0) {
           // the sprite reached its release pose: the skill fires now
-          const tg = findTarget(s2, cp.x, cp.y, def.range);
+          const tg = findTarget(s2, cp.x, cp.y, c.blindT > 0 ? def.range * 0.5 : def.range);
           if (tg) {
             s2.temperNow = u.skillTemper ?? 1;
             castSkill(s2, i, def, tg);
             s2.temperNow = 1;
           } else u.mana = 100;
         }
-        u.cd -= dt;
+        u.cd -= c.burnT > 0 ? dt * 0.5 : dt;
         if (u.cd > 0) continue;
-        const t2 = findAttackTarget(s2, cp.x, cp.y, def.range, incoming);
+        const t2 = findAttackTarget(s2, cp.x, cp.y, c.blindT > 0 ? def.range * 0.5 : def.range, incoming);
         if (!t2) {
           u.cd = 0.05;
           continue;
@@ -15424,11 +15457,15 @@
     };
     for (const m of s2.monsters) {
       if (!m.mvWarn || !m.mvCells?.length) continue;
-      const [, , color] = BOSS_MOVES[m.type], A = BOSS_ABIL[m.mv], q = 1 - Math.max(0, m.mvT) / A.warn;
+      const [, , color, st] = BOSS_MOVES[m.type], A = BOSS_ABIL[m.mv], q = 1 - Math.max(0, m.mvT) / A.warn;
       for (const i of m.mvCells) {
         const [x, y, w, h] = cellBox(i), p = cellCenter(i);
         c.save();
-        c.globalAlpha = 0.22 + q * 0.25 + Math.sin(t2 * 14) * 0.08;
+        c.globalAlpha = 0.3;
+        c.fillStyle = "#1a1028";
+        rr(c, x, y, w, h, 10);
+        c.fill();
+        c.globalAlpha = 0.18 + q * 0.22 + Math.sin(t2 * 10) * 0.05;
         c.fillStyle = color;
         rr(c, x, y, w, h, 10);
         c.fill();
@@ -15440,51 +15477,72 @@
         rr(c, x, y, w, h, 10);
         c.stroke();
         c.setLineDash([]);
-        // a ring closes in on the cell as the move gets ready
+        // the boss's color closes in on the cell as the move gets ready
         c.beginPath();
-        c.arc(p.x, p.y, 34 - q * 20, 0, Math.PI * 2);
-        c.lineWidth = 2 + q * 2;
-        c.strokeStyle = "#ff3d55";
+        c.arc(p.x, p.y, 36 - q * 22, 0, Math.PI * 2);
+        c.lineWidth = 2 + q * 2.5;
         c.stroke();
-        // red warning sign
-        const ty = p.y - 2, sz = 11 + Math.sin(t2 * 16) * 1.2;
-        c.beginPath();
-        c.moveTo(p.x, ty - sz);
-        c.lineTo(p.x + sz * 1.05, ty + sz * 0.75);
-        c.lineTo(p.x - sz * 1.05, ty + sz * 0.75);
-        c.closePath();
-        c.lineJoin = "round";
-        c.lineWidth = 3;
-        c.strokeStyle = "#2a1020";
-        c.fillStyle = "#ff3d55";
-        c.fill();
-        c.stroke();
-        c.font = "900 13px Fredoka, system-ui, sans-serif";
+        // what will happen: the effect's icon and name
+        statusIcon(c, st, p.x, p.y - 6, 1 + Math.sin(t2 * 8) * 0.06, t2, color);
+        c.font = "800 10px Fredoka, system-ui, sans-serif";
         c.textAlign = "center";
         c.textBaseline = "middle";
+        c.lineWidth = 3;
+        c.strokeStyle = "rgba(30,15,40,.9)";
+        c.strokeText(BOSS_STATUS[st].label, p.x, p.y + 15);
         c.fillStyle = "#fff";
-        c.fillText("!", p.x, ty + 2);
+        c.fillText(BOSS_STATUS[st].label, p.x, p.y + 15);
         c.restore();
       }
     }
     s2.cells.forEach((cell, i) => {
-      if (!(cell.dazeT > 0)) return;
-      const [x, y, w, h] = cellBox(i), p = cellCenter(i);
+      const st = cell.dazeT > 0 ? "stun" : cell.burnT > 0 ? "burn" : cell.blindT > 0 ? "blind" : null;
+      if (!st) return;
+      const left = st === "stun" ? cell.dazeT : st === "burn" ? cell.burnT : cell.blindT, full = BOSS_STATUS[st].t;
+      const [x, y, w, h] = cellBox(i), p = cellCenter(i), fade = Math.min(1, left * 3);
       c.save();
-      c.globalAlpha = Math.min(1, cell.dazeT * 3) * 0.4;
-      c.fillStyle = "#2a1f40";
-      rr(c, x, y, w, h, 10);
-      c.fill();
-      c.globalAlpha = Math.min(1, cell.dazeT * 3);
-      // dizzy stars over the heroes
-      for (let k = 0; k < 3; k++) {
-        const a = t2 * 4 + k * 2.1;
-        star(c, p.x + Math.cos(a) * 16, p.y - 22 + Math.sin(a) * 5, 4, "#ffe86a");
+      if (st === "stun") {
+        c.globalAlpha = fade * 0.35;
+        c.fillStyle = "#2a1f40";
+        rr(c, x, y, w, h, 10);
+        c.fill();
+        c.globalAlpha = fade;
+        // dizzy stars circling over the heroes
+        for (let k = 0; k < 3; k++) {
+          const a = t2 * 4 + k * 2.1;
+          star(c, p.x + Math.cos(a) * 16, p.y - 22 + Math.sin(a) * 5, 4, "#ffe86a");
+        }
+      } else if (st === "burn") {
+        c.globalAlpha = fade * 0.25;
+        c.fillStyle = "#ff5a1a";
+        rr(c, x, y, w, h, 10);
+        c.fill();
+        c.globalAlpha = fade * 0.9;
+        // flames licking up from the floor of the cell
+        for (let k = 0; k < 4; k++) {
+          const fx2 = x + 10 + k * (w - 20) / 3, fl = 0.7 + Math.sin(t2 * 13 + k * 1.9) * 0.3;
+          flame(c, fx2, y + h - 4, 7 * fl + 3, 14 * fl + 6);
+        }
+      } else {
+        // a cloud of sand or light covers the heroes' view
+        const col = BOSS_MOVES_COLOR_CACHE[i] ?? "#8a6638";
+        c.globalAlpha = fade * 0.3;
+        c.fillStyle = "#1a1028";
+        rr(c, x, y, w, h, 10);
+        c.fill();
+        for (let k = 0; k < 8; k++) {
+          const a = k * 0.8 + t2 * 0.7, rr2 = 10 + (k % 3) * 4;
+          c.globalAlpha = fade * 0.62;
+          disc(c, p.x + Math.cos(a) * 18, p.y - 4 + Math.sin(a * 1.3) * 12, rr2, col);
+        }
+        c.globalAlpha = fade;
+        statusIcon(c, "blind", p.x, p.y - 22, 0.75, t2, col);
       }
+      c.globalAlpha = fade;
       c.fillStyle = "rgba(20,10,30,.7)";
       c.fillRect(p.x - 16, p.y + 27, 32, 3);
-      c.fillStyle = "#ffe86a";
-      c.fillRect(p.x - 16, p.y + 27, 32 * Math.min(1, cell.dazeT / 2), 3);
+      c.fillStyle = st === "burn" ? "#ff8a3a" : st === "blind" ? "#e8e0c8" : "#ffe86a";
+      c.fillRect(p.x - 16, p.y + 27, 32 * Math.min(1, left / full), 3);
       c.restore();
     });
     for (const f of s2.bfx ?? []) {
@@ -15515,6 +15573,23 @@
           }
           break;
         case "breath":
+          if (f.st === "blind") {
+            // a blinding wave of starlight across the row
+            for (const i of f.cells ?? []) {
+              const p = cellCenter(i);
+              disc(c, p.x, p.y - 4, 30 * (0.6 + k), "rgba(255,255,255,.55)");
+              for (let j = 0; j < 6; j++) {
+                const a = j / 6 * Math.PI * 2 + k * 2;
+                c.beginPath();
+                c.moveTo(p.x, p.y - 4);
+                c.lineTo(p.x + Math.cos(a) * 34 * (0.5 + k), p.y - 4 + Math.sin(a) * 34 * (0.5 + k));
+                c.lineWidth = 3;
+                c.strokeStyle = f.color;
+                c.stroke();
+              }
+            }
+            break;
+          }
           for (const i of f.cells ?? []) {
             const p = cellCenter(i);
             for (let j = 0; j < 5; j++) {
@@ -15524,6 +15599,17 @@
           }
           break;
         case "storm":
+          if (f.st === "blind") {
+            // a whirl of sand spins down onto each cell
+            for (const i of f.cells ?? []) {
+              const p = cellCenter(i);
+              for (let j = 0; j < 10; j++) {
+                const a = j * 0.63 + k * 9, r = 30 - k * 14 + j;
+                disc(c, p.x + Math.cos(a) * r, p.y - 6 + Math.sin(a) * r * 0.5, 4 - j * 0.25, j % 2 ? "#fff2c8" : f.color);
+              }
+            }
+            break;
+          }
           for (const i of f.cells ?? []) {
             const p = cellCenter(i);
             c.beginPath();
@@ -15587,6 +15673,75 @@
       c.restore();
     }
   }
+  // the color of the move that covered each cell, for its cloud
+  var BOSS_MOVES_COLOR_CACHE = {};
+  function flame(c, x, y, w, h) {
+    c.beginPath();
+    c.moveTo(x - w, y);
+    c.quadraticCurveTo(x - w, y - h * 0.6, x, y - h);
+    c.quadraticCurveTo(x + w, y - h * 0.6, x + w, y);
+    c.closePath();
+    c.fillStyle = "#ff6a1a";
+    c.fill();
+    c.beginPath();
+    c.moveTo(x - w * 0.5, y);
+    c.quadraticCurveTo(x - w * 0.5, y - h * 0.35, x, y - h * 0.6);
+    c.quadraticCurveTo(x + w * 0.5, y - h * 0.35, x + w * 0.5, y);
+    c.closePath();
+    c.fillStyle = "#ffd84a";
+    c.fill();
+  }
+  // a small picture of what a boss move does: stars (stun), a flame (burn), a crossed eye (blind), a drop (drain)
+  function statusIcon(c, st, x, y, k, t2, color) {
+    c.save();
+    c.translate(x, y);
+    c.scale(k, k);
+    disc(c, 0, 0, 13, "rgba(30,15,40,.82)");
+    c.lineWidth = 2;
+    c.strokeStyle = color;
+    c.beginPath();
+    c.arc(0, 0, 13, 0, Math.PI * 2);
+    c.stroke();
+    if (st === "stun") {
+      for (let j = 0; j < 3; j++) {
+        const a = t2 * 3 + j * 2.1;
+        star(c, Math.cos(a) * 6, Math.sin(a) * 3.5 - 1, 3.6, "#ffe86a");
+      }
+    } else if (st === "burn") {
+      flame(c, 0, 7, 6, 15);
+    } else if (st === "blind") {
+      c.beginPath();
+      c.moveTo(-9, 0);
+      c.quadraticCurveTo(0, -8, 9, 0);
+      c.quadraticCurveTo(0, 8, -9, 0);
+      c.closePath();
+      c.fillStyle = "#ffffff";
+      c.fill();
+      disc(c, 0, 0, 3, "#2a1f40");
+      c.beginPath();
+      c.moveTo(-8, 7);
+      c.lineTo(8, -7);
+      c.lineWidth = 2.6;
+      c.strokeStyle = "#ff5a6a";
+      c.stroke();
+    } else {
+      c.beginPath();
+      c.moveTo(0, -9);
+      c.quadraticCurveTo(7, 0, 5.5, 4);
+      c.arc(0, 4, 5.5, 0, Math.PI);
+      c.quadraticCurveTo(-7, 0, 0, -9);
+      c.fillStyle = "#4fc3ff";
+      c.fill();
+      c.beginPath();
+      c.moveTo(-3, 1);
+      c.lineTo(0, 5);
+      c.lineTo(3, 1);
+      c.lineWidth = 2;
+      c.strokeStyle = "#ffffff";
+      c.stroke();
+    }
+    c.restore();
+  }
   function drawBossAura(c, m, def, t2) {
     const [, , color] = BOSS_MOVES[m.type], R = def.size * 1.25;
     c.save();
@@ -15603,7 +15758,7 @@
       c.beginPath();
       c.arc(m.x, m.y - 2, R * (1.9 - q * 0.8), 0, Math.PI * 2);
       c.lineWidth = 2 + q * 2;
-      c.strokeStyle = "#ff3d55";
+      c.strokeStyle = color;
       c.stroke();
     }
     if (m.stoneT > 0) {
@@ -17596,7 +17751,7 @@
       if (mv) {
         c.font = "700 13px Fredoka, system-ui, sans-serif";
         c.lineWidth = 4;
-        const line = `${mv[1]}: ${BOSS_ABIL[mv[0]].desc}`;
+        const line = `${mv[1]}: ${bossMoveDesc(b.type)}`;
         c.strokeText(line, BW / 2, BH * 0.77);
         c.fillStyle = mv[2];
         c.fillText(line, BW / 2, BH * 0.77);
@@ -18636,7 +18791,7 @@
     <li><b>Summon</b> costs gold and gives a random hero you own. Odds: Common 70%, Rare 24.5%, Epic 5%, Legendary 0.5%.</li>
     <li><b>3 of the same hero</b> on a tile merge into a random hero one rarity higher. Drag a hero onto the same hero to stack it.</li>
     <li><b>Team:</b> before a level, pick up to 4 Common, 5 Rare, 5 Epic and 4 Legendary heroes (empty slots are filled with your strongest). Summons and merges only give team heroes, and a Mythic needs its 3 heroes in the team.</li>
-    <li><b>Boss moves:</b> every boss casts a move every 10 s or so. When hero cells show a red <b>!</b> sign, drag your heroes away before the ring closes in. Stunning the boss during the warning interrupts its move.</li>
+    <li><b>Boss moves:</b> every boss casts a move every 10 s or so. When hero cells show an effect icon (stun, burn, blind or drain), drag your heroes away before the ring closes in. Stunning the boss during the warning interrupts its move.</li>
     <li>Each hero's <b>blue bar</b> fills as it attacks. When it's full, the hero casts its own skill.</li>
     <li>You lose when ${CFG.maxWeight} monsters are on the road (a boss counts as 20), <b>or</b> if a boss is still alive when the next one is due. Watch the boss timer.</li>
     <li><b>Roadmap:</b> beat a level to open the next. Each chapter ends with a boss level, and opening a new chapter also needs enough stars. Side paths hold <b>Treasure</b> levels (farming), <b>Elite</b> levels (bigger gem drops) and <b>Endless</b> mode.</li>
