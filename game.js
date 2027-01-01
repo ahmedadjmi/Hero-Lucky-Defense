@@ -17964,7 +17964,7 @@
     addEventListener("resize", resize);
     const loop = (now) => {
       const dt = Math.min(0.1, (now - last) / 1e3);
-      if (animate && !document.hidden && mode !== "run" && dt >= 1 / 30) {
+      if (animate && !document.hidden && mode !== "run" && mode !== "bf" && dt >= 1 / 30) {
         last = now;
         t += dt;
         draw2();
@@ -18317,6 +18317,7 @@
     if (name === "help") screen.innerHTML = head2("How to play") + helpHtml();
     if (name === "settings") screen.innerHTML = head2("Settings") + settingsHtml(false) + tabBar("settings");
     if (name === "bestiary") screen.innerHTML = head2("Bestiary") + bestiaryHtml() + tabBar("bestiary");
+    if (name === "bf") screen.innerHTML = head2("Battlefield") + bfListHtml() + tabBar("home");
     // the roadmap header sticks just under the back bar instead of covering it
     const shBar = screen.querySelector(".sh"), rmHead = screen.querySelector(".rmhead");
     if (shBar && rmHead) rmHead.style.top = shBar.offsetHeight + "px";
@@ -18404,6 +18405,7 @@
     ${titleHtml("htitle")}
     <div class="oframe hframe"><canvas id="homescene" aria-hidden="true"></canvas><span class="loc">${IC.pin}Level ${cur} \xB7 ${board.name}</span></div>
     <button class="goldbtn wide playbtn" data-act="roadmap">${IC.swords}Play \xB7 Level ${cur}</button>
+    <button class="goldbtn wide playbtn bfbtn" data-act="bf">${IC.swords}Battlefield<span class="newtag">NEW</span></button>
     <div class="cgrid">
       <button class="cbtn c1" data-act="heroes"><span data-portrait="sage" data-size="34"></span>Heroes</button>
       <button class="cbtn c2" data-act="upgrade">${IC.anvil}Upgrade${canUpgradeSomething(profile) ? '<i class="dot" aria-label="Something to upgrade"></i>' : ""}</button>
@@ -18826,6 +18828,8 @@
       showScreenKeepScroll("heroes");
     }
     if (act === "level") levelSheet(b.dataset.id);
+    if (act === "bf") showScreen("bf");
+    if (act === "bfgo") bfStart(+b.dataset.gi);
     if (act === "team") teamModal("");
     if (act === "jumpch") {
       const el = screen.querySelector("#ch" + b.dataset.ch);
@@ -19329,13 +19333,992 @@
     panel.style.visibility = juice.busy() ? "hidden" : "";
     refreshPanel();
   }
+  // ---------- Battlefield mode ----------
+  // A separate mode: heroes and monsters both have health. Each map has a dungeon gate at the top of the
+  // field that sends monster waves down at your army; your camp wall is at the bottom. Clear 4 waves,
+  // beat the gate's guardian boss, then break the gate. Heroes that fall are gone for the rest of the battle.
+  var BF_GATES = ["ruins", "flora", "aqua", "sand", "forge", "crystal", "clock", "celestial", "shadow", "astral"];
+  var BF_W = 400;
+  var BF_H = 640;
+  var BF_CAMP = 618;
+  var BF_GATE = { x: 200, y: 62 };
+  var BF_SLOT_X = [58, 152, 248, 342];
+  var BF_SLOT_Y = [404, 482, 560];
+  var BF_WAVES = 4;
+  // front-line heroes: tanks hold the line, melee heroes fight up close; everyone else shoots from range
+  var BF_TANK = new Set(["warden", "golem", "paladin", "bastion", "captain", "legion"]);
+  var BF_MELEE = new Set(["squire", "ironwolf", "duelist", "reaper", "heavenfist", "monkeyking", "swordgod"]);
+  var BF_HP = [130, 210, 340, 540, 860];
+  var BF_STATUS_T = { stun: 2, burn: 3, blind: 3 };
+  var bf = null;
+  var bfCv = null;
+  var bfCtx = null;
+  var bfView = { k: 1, ox: 0, oy: 0, dpr: 1 };
+  var bfHudT = 0;
+  function bfGateName(gi) {
+    return BOARDS[BF_GATES[gi]].name;
+  }
+  function bfSecondOf(b) {
+    return Object.keys(BOSS_MOVES).find((k) => k.startsWith(b + "_") && k !== b + "_boss");
+  }
+  function bfStars(gi) {
+    return profile.bf?.stars?.[gi] ?? 0;
+  }
+  function bfOpen(gi) {
+    return testerMode || gi === 0 || bfStars(gi - 1) > 0;
+  }
+  function bfClass(id) {
+    return BF_TANK.has(id) ? "tank" : BF_MELEE.has(id) ? "melee" : "ranged";
+  }
+  function bfHeroMax(id) {
+    const def = HERO_BY_ID[id], lv = profile.heroLv[id] || 0, cl = bfClass(id);
+    return Math.round(BF_HP[def.rarity] * (cl === "tank" ? 2.3 : cl === "melee" ? 1.5 : 1) * (1 + lv * 0.04));
+  }
+  function bfUnit(id) {
+    const m = bfHeroMax(id);
+    return { id, hp: m, max: m };
+  }
+  // a monster's strength grows with the gate and the wave
+  function bfMonster(type, wave, k = 1) {
+    const def = MONSTERS[type], G = bf.G * (1 + (wave - 1) * 0.18);
+    const look = LOOKS[type] ?? {}, shape = look.shape ?? look.arch ?? "";
+    const fly = /bat|wisp|eye|ghost|wraith/.test(shape), caster = /hood|caster|mage|lich/.test(shape) || type.endsWith("_caster");
+    const hp = Math.round(def.hp * 60 * G * k);
+    return {
+      id: ++bf.nid, type, x: BF_GATE.x + (Math.random() - 0.5) * 70, y: BF_GATE.y + 30, hp, max: hp,
+      dmg: 5 * Math.sqrt(def.hp) * Math.pow(G, 0.85), rate: def.boss ? 1.3 : 1.05, cd: 0.6 + Math.random() * 0.6,
+      range: caster ? 110 : (def.size ?? 14) + 14, speed: (def.speed ?? 60) * (def.boss ? 0.55 : 0.5), size: def.size ?? 14,
+      fly, boss: !!def.boss, gold: def.boss ? 40 : (def.gold ?? 2) * 2, dir: 1, dist: 0, flash: 0, stunT: 0,
+      mv: def.boss ? BOSS_MOVES[type]?.[0] : null, mvT: 5, mvWarn: false, castT: 0, stoneT: 0, shell: 0, phaseT: 0
+    };
+  }
+  function bfWave(wave) {
+    const b = bf.board, gi = bf.gi, q = [];
+    const lo = Math.min(8, (wave - 1) * 2), hi = Math.min(9, lo + 3), n = 6 + wave * 2 + Math.floor(gi / 2);
+    for (let i = 0; i < n; i++) q.push(`${b}_${lo + Math.floor(Math.random() * (hi - lo + 1))}`);
+    // wave 3 is led by the map's second boss, wave 4 ends with the gate's guardian
+    // bosses grow slower than the gate's monsters, so the last gates stay beatable with upgraded heroes
+    const bk = 1 - gi * 0.035;
+    if (wave === 3) q.splice(Math.floor(n / 2), 0, { type: bfSecondOf(b), k: 0.45 * bk });
+    if (wave === BF_WAVES) q.push({ type: `${b}_boss`, k: 0.75 * bk });
+    return q;
+  }
+  // the next wave is rolled once, so what the gate shows is what it sends
+  function bfNextWave() {
+    bf.nextQ = bfWave(bf.wave);
+    const cnt = {};
+    for (const e of bf.nextQ) {
+      const id = typeof e === "string" ? e : e.type;
+      cnt[MONSTERS[id].name] = (cnt[MONSTERS[id].name] ?? 0) + 1;
+    }
+    bf.waveText = Object.entries(cnt).map(([n, k]) => `${k} ${n}`).join(" \xB7 ");
+  }
+  function bfNew(gi) {
+    const b = BF_GATES[gi], G = Math.pow(1.2, gi);
+    return {
+      gi, board: b, G, phase: "prep", wave: 1, gold: 140 + gi * 70, cost: 20, slots: Array.from({ length: 12 }, () => []), units: [], mons: [], fx: [],
+      zones: [], q: [], spawnT: 0, gateHp: Math.round(1500 * G), gateMax: Math.round(1500 * G), gateOpen: false, gateSpawn: 3, camp: 100, campMax: 100,
+      t: 0, nid: 0, fallen: 0, sel: -1, speed: 1, over: false, won: false, pool: teamOf(profile), waveText: "", boss: null
+    };
+  }
+  function bfSlotXY(i) {
+    return { x: BF_SLOT_X[i % 4], y: BF_SLOT_Y[Math.floor(i / 4)] };
+  }
+  function bfSlotAt(x, y) {
+    for (let i = 0; i < 12; i++) {
+      const p = bfSlotXY(i);
+      if (Math.abs(x - p.x) < 46 && Math.abs(y - p.y) < 38) return i;
+    }
+    return -1;
+  }
+  function bfToast(text, col = "#fff") {
+    bf.fx.push({ k: "text", x: BF_W / 2, y: 330, text, col, t: 0, life: 1.6, size: 16 });
+  }
+  function bfSummon() {
+    if (bf.phase !== "prep") return;
+    if (bf.gold < bf.cost) {
+      bfToast("Not enough gold", "#ff9a9a");
+      play("fail");
+      return;
+    }
+    const r = Math.min(3, rollRarity()), hero = pick(poolOf(bf, r)), cl = bfClass(hero.id);
+    // tanks go to the front row, melee heroes to the middle, the rest to the back
+    const rows = cl === "tank" ? [0, 1, 2] : cl === "melee" ? [1, 0, 2] : [2, 1, 0];
+    const order = rows.flatMap((row) => [0, 1, 2, 3].map((k) => row * 4 + k));
+    let i = order.find((j) => bf.slots[j].length && bf.slots[j].length < MAX_STACK && bf.slots[j][0].id === hero.id);
+    if (i === void 0) i = order.find((j) => !bf.slots[j].length);
+    if (i === void 0) {
+      bfToast("Formation is full: merge heroes", "#ff9a9a");
+      play("fail");
+      return;
+    }
+    bf.gold -= bf.cost;
+    bf.cost += 2;
+    bf.slots[i].push(bfUnit(hero.id));
+    const p = bfSlotXY(i);
+    bf.fx.push({ k: "burst", x: p.x, y: p.y, r: 34, col: RARITIES[r].color, t: 0, life: 0.5 });
+    if (r >= 2) bfToast(`${RARITIES[r].name}! ${hero.name}`, RARITIES[r].color);
+    play(["summon", "rare", "epic", "legendary"][r]);
+  }
+  function bfCanMerge(i) {
+    const sl = bf.slots[i];
+    return i >= 0 && sl?.length === MAX_STACK && HERO_BY_ID[sl[0].id].rarity < 3;
+  }
+  function bfMerge() {
+    const i = bf.sel;
+    if (bf.phase !== "prep" || !bfCanMerge(i)) return;
+    const r = HERO_BY_ID[bf.slots[i][0].id].rarity + 1, hero = pick(poolOf(bf, r));
+    bf.slots[i] = [bfUnit(hero.id)];
+    const p = bfSlotXY(i);
+    bf.fx.push({ k: "burst", x: p.x, y: p.y, r: 46, col: RARITIES[r].color, t: 0, life: 0.7 });
+    bfToast(`Merged into ${hero.name}`, RARITIES[r].color);
+    play("merge");
+  }
+  function bfHealCost() {
+    return 10 + bf.wave * 6 + bf.gi * 4;
+  }
+  function bfHurt() {
+    return bf.slots.some((sl) => sl.some((u) => u.hp < u.max));
+  }
+  function bfHeal() {
+    if (bf.phase !== "prep" || !bfHurt()) return;
+    const c = bfHealCost();
+    if (bf.gold < c) {
+      bfToast("Not enough gold", "#ff9a9a");
+      play("fail");
+      return;
+    }
+    bf.gold -= c;
+    bf.slots.forEach((sl, i) => sl.forEach((u) => {
+      if (u.hp < u.max) {
+        const p = bfSlotXY(i);
+        bf.fx.push({ k: "text", x: p.x, y: p.y - 30, text: `+${Math.round(u.max - u.hp)}`, col: "#7dffa0", t: 0, life: 0.9, size: 13 });
+      }
+      u.hp = u.max;
+    }));
+    play("buff");
+  }
+  // FIGHT: every hero in the formation becomes a fighter at its spot, and the gate opens
+  function bfFight() {
+    if (bf.phase !== "prep") return;
+    if (!bf.slots.some((sl) => sl.length)) {
+      bfToast("Summon some heroes first", "#ff9a9a");
+      play("fail");
+      return;
+    }
+    bf.phase = "fight";
+    bf.sel = -1;
+    bf.units = [];
+    bf.slots.forEach((sl, i) => sl.forEach((u, k) => {
+      const p = bfSlotXY(i), def = HERO_BY_ID[u.id], lv = profile.heroLv[u.id] || 0, n = sl.length;
+      bf.units.push({
+        u, slot: i, id: u.id, def, cl: bfClass(u.id), x: p.x + (n > 1 ? (k - (n - 1) / 2) * 24 : 0), y: p.y + (k % 2) * 6,
+        dmg: def.dmg * (1 + lv * HERO_LEVEL_BONUS), rate: def.rate * (1 + lv * HERO_LEVEL_SPEED),
+        range: bfClass(u.id) === "ranged" ? 70 + (def.range - 150) * 0.9 : 30, cd: Math.random() * 0.6, mana: Math.random() * 2,
+        anim: 0, cast: 0, stunT: 0, burnT: 0, blindT: 0, goal: null, holdT: 0, flash: 0
+      });
+    }));
+    if (bf.wave <= BF_WAVES) {
+      bf.q = bf.nextQ;
+      bf.spawnT = 0.4;
+    }
+    play("wave");
+  }
+  function bfAlive() {
+    return bf.units.filter((h) => h.u.hp > 0);
+  }
+  function bfNearest(list, x, y, f = null) {
+    let best = null, bd = 1e9;
+    for (const o of list) {
+      if (f && !f(o)) continue;
+      const d = (o.x - x) ** 2 + (o.y - y) ** 2;
+      if (d < bd) {
+        bd = d;
+        best = o;
+      }
+    }
+    return best;
+  }
+  function bfHitMon(m, d, col = "#fff") {
+    if (m.hp <= 0) return;
+    if (m.phaseT > 0) {
+      bf.fx.push({ k: "text", x: m.x, y: m.y - 30, text: "immune", col: "#c9b8ff", t: 0, life: 0.5, size: 11 });
+      return;
+    }
+    if (m.stoneT > 0) d *= 0.5;
+    if (m.shell > 0) {
+      const a = Math.min(m.shell, d);
+      m.shell -= a;
+      d -= a;
+    }
+    m.hp -= d;
+    m.flash = 0.12;
+    if (d >= 1 && bf.fx.length < 160) bf.fx.push({ k: "text", x: m.x + (Math.random() - 0.5) * 16, y: m.y - m.size - 14, text: fmt(d), col, t: 0, life: 0.6, size: m.boss ? 14 : 11 });
+    if (m.hp <= 0) {
+      bf.gold += m.gold;
+      bf.fx.push({ k: "burst", x: m.x, y: m.y, r: m.size + 12, col: "#ffd27a", t: 0, life: 0.45 });
+      if (m.boss) {
+        play("bosskill");
+        bfToast(`${MONSTERS[m.type].name} falls!`, "#ffd24a");
+      } else if (Math.random() < 0.3) play("coin");
+    }
+  }
+  function bfHitGate(d) {
+    bf.gateHp -= d;
+    if (bf.fx.length < 160) bf.fx.push({ k: "text", x: BF_GATE.x + (Math.random() - 0.5) * 50, y: BF_GATE.y - 20, text: fmt(d), col: "#ffd24a", t: 0, life: 0.6, size: 13 });
+    bf.gateShake = 0.15;
+  }
+  function bfHitHero(h, d) {
+    if (h.u.hp <= 0) return;
+    h.u.hp -= d;
+    h.flash = 0.12;
+    if (h.u.hp <= 0) {
+      h.u.hp = 0;
+      bf.fallen++;
+      bf.fx.push({ k: "grave", x: h.x, y: h.y, t: 0, life: 2.2 });
+      bf.fx.push({ k: "text", x: h.x, y: h.y - 34, text: `${h.def.name} falls`, col: "#ffb0b0", t: 0, life: 1.2, size: 11 });
+      play("fail");
+    }
+  }
+  function fmt(d) {
+    return d >= 1e4 ? (d / 1e3).toFixed(0) + "k" : d >= 1e3 ? (d / 1e3).toFixed(1) + "k" : String(Math.round(d));
+  }
+  // a boss move: cell-targeting bosses mark an area of the field, the rest buff themselves
+  function bfBossCast(m) {
+    const [kind, name, color, st] = BOSS_MOVES[m.type];
+    const heroes = bfAlive();
+    m.castT = 0.36;
+    if (!m.zones) {
+      if (kind === "stone") m.stoneT = 3;
+      if (kind === "shell") m.shell = m.max * 0.05;
+      if (kind === "phase") m.phaseT = 1.5;
+      if (kind === "heal" || kind === "rewind") {
+        m.hp = Math.min(m.max, m.hp + m.max * 0.06);
+        for (const o of bf.mons) if (o !== m && Math.hypot(o.x - m.x, o.y - m.y) < 110) o.hp = Math.min(o.max, o.hp + o.max * 0.2);
+      }
+      if (kind === "summon") for (let i = 0; i < 3; i++) {
+        const o = bfMonster(`${bf.board}_${Math.floor(Math.random() * 4)}`, bf.wave, 0.5);
+        o.x = m.x + (i - 1) * 30;
+        o.y = m.y - 10;
+        bf.mons.push(o);
+      }
+      bf.fx.push({ k: "burst", x: m.x, y: m.y, r: 60, col: color, t: 0, life: 0.7 });
+    } else {
+      for (const z of m.zones) {
+        for (const h of heroes) {
+          if (!bfInZone(z, h)) continue;
+          bfHitHero(h, h.u.max * 0.16 + m.dmg * 1.2);
+          if (st === "drain") h.mana = 0;
+          else if (st) h[st + "T"] = BF_STATUS_T[st];
+        }
+        bf.fx.push({ k: "zonehit", z, col: color, st, t: 0, life: 0.6 });
+      }
+      m.zones = null;
+    }
+    bf.fx.push({ k: "text", x: m.x, y: m.y - m.size * 2.4 - 20, text: name, col: color, t: 0, life: 1.2, size: 16 });
+    play(kind === "breath" ? "fire" : kind === "storm" ? "thunder" : kind === "drain" ? "dark" : "quake");
+  }
+  function bfInZone(z, h) {
+    return z.band ? Math.abs(h.y - z.y) < z.h / 2 : Math.hypot(h.x - z.x, h.y - z.y) < z.r;
+  }
+  function bfBossWarn(m) {
+    const [kind, name, color] = BOSS_MOVES[m.type];
+    const heroes = bfAlive();
+    m.zones = null;
+    if (BOSS_ABIL[kind].cells && heroes.length) {
+      // aim at the biggest group of heroes
+      const c = heroes.reduce((a, h) => heroes.filter((o) => Math.hypot(o.x - h.x, o.y - h.y) < 70).length > heroes.filter((o) => Math.hypot(o.x - a.x, o.y - a.y) < 70).length ? h : a, heroes[0]);
+      if (kind === "breath") m.zones = [{ band: true, y: c.y, h: 64 }];
+      else if (kind === "storm") m.zones = [...heroes].sort(() => Math.random() - 0.5).slice(0, 3).map((h) => ({ x: h.x, y: h.y, r: 38 }));
+      else m.zones = [{ x: c.x, y: c.y, r: kind === "drain" ? 74 : 64 }];
+    }
+    m.mvWarn = true;
+    m.mvT = 1.4;
+    bf.fx.push({ k: "text", x: m.x, y: m.y - m.size * 2.4 - 20, text: name, col: color, t: 0, life: 1.6, size: 15 });
+  }
+  function bfUpdate(dt) {
+    if (bf.over) return;
+    bf.t += dt;
+    for (const f of bf.fx) f.t += dt;
+    bf.fx = bf.fx.filter((f) => f.t < f.life);
+    bf.gateShake = Math.max(0, (bf.gateShake ?? 0) - dt);
+    if (bf.phase !== "fight") return;
+    // the gate sends the wave's monsters one by one; once open, it keeps sending stragglers
+    if (bf.q.length) {
+      bf.spawnT -= dt;
+      if (bf.spawnT <= 0) {
+        const e = bf.q.shift(), m = typeof e === "string" ? bfMonster(e, bf.wave) : bfMonster(e.type, bf.wave, e.k);
+        bf.mons.push(m);
+        bf.spawnT = bf.wave === BF_WAVES && !bf.q.length ? 0 : 0.55;
+        if (m.boss) {
+          bf.boss = m;
+          play("boss");
+          bfToast(`${MONSTERS[m.type].name} comes out of the gate!`, "#ffb07a");
+        }
+        bf.fx.push({ k: "burst", x: m.x, y: m.y, r: 26, col: BOARDS[bf.board].portalCol ?? "#ff8a4a", t: 0, life: 0.4 });
+      }
+    } else if (bf.gateOpen) {
+      bf.gateSpawn -= dt;
+      if (bf.gateSpawn <= 0) {
+        bf.gateSpawn = 4;
+        bf.mons.push(bfMonster(`${bf.board}_${Math.floor(Math.random() * 6)}`, BF_WAVES));
+      }
+    }
+    const heroes = bfAlive();
+    for (const h of heroes) {
+      h.anim = Math.max(0, h.anim - dt);
+      h.cast = Math.max(0, h.cast - dt);
+      h.flash = Math.max(0, h.flash - dt);
+      for (const k of ["stunT", "burnT", "blindT"]) h[k] = Math.max(0, h[k] - dt);
+      if (h.burnT > 0) h.u.hp = Math.max(1, h.u.hp - h.u.max * 0.02 * dt);
+      if (h.stunT > 0) continue;
+      // a hero you dragged walks there first, then holds the spot for a moment
+      if (h.goal) {
+        const dx = h.goal.x - h.x, dy = h.goal.y - h.y, d = Math.hypot(dx, dy);
+        if (d < 4) {
+          h.goal = null;
+          h.holdT = 1.2;
+        } else {
+          const v = Math.min(d, 190 * dt);
+          h.x += dx / d * v;
+          h.y += dy / d * v;
+          continue;
+        }
+      }
+      h.holdT = Math.max(0, h.holdT - dt);
+      const range = h.blindT > 0 ? h.range * 0.5 : h.range;
+      let tg = bfNearest(bf.mons, h.x, h.y, (m) => m.hp > 0);
+      let gate = false;
+      if (!tg && bf.gateOpen) {
+        tg = { x: BF_GATE.x, y: BF_GATE.y + 30, size: 40 };
+        gate = true;
+      }
+      if (!tg) continue;
+      const dx = tg.x - h.x, dy = tg.y - h.y, d = Math.hypot(dx, dy), reach = range + (tg.boss ? 48 : tg.size ?? 14);
+      if (d > reach) {
+        // ranged heroes step forward only as far as they need to; tanks lead the charge
+        if (h.holdT <= 0) {
+          const v = (h.cl === "ranged" ? 44 : h.cl === "tank" ? 62 : 74) * dt;
+          h.x += dx / d * v;
+          h.y += dy / d * v;
+        }
+        continue;
+      }
+      h.cd -= h.burnT > 0 ? dt * 0.5 : dt;
+      h.mana += dt;
+      if (h.cd > 0) continue;
+      h.cd = 1 / h.rate;
+      h.anim = 0.18;
+      const col = RARITIES[h.def.rarity].glow;
+      const sk = h.def.skill, big = h.mana >= sk.every;
+      let dmg = h.dmg * (big ? sk.mult ?? 2.5 : 1);
+      if (gate) bfHitGate(dmg);
+      else bfHitMon(tg, dmg, big ? "#ffd24a" : "#fff");
+      if (big) {
+        // the hero's skill: a big hit that also splashes the monsters around the target
+        h.mana = 0;
+        h.cast = 0.5;
+        for (const m of bf.mons) if (m !== tg && m.hp > 0 && Math.hypot(m.x - tg.x, m.y - tg.y) < (sk.r ?? 60)) bfHitMon(m, dmg * 0.5, "#ffd24a");
+        bf.fx.push({ k: "burst", x: tg.x, y: tg.y, r: sk.r ?? 60, col: RARITIES[h.def.rarity].color, t: 0, life: 0.55 });
+        bf.fx.push({ k: "text", x: h.x, y: h.y - 42, text: sk.name, col: RARITIES[h.def.rarity].color, t: 0, life: 1, size: 12 });
+        play(SKILL_SFX[sk.kind] ?? "spark");
+      }
+      if (h.cl === "ranged") bf.fx.push({ k: "line", x1: h.x, y1: h.y - 14, x2: tg.x, y2: tg.y - 8, col, t: 0, life: 0.16 });
+      else bf.fx.push({ k: "slash", x: tg.x, y: tg.y - 6, a: Math.atan2(dy, dx), col, t: 0, life: 0.2 });
+    }
+    // monsters: attack the hero in front of them; flyers dive at the back row; with no hero close, march on the camp
+    for (const m of bf.mons) {
+      if (m.hp <= 0) continue;
+      m.flash = Math.max(0, m.flash - dt);
+      m.castT = Math.max(0, m.castT - dt);
+      m.stoneT = Math.max(0, m.stoneT - dt);
+      m.phaseT = Math.max(0, m.phaseT - dt);
+      if (m.boss && m.mv) {
+        m.mvT -= dt;
+        if (m.mvT <= 0) {
+          if (m.mvWarn) {
+            m.mvWarn = false;
+            m.mvT = 7.5;
+            bfBossCast(m);
+          } else bfBossWarn(m);
+        }
+      }
+      let tg = m.fly ? heroes.reduce((a, h) => !a || h.y > a.y ? h : a, null) : bfNearest(heroes, m.x, m.y);
+      if (tg && !m.fly && Math.hypot(tg.x - m.x, tg.y - m.y) > 190 && !m.boss) tg = null;
+      const gx = tg ? tg.x : m.x + (BF_W / 2 - m.x) * 0.02, gy = tg ? tg.y : BF_CAMP + 10;
+      const dx = gx - m.x, dy = gy - m.y, d = Math.hypot(dx, dy);
+      if (!tg || d > m.range + (m.boss ? 52 : 14)) {
+        const v = m.speed * dt * (m.mvWarn ? 0.3 : 1);
+        m.x += dx / Math.max(1, d) * v;
+        m.y += dy / Math.max(1, d) * v;
+        m.dist += v;
+        if (Math.abs(dx) > 2) m.dir = dx > 0 ? 1 : -1;
+        if (m.y >= BF_CAMP - 4) {
+          bf.camp -= m.boss ? 40 : 6 + bf.gi;
+          m.hp = 0;
+          bf.fx.push({ k: "burst", x: m.x, y: BF_CAMP, r: 30, col: "#ff5a5a", t: 0, life: 0.5 });
+          play("crystal");
+        }
+        continue;
+      }
+      m.cd -= dt;
+      if (m.cd > 0) continue;
+      m.cd = 1 / m.rate;
+      m.castT = m.boss ? 0.3 : 0;
+      bfHitHero(tg, m.dmg);
+      if (m.boss) for (const h of heroes) if (h !== tg && Math.hypot(h.x - tg.x, h.y - tg.y) < 40) bfHitHero(h, m.dmg * 0.5);
+      if (m.range > 60) bf.fx.push({ k: "line", x1: m.x, y1: m.y - 10, x2: tg.x, y2: tg.y - 10, col: "#ff7a9a", t: 0, life: 0.18 });
+      else bf.fx.push({ k: "slash", x: tg.x, y: tg.y - 8, a: Math.atan2(dy, dx), col: "#ff8a7a", t: 0, life: 0.18 });
+    }
+    // keep fighters of the same side from piling onto one spot
+    const sep = (list, r) => {
+      for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+        const a = list[i], b = list[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.1;
+        if (d < r) {
+          const p = (r - d) / 2 * Math.min(1, dt * 8);
+          a.x -= dx / d * p;
+          a.y -= dy / d * p;
+          b.x += dx / d * p;
+          b.y += dy / d * p;
+        }
+      }
+    };
+    sep(heroes.filter((h) => !h.goal), 30);
+    sep(bf.mons, 26);
+    for (const h of heroes) for (const m of bf.mons) {
+      const r = (m.boss ? 46 : 22) + 6, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 0.1;
+      if (d < r) {
+        const p = (r - d) * Math.min(1, dt * 10);
+        h.x += dx / d * p * 0.7;
+        h.y += dy / d * p * 0.7;
+        m.x -= dx / d * p * 0.3;
+        m.y -= dy / d * p * 0.3;
+      }
+    }
+    for (const o of [...heroes, ...bf.mons]) {
+      o.x = Math.max(16, Math.min(BF_W - 16, o.x));
+      o.y = Math.max(BF_GATE.y + 20, Math.min(BF_CAMP + 10, o.y));
+    }
+    if (bf.boss && bf.boss.hp <= 0) bf.boss = null;
+    bf.mons = bf.mons.filter((m) => m.hp > 0);
+    if (bf.gateOpen && bf.gateHp <= 0) return bfEnd(true);
+    if (bf.camp <= 0) {
+      bf.camp = 0;
+      return bfEnd(false);
+    }
+    if (!bf.q.length && !bf.mons.length && !bf.gateOpen) {
+      if (bf.wave < BF_WAVES) bfWaveDone();
+      else {
+        // the guardian is down: the gate is open to attack
+        bf.gateOpen = true;
+        bf.wave = BF_WAVES + 1;
+        bfToast("The guardian is down: BREAK THE GATE!", "#ffd24a");
+        play("wave");
+      }
+    }
+  }
+  function bfWaveDone() {
+    const bonus = 30 + bf.wave * 10 + bf.gi * 4;
+    bf.gold += bonus;
+    bf.wave++;
+    bf.phase = "prep";
+    bf.units = [];
+    bf.slots = bf.slots.map((sl) => sl.filter((u) => u.hp > 0));
+    bfNextWave();
+    bfToast(`Wave cleared! +${bonus} gold`, "#ffd24a");
+    play("clear");
+  }
+  function bfEnd(won) {
+    bf.over = true;
+    bf.won = won;
+    let stars = 0, gems = 0, first = false;
+    if (won) {
+      stars = 1 + (bf.camp >= 70 ? 1 : 0) + (bf.fallen <= 2 ? 1 : 0);
+      profile.bf ??= { stars: {} };
+      profile.bf.stars ??= {};
+      first = !bfStars(bf.gi);
+      gems = Math.round((30 + bf.gi * 14) * stars * (first ? 1 : 0.35) / 5) * 5;
+      profile.bf.stars[bf.gi] = Math.max(bfStars(bf.gi), stars);
+      profile.gems += gems;
+      saveProfile(profile);
+    }
+    bf.result = { stars, gems, first };
+    play(won ? "clear" : "lose");
+    setTimeout(bfResult, 900);
+  }
+  // ---------- drawing ----------
+  var bfMapIm = {};
+  var bfGateIm = {};
+  function bfMap(b) {
+    if (!bfMapIm[b]) {
+      const im = new Image();
+      im.src = asset(`assets/maps/${b}.jpg`);
+      bfMapIm[b] = im;
+    }
+    return bfMapIm[b];
+  }
+  // the gate is the map's own portal art, cut out of its corner
+  function bfGateArt(b) {
+    if (bfGateIm[b]) return bfGateIm[b];
+    const im = bfMap(b);
+    if (!im.complete || !im.naturalWidth) return null;
+    const g = document.createElement("canvas"), [px, py] = BOARDS[b].portal ?? [104, 108];
+    g.width = 180;
+    g.height = 210;
+    const x = g.getContext("2d");
+    x.drawImage(im, Math.max(0, px - 96), Math.max(0, py - 100), 180, 210, 0, 0, 180, 210);
+    x.globalCompositeOperation = "destination-in";
+    const r = x.createRadialGradient(92, 112, 55, 92, 112, 104);
+    r.addColorStop(0, "#000");
+    r.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = r;
+    x.fillRect(0, 0, 180, 210);
+    bfGateIm[b] = g;
+    return g;
+  }
+  function bfText(c, text, x, y, size, fill, w = 800) {
+    c.font = `${w} ${size}px Fredoka, system-ui, sans-serif`;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    c.lineJoin = "round";
+    c.lineWidth = Math.max(3, size / 4);
+    c.strokeStyle = "rgba(25,12,40,.92)";
+    c.strokeText(text, x, y);
+    c.fillStyle = fill;
+    c.fillText(text, x, y);
+  }
+  function bfBar(c, x, y, w, h, f, col) {
+    c.fillStyle = "rgba(20,10,30,.82)";
+    rr(c, x - 1, y - 1, w + 2, h + 2, 3);
+    c.fill();
+    c.fillStyle = col;
+    rr(c, x, y, Math.max(0, w * Math.min(1, f)), h, 2);
+    c.fill();
+  }
+  function bfRender(t2) {
+    const c = bfCtx, b = bf.board, B = BOARDS[b], v = bfView;
+    c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+    c.fillStyle = "#120c22";
+    c.fillRect(0, 0, bfCv.width, bfCv.height);
+    c.setTransform(v.dpr * v.k, 0, 0, v.dpr * v.k, v.dpr * v.ox, v.dpr * v.oy);
+    const im = bfMap(b), [ix0, iy0, ix1, iy1] = B.inner ?? [214, 258, 744, 850];
+    if (im.complete && im.naturalWidth) c.drawImage(im, ix0 - 40, iy0 - 52, ix1 - ix0 + 70, iy1 - iy0 + 86, 0, 0, BF_W, BF_H);
+    const sh = c.createLinearGradient(0, 0, 0, BF_H);
+    sh.addColorStop(0, "rgba(10,5,20,.45)");
+    sh.addColorStop(0.2, "rgba(10,5,20,0)");
+    sh.addColorStop(0.85, "rgba(10,5,20,0)");
+    sh.addColorStop(1, "rgba(10,5,20,.4)");
+    c.fillStyle = sh;
+    c.fillRect(0, 0, BF_W, BF_H);
+    // the dungeon gate
+    {
+      const g = bfGateArt(b), w = 104, gx = BF_GATE.x + (bf.gateShake > 0 ? Math.sin(t2 * 60) * 3 : 0), gy = BF_GATE.y;
+      const col = B.portalCol ?? "#ff8a4a";
+      c.save();
+      const glow = c.createRadialGradient(gx, gy, 8, gx, gy, 90);
+      glow.addColorStop(0, col + "88");
+      glow.addColorStop(1, col + "00");
+      c.fillStyle = glow;
+      c.beginPath();
+      c.arc(gx, gy, 90, 0, Math.PI * 2);
+      c.fill();
+      if (g) c.drawImage(g, gx - w / 2, gy - w * 0.62, w, w * 1.17);
+      const f = Math.max(0, bf.gateHp / bf.gateMax);
+      if (f < 0.66) {
+        c.strokeStyle = "rgba(20,8,10,.85)";
+        c.lineWidth = 2.5;
+        c.lineCap = "round";
+        for (const [a, bb, d] of [[-18, -30, 1], [14, -10, -1], [-4, 18, 1]].slice(0, f < 0.33 ? 3 : 1)) {
+          c.beginPath();
+          c.moveTo(gx + a, gy + bb);
+          c.lineTo(gx + a + 10 * d, gy + bb + 12);
+          c.lineTo(gx + a + 4 * d, gy + bb + 24);
+          c.stroke();
+        }
+      }
+      c.restore();
+      bfText(c, bf.gateOpen ? `DUNGEON GATE \xB7 ${Math.ceil(f * 100)}%` : "DUNGEON GATE", BF_GATE.x, gy + 56, 11, bf.gateOpen ? "#ffd24a" : "#ffd0b0");
+      bfBar(c, BF_GATE.x - 60, gy + 64, 120, 7, f, bf.gateOpen ? "#ffb02e" : "#ff5a5a");
+    }
+    // camp wall along the bottom
+    c.fillStyle = "rgba(40,70,140,.6)";
+    c.fillRect(0, BF_CAMP, BF_W, BF_H - BF_CAMP);
+    c.fillStyle = "#6a8ad8";
+    for (let x = 6; x < BF_W; x += 26) c.fillRect(x, BF_CAMP - 6, 16, 8);
+    bfText(c, "YOUR CAMP", 52, BF_CAMP + 11, 10, "#cfe0ff");
+    bfBar(c, 96, BF_CAMP + 7, 120, 7, bf.camp / bf.campMax, "#5fb0ff");
+    if (bf.phase === "prep") {
+      c.save();
+      c.fillStyle = "rgba(255,70,60,.08)";
+      rr(c, 14, 112, BF_W - 28, 200, 14);
+      c.fill();
+      c.setLineDash([8, 6]);
+      c.lineWidth = 2;
+      c.strokeStyle = "rgba(255,120,100,.55)";
+      c.stroke();
+      c.restore();
+      bfText(c, bf.wave <= BF_WAVES ? `WAVE ${bf.wave}: the gate will send` : "", BF_W / 2, 136, 13, "#ffb3a0");
+      wrapText(c, bf.waveText, BF_W / 2, 164, BF_W - 60, 18, 12, "#ffe0c8");
+      bfText(c, "\u25BC drag heroes to set your formation \u25BC", BF_W / 2, 290, 11, "#ffd7a0", 700);
+      for (let i = 0; i < 12; i++) {
+        const p = bfSlotXY(i);
+        c.save();
+        rr(c, p.x - 44, p.y - 46, 88, 72, 10);
+        c.fillStyle = i === bf.sel ? "rgba(255,220,120,.22)" : "rgba(20,10,40,.22)";
+        c.fill();
+        c.lineWidth = i === bf.sel ? 3 : 2;
+        c.strokeStyle = i === bf.sel ? "#ffd24a" : i < 4 ? "rgba(120,200,255,.6)" : "rgba(255,255,255,.3)";
+        if (i !== bf.sel) c.setLineDash([6, 5]);
+        c.stroke();
+        c.restore();
+        if (i === 0) bfText(c, "FRONT", p.x - 26, p.y - 38, 9, "#a8dcff");
+        if (i === 8) bfText(c, "BACK", p.x - 28, p.y - 38, 9, "#ffe9a8");
+      }
+      const drawn = [];
+      bf.slots.forEach((sl, i) => {
+        const p = bfSlotXY(i), drag = bf.drag?.slot === i;
+        sl.forEach((u, k) => {
+          const x = (drag ? bf.drag.x : p.x) + (sl.length > 1 ? (k - (sl.length - 1) / 2) * 24 : 0), y = (drag ? bf.drag.y : p.y) + (k % 2) * 5;
+          drawn.push({ u, x, y, i, k });
+        });
+      });
+      drawn.sort((a, b2) => a.y - b2.y);
+      for (const d of drawn) {
+        drawHero(c, d.u.id, d.x, d.y, 1.05, t2 + d.i * 0.7 + d.k, 0, true);
+        bfBar(c, d.x - 14, d.y + 14, 28, 4, d.u.hp / d.u.max, d.u.hp < d.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
+      }
+      if (bf.sel >= 0 && bf.slots[bf.sel].length) {
+        const u = bf.slots[bf.sel][0], def = HERO_BY_ID[u.id], p = bfSlotXY(bf.sel);
+        bfText(c, `${def.name} \xB7 ${{ tank: "Tank", melee: "Melee", ranged: "Ranged" }[bfClass(u.id)]} \xB7 ${bf.slots[bf.sel].length}/${MAX_STACK}`, BF_W / 2, p.y - 60, 12, RARITIES[def.rarity].color);
+      }
+    }
+    // boss warning zones
+    for (const m of bf.mons) {
+      if (!m.mvWarn || !m.zones) continue;
+      const [, , color, st] = BOSS_MOVES[m.type], q = 1 - Math.max(0, m.mvT) / 1.4;
+      for (const z of m.zones) {
+        c.save();
+        c.globalAlpha = 0.25 + q * 0.25;
+        c.fillStyle = color;
+        c.beginPath();
+        if (z.band) c.rect(8, z.y - z.h / 2, BF_W - 16, z.h);
+        else c.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+        c.fill();
+        c.globalAlpha = 1;
+        c.setLineDash([7, 5]);
+        c.lineDashOffset = -t2 * 30;
+        c.lineWidth = 2.5;
+        c.strokeStyle = color;
+        c.stroke();
+        c.setLineDash([]);
+        const zx = z.band ? BF_W / 2 : z.x, zy = z.y;
+        c.beginPath();
+        c.arc(zx, zy, (z.band ? 40 : z.r) * (1 - q * 0.6) + 8, 0, Math.PI * 2);
+        c.lineWidth = 2 + q * 2;
+        c.stroke();
+        c.restore();
+        statusIcon(c, st ?? "stun", zx, zy - 6, 1, t2, color);
+        bfText(c, (BOSS_STATUS[st]?.label ?? "HIT"), zx, zy + 16, 10, "#fff");
+      }
+    }
+    // fighters, drawn back to front
+    const list = [];
+    if (bf.phase === "fight") for (const h of bf.units) if (h.u.hp > 0) list.push({ y: h.y, h });
+    for (const m of bf.mons) list.push({ y: m.y, m });
+    list.sort((a, b2) => a.y - b2.y);
+    for (const o of list) {
+      if (o.h) {
+        const h = o.h;
+        if (h.goal) {
+          c.save();
+          c.setLineDash([5, 5]);
+          c.strokeStyle = "rgba(255,255,255,.7)";
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(h.x, h.y);
+          c.lineTo(h.goal.x, h.goal.y);
+          c.stroke();
+          c.restore();
+        }
+        c.save();
+        if (h.flash > 0) c.globalAlpha = 0.55;
+        drawHero(c, h.id, h.x, h.y, 1.05, t2 + h.slot * 0.7, h.anim, true, h.cast);
+        c.restore();
+        bfBar(c, h.x - 15, h.y + 14, 30, 4, h.u.hp / h.u.max, h.u.hp < h.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
+        const st = h.stunT > 0 ? "stun" : h.burnT > 0 ? "burn" : h.blindT > 0 ? "blind" : null;
+        if (st) statusIcon(c, st, h.x, h.y - 40, 0.7, t2, st === "burn" ? "#ff8a3a" : st === "blind" ? "#e8d8b0" : "#ffe86a");
+      } else {
+        const m = o.m, k = m.boss ? 2.7 : 1.35;
+        c.save();
+        c.translate(m.x, m.y);
+        c.scale(k, k);
+        c.translate(-m.x, -m.y);
+        if (m.phaseT > 0) c.globalAlpha = 0.35;
+        curMon = m;
+        drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, !m.boss && m.flash > 0.07, false, m.stunT > 0);
+        curMon = null;
+        c.restore();
+        if (m.stoneT > 0 || m.shell > 0) {
+          c.save();
+          c.globalAlpha = 0.5;
+          c.strokeStyle = m.stoneT > 0 ? "#c8a57a" : "#8ad8ff";
+          c.lineWidth = 3;
+          c.beginPath();
+          c.arc(m.x, m.y - m.size * k * 0.6, m.size * k * 1.1, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        }
+        if (!m.boss) bfBar(c, m.x - 14, m.y - m.size * k - 12, 28, 4, m.hp / m.max, "#ff5a5a");
+      }
+    }
+    // effects
+    for (const f of bf.fx) {
+      const q = f.t / f.life;
+      c.save();
+      c.globalAlpha = 1 - q;
+      if (f.k === "text") bfText(c, f.text, f.x, f.y - q * 22, f.size, f.col);
+      else if (f.k === "line") {
+        c.strokeStyle = f.col;
+        c.lineWidth = 3;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(f.x1 + (f.x2 - f.x1) * q * 0.5, f.y1 + (f.y2 - f.y1) * q * 0.5);
+        c.lineTo(f.x2, f.y2);
+        c.stroke();
+      } else if (f.k === "slash") {
+        c.translate(f.x, f.y);
+        c.rotate(f.a);
+        c.strokeStyle = f.col;
+        c.lineWidth = 4;
+        c.lineCap = "round";
+        c.beginPath();
+        c.arc(-6, 0, 18, -1 + q, 1 + q);
+        c.stroke();
+      } else if (f.k === "burst") {
+        c.strokeStyle = f.col;
+        c.lineWidth = 4 * (1 - q) + 1;
+        c.beginPath();
+        c.arc(f.x, f.y, f.r * (0.4 + q * 0.7), 0, Math.PI * 2);
+        c.stroke();
+        c.globalAlpha = (1 - q) * 0.25;
+        c.fillStyle = f.col;
+        c.fill();
+      } else if (f.k === "zonehit") {
+        c.fillStyle = f.col;
+        c.globalAlpha = (1 - q) * 0.55;
+        c.beginPath();
+        if (f.z.band) c.rect(0, f.z.y - f.z.h / 2, BF_W, f.z.h);
+        else c.arc(f.z.x, f.z.y, f.z.r * (1 + q * 0.2), 0, Math.PI * 2);
+        c.fill();
+      } else if (f.k === "grave") {
+        c.globalAlpha = Math.min(1, (1 - q) * 3);
+        c.fillStyle = "#7a7a90";
+        rr(c, f.x - 10, f.y - 22, 20, 26, 9);
+        c.fill();
+        c.lineWidth = 2.5;
+        c.strokeStyle = "#2a2440";
+        c.stroke();
+      }
+      c.restore();
+    }
+    // the guardian's health along the top
+    if (bf.boss) {
+      const m = bf.boss;
+      c.fillStyle = "rgba(20,10,30,.85)";
+      rr(c, 16, 6, BF_W - 32, 30, 10);
+      c.fill();
+      bfText(c, `${MONSTERS[m.type].name}${m.type.endsWith("_boss") ? " \xB7 guardian of the gate" : ""}`, BF_W / 2, 15, 11, "#ffd0a0");
+      bfBar(c, 30, 24, BF_W - 60, 6, m.hp / m.max, "#ff5a2a");
+    }
+  }
+  function wrapText(c, text, x, y, maxW, lh, size, col) {
+    c.font = `700 ${size}px Fredoka, system-ui, sans-serif`;
+    const words = text.split(" "), lines = [];
+    let line = "";
+    for (const w of words) {
+      const tt = line ? line + " " + w : w;
+      if (c.measureText(tt).width > maxW && line) {
+        lines.push(line);
+        line = w;
+      } else line = tt;
+    }
+    if (line) lines.push(line);
+    lines.forEach((l, i) => bfText(c, l, x, y + i * lh, size, col, 700));
+  }
+  // ---------- screens and controls ----------
+  function bfListHtml() {
+    const cards = BF_GATES.map((b, gi) => {
+      const open = bfOpen(gi), st = bfStars(gi), boss = MONSTERS[`${b}_boss`].name;
+      return `<div class="bfgate ${open ? "" : "locked"}" style="--bg:url(${asset(`assets/maps/${b}.jpg`)})">
+        <div class="bfg1"><small>Gate ${gi + 1}</small><h3>${BOARDS[b].name}</h3><span class="small">Guardian: <b>${boss}</b> \xB7 ${MONSTERS[bfSecondOf(b)].name} leads wave 3</span></div>
+        <div class="bfg2"><span class="bfst">${[0, 1, 2].map((k) => `<i class="${k < st ? "on" : ""}">\u2605</i>`).join("")}</span>
+        ${open ? `<button class="goldbtn" data-act="bfgo" data-gi="${gi}">${st ? "Again" : "Attack"}</button>` : `<span class="small">Break gate ${gi} first</span>`}</div></div>`;
+    }).join("");
+    return `<div class="pad bfintro"><b>Break the dungeon gates.</b> Monsters pour out of each map's gate and fight back: every hero has health and can fall. Set your formation, clear 4 waves, beat the gate's guardian, then break the gate. Don't let monsters reach your camp.</div><div class="bflist">${cards}</div>`;
+  }
+  function bfStart(gi) {
+    if (!bfOpen(gi)) return;
+    bf = bfNew(gi);
+    bfNextWave();
+    mode = "bf";
+    let el = $("bfv");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "bfv";
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    el.innerHTML = `<div class="bftop"><button class="back" data-bf="quit" aria-label="Leave the battle">\u2039</button><span class="cpill" id="bfwave"></span><span class="cpill" id="bfgold"></span><span class="cpill" id="bfarmy"></span><span class="cpill" id="bfcamp"></span></div>
+      <div class="bfwrap"><canvas id="bfc"></canvas></div>
+      <div class="bfbar"><button class="bfb sum" data-bf="summon"><b>Summon</b><small id="bfcost"></small></button><button class="bfb mrg" data-bf="merge"><b>Merge</b><small id="bfmrg"></small></button><button class="bfb heal" data-bf="heal"><b>Heal</b><small id="bfheal"></small></button><button class="bfb go" data-bf="fight"><b id="bfgo">Fight!</b><small id="bfgos"></small></button></div>
+      <p class="bfhint" id="bfhint"></p><div class="bfres" id="bfres" hidden></div>`;
+    bfCv = $("bfc");
+    bfCtx = bfCv.getContext("2d");
+    bfResize();
+    const ch = Math.floor(gi / 2);
+    playMusic(MAPS[ch]?.id ?? "menu");
+    bfHud();
+  }
+  function bfResize() {
+    if (!bfCv) return;
+    const wrap = bfCv.parentElement, r = wrap.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    bfCv.width = Math.round(r.width * dpr);
+    bfCv.height = Math.round(r.height * dpr);
+    bfCv.style.width = r.width + "px";
+    bfCv.style.height = r.height + "px";
+    const k = Math.min(r.width / BF_W, r.height / BF_H);
+    bfView = { k, ox: (r.width - BF_W * k) / 2, oy: (r.height - BF_H * k) / 2, dpr };
+  }
+  function bfHud() {
+    if (!bf) return;
+    const army = bf.phase === "fight" ? bfAlive().length : bf.slots.reduce((a, sl) => a + sl.length, 0);
+    $("bfwave").textContent = bf.wave > BF_WAVES ? "GATE" : `WAVE ${bf.wave}/${BF_WAVES}`;
+    $("bfgold").innerHTML = `<i class="coin"></i>${bf.gold}`;
+    $("bfarmy").textContent = `\u2694 ${army}`;
+    $("bfcamp").textContent = `\u{1F6E1} ${Math.ceil(bf.camp)}%`;
+    const prep = bf.phase === "prep";
+    const set = (id, txt) => $(id).textContent = txt;
+    set("bfcost", `${bf.cost} gold`);
+    set("bfmrg", bfCanMerge(bf.sel) ? "ready" : "select 3");
+    set("bfheal", bfHurt() ? `${bfHealCost()} gold` : "all healthy");
+    set("bfgo", prep ? "Fight!" : `${bf.speed}\xD7 speed`);
+    set("bfgos", prep ? (bf.wave > BF_WAVES ? "the gate" : `wave ${bf.wave}`) : "tap to change");
+    const q = (s2) => document.querySelector(`#bfv [data-bf="${s2}"]`);
+    q("summon").disabled = !prep || bf.gold < bf.cost;
+    q("merge").disabled = !prep || !bfCanMerge(bf.sel);
+    q("heal").disabled = !prep || !bfHurt() || bf.gold < bfHealCost();
+    q("merge").classList.toggle("ready", prep && bf.slots.some((sl, i) => bfCanMerge(i)));
+    set("bfhint", prep ? "Tanks in front, ranged heroes at the back. Tap a full stack of 3, then Merge." : bf.gateOpen ? "Break the gate! It keeps sending monsters until it falls." : "Drag a hero to move it out of a boss's marked zone.");
+  }
+  function bfResult() {
+    const r = bf.result, el = $("bfres"), next = bf.gi + 1 < BF_GATES.length && bfOpen(bf.gi + 1);
+    const survivors = bf.units.filter((h) => h.u.hp > 0);
+    el.hidden = false;
+    el.innerHTML = `<div class="bfcard ${bf.won ? "win" : "lose"}"><h2>${bf.won ? "Gate destroyed!" : "Your camp fell"}</h2>
+      <p>${bfGateName(bf.gi)} \xB7 ${bf.won ? `won in ${Math.floor(bf.t / 60)}:${String(Math.floor(bf.t % 60)).padStart(2, "0")}` : `reached ${bf.wave > BF_WAVES ? "the gate" : `wave ${bf.wave}`}`}</p>
+      ${bf.won ? `<div class="bfst bfbig">${[0, 1, 2].map((k) => `<i class="${k < r.stars ? "on" : ""}">\u2605</i>`).join("")}</div><p class="small">\u2605 win \xB7 \u2605 camp above 70% \xB7 \u2605 no more than 2 heroes fallen</p>` : ""}
+      <p class="small">${survivors.length} heroes survived \xB7 ${bf.fallen} fell</p>
+      ${r.gems ? `<p class="bfgems">${GEM}<b>+${r.gems}</b> gems${r.first ? " \xB7 first win" : ""}</p>` : ""}
+      <div class="bfrow">${bf.won && next ? `<button class="goldbtn" data-bf="next">Next gate</button>` : `<button class="goldbtn" data-bf="again">Try again</button>`}<button class="bfb" data-bf="quit"><b>Gates</b></button></div></div>`;
+  }
+  function bfQuit() {
+    bf = null;
+    const el = $("bfv");
+    if (el) {
+      el.hidden = true;
+      el.innerHTML = "";
+    }
+    bfCv = null;
+    showScreen("bf");
+  }
+  function bfLogical(e) {
+    const r = bfCv.getBoundingClientRect();
+    return { x: (e.clientX - r.left - bfView.ox) / bfView.k, y: (e.clientY - r.top - bfView.oy) / bfView.k };
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (!bf || e.target !== bfCv || bf.over) return;
+    const p = bfLogical(e);
+    if (bf.phase === "prep") {
+      const i = bfSlotAt(p.x, p.y);
+      if (i >= 0 && bf.slots[i].length) bf.drag = { slot: i, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false };
+      else bf.sel = -1;
+    } else {
+      const h = bfNearest(bfAlive(), p.x, p.y);
+      if (h && Math.hypot(h.x - p.x, h.y - p.y) < 34) bf.drag = { hero: h, x: p.x, y: p.y };
+    }
+    bfCv.setPointerCapture?.(e.pointerId);
+    bfHud();
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (!bf?.drag || !bfCv) return;
+    const p = bfLogical(e), d = bf.drag;
+    d.x = p.x;
+    d.y = p.y;
+    if (d.hero) d.hero.goal = { x: Math.max(16, Math.min(BF_W - 16, p.x)), y: Math.max(100, Math.min(BF_CAMP - 8, p.y)) };
+    else if (Math.hypot(p.x - d.sx, p.y - d.sy) > 8) d.moved = true;
+  });
+  document.addEventListener("pointerup", (e) => {
+    if (!bf?.drag) return;
+    const d = bf.drag;
+    bf.drag = null;
+    if (d.hero || !bfCv) return;
+    const p = bfLogical(e);
+    if (!d.moved) {
+      bf.sel = bf.sel === d.slot ? -1 : d.slot;
+      bfHud();
+      return;
+    }
+    const to = bfSlotAt(p.x, p.y);
+    if (to < 0 || to === d.slot) return;
+    const A = bf.slots[d.slot], B = bf.slots[to];
+    if (A.length && B.length && A[0].id === B[0].id && B.length < MAX_STACK) {
+      while (A.length && B.length < MAX_STACK) B.push(A.pop());
+      play("stack");
+    } else {
+      bf.slots[d.slot] = B;
+      bf.slots[to] = A;
+    }
+    bf.sel = to;
+    bfHud();
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("#bfv [data-bf]");
+    if (!b || !bf) return;
+    const a = b.dataset.bf;
+    if (a === "quit") {
+      if (!bf.over && bf.wave > 1 && !confirm("Leave this battle? Your progress in it is lost.")) return;
+      return bfQuit();
+    }
+    if (a === "summon") bfSummon();
+    if (a === "merge") bfMerge();
+    if (a === "heal") bfHeal();
+    if (a === "fight") {
+      if (bf.phase === "prep") bfFight();
+      else bf.speed = bf.speed === 1 ? 2 : 1;
+    }
+    if (a === "again") bfStart(bf.gi);
+    if (a === "next") bfStart(bf.gi + 1);
+    bfHud();
+  });
+  addEventListener("resize", () => bf && bfResize());
+  function bfFrame(dt) {
+    if (!bf || !bfCv) return;
+    const n = bf.speed;
+    for (let k = 0; k < n; k++) bfUpdate(dt);
+    bfRender(performance.now() / 1e3);
+    bfHudT -= dt;
+    if (bfHudT <= 0) {
+      bfHudT = 0.15;
+      bfHud();
+    }
+  }
   var last2 = performance.now();
   var wasOver = false;
   // Draw at most 60 fps (30 on Low effects), even on 90/120 Hz screens, and only ~10 fps while
   // paused or behind a menu: the picture barely changes then, and full-rate drawing heats phones up.
   var lastDraw = 0;
   function frame(now) {
-    const idle = mode !== "run" || paused || !modal.hidden;
+    const idle = mode !== "run" && mode !== "bf" || mode === "run" && (paused || !modal.hidden);
     const gap = idle ? 100 : settings.fx === "low" ? 1e3 / 30 : 1e3 / 60;
     // skip only frames that come far too early (120 Hz screens); normal timing jitter on 60 Hz must not drop frames
     if (now - lastDraw < gap * 0.6) {
@@ -19346,6 +20329,7 @@
     const dt = Math.min(0.05, (now - last2) / 1e3);
     last2 = now;
     if (mode !== "run") $("pausedbadge").hidden = true;
+    if (mode === "bf") bfFrame(dt);
     if (mode === "run") {
       if (s.vfx.length) {
         juice.consume(s, s.vfx);
