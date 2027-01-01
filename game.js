@@ -19715,7 +19715,7 @@
     bf.shots = bf.shots.filter((s) => !s.done);
   }
   function bfDrawShots(c, t2) {
-    for (const s of bf.shots) {
+    for (const s of BF25.on ? bf25Shots(bf.shots) : bf.shots) {
       c.save();
       if (s.kind === "bolt") {
         const a = Math.atan2(s.ty - s.y, s.tx - s.x);
@@ -19763,6 +19763,8 @@
       if (m.hp <= 0 || !(m.patWarn > 0)) continue;
       const q = 1 - m.patWarn / m.patWarnMax, pulse = 0.5 + Math.sin(t2 * 18) * 0.5;
       c.save();
+      const an = (m.pat === "spit" || m.pat === "ink") && m.aim ? m.aim : m;
+      bfGnd(c, an.x, an.y);
       if (m.pat === "charge" && m.chg) {
         const dx = m.chg.x - m.x, dy = m.chg.y - m.y, d = Math.hypot(dx, dy) || 1, L = d + 30, a = Math.atan2(dy, dx);
         c.translate(m.x, m.y + 4);
@@ -19944,9 +19946,10 @@
   }
   function bfDrawParts(c) {
     if (!bf.parts?.length) return;
+    const parts = BF25.on ? bf25Parts(bf.parts) : bf.parts;
     c.save();
     // solid bits first (rock chips, smoke), then the glowing ones added on top
-    for (const p of bf.parts) {
+    for (const p of parts) {
       const q = p.t / p.life;
       if (p.kind === "chip") {
         c.globalAlpha = Math.min(1, (1 - q) * 2);
@@ -19965,7 +19968,7 @@
       }
     }
     c.globalCompositeOperation = "lighter";
-    for (const p of bf.parts) {
+    for (const p of parts) {
       const q = p.t / p.life, a = q < 0.15 ? q / 0.15 : 1 - (q - 0.15) / 0.85;
       if (p.kind === "chip" || p.kind === "smoke") continue;
       c.globalAlpha = Math.max(0, a);
@@ -21235,7 +21238,7 @@
     crystal: ["crystal", "rock", "crystal"], clock: ["gear", "pipe", "gear"], celestial: ["cloud", "goldpillar", "cloud"],
     shadow: ["grave", "candle", "rock", "grave"], astral: ["shard", "rune", "shard"]
   };
-  function bfArenaDeco(c, T, R, X0, Y0, X1, Y1) {
+  function bfArenaDeco(c, T, R, X0, Y0, X1, Y1, out = null) {
     const kinds = BF_DECO[T.deco], items = [];
     // along both sides of the field, clear of the road and the fighting space in the middle
     for (let y = BF_WALL_Y + 30; y < BF_RAMP_Y - 8; y += 34 + R() * 26) {
@@ -21254,6 +21257,7 @@
       items.push([flat, x, y, 0.7 + R() * 0.3]);
     }
     items.sort((a, b2) => a[2] - b2[2]);
+    if (out) return void out.push(...items);
     for (const [k, x, y, s] of items) bfDeco(c, k, x, y, s, R, T);
   }
   // the fortress wall across the top, with the arch the gate opens in
@@ -21511,6 +21515,225 @@
     }
     c.globalAlpha = 1;
   }
+  // ---------- Battlefield 2.5D: the same flat field, seen by a camera tilted back over the camp ----------
+  // The game keeps working on flat ground positions; only drawing goes through bfProj, and taps come back
+  // through bfUnproj. a: how strongly the far end shrinks; yF: where the foot of the wall sits on screen.
+  var BF25 = { on: (() => {
+    try {
+      return localStorage.getItem("hpd-bf25") !== "0";
+    } catch {
+      return true;
+    }
+  })(), a: 0.5, yF: 222 };
+  var bf25Cache = null;
+  function bf25C() {
+    return (BF_H - BF25.yF) * (1 + BF25.a) / (BF_H - BF_WALL_Y);
+  }
+  // ground (x, y) -> screen (X, Y), the upright scale k there and the ground's squash g
+  function bfProj(x, y) {
+    const C = bf25C(), L = BF_H - BF_WALL_Y, s = 1 / (1 + BF25.a * (BF_H - y) / L);
+    return { X: BF_W / 2 + (x - BF_W / 2) * C * s, Y: BF_H - C * (BF_H - y) * s, k: C * s, g: C * s * s };
+  }
+  function bfUnproj(X, Y) {
+    const C = bf25C(), L = BF_H - BF_WALL_Y, D = BF_H - Y, d = D / (C - BF25.a * D / L), y = BF_H - d;
+    const s = 1 / (1 + BF25.a * d / L);
+    return { x: BF_W / 2 + (X - BF_W / 2) / (C * s), y };
+  }
+  // drawing helpers: an upright thing standing at (x, y), something lying on the ground at (x, y), the wall
+  function bfBB(c, x, y) {
+    if (!BF25.on) return;
+    const p = bfProj(x, y);
+    c.transform(p.k, 0, 0, p.k, p.X - x * p.k, p.Y - y * p.k);
+  }
+  function bfGnd(c, x, y) {
+    if (!BF25.on) return;
+    const p = bfProj(x, y);
+    c.transform(p.k, 0, 0, p.g, p.X - x * p.k, p.Y - y * p.g);
+  }
+  function bfWallT(c) {
+    if (!BF25.on) return;
+    const kF = bf25C() / (1 + BF25.a);
+    c.transform(kF, 0, 0, kF, BF_W / 2 - BF_W / 2 * kF, BF25.yF - BF_WALL_Y * kF);
+  }
+  // where a ground point (x, y) falls in the local drawing space of something upright standing at (ax, ay)
+  function bfLocal(ax, ay, x, y) {
+    if (!BF25.on) return { x, y };
+    const a = bfProj(ax, ay), p = bfProj(x, y);
+    return { x: ax + (p.X - a.X) / a.k, y: ay + (p.Y - a.Y) / a.k };
+  }
+  // upright decorations stand up; flat ones lie on the ground
+  var BF25_FLAT = new Set(["flower", "puddle", "lava", "rune", "lily", "gear"]);
+  // the tilted arena, painted once per map and screen size
+  function bfArena25() {
+    const v = bfView, key = `${bf.board}|${bfCv.width}|${bfCv.height}|${BF25.a}|${BF25.yF}`;
+    if (bf25Cache?.key === key) return bf25Cache.cv;
+    const T = BF_THEME[bf.board] ?? BF_THEME.ruins, C = bf25C(), kF = C / (1 + BF25.a), dk = v.dpr * v.k;
+    // the flat field the ground is cut from: wider than the screen, since the far end shows more of it
+    const vx0 = -v.ox / v.k, vx1 = BF_W + v.ox / v.k, vyTop = -v.oy / v.k, vyBot = BF_H + v.oy / v.k;
+    const X0 = BF_W / 2 + (vx0 - BF_W / 2) / kF - 6, X1 = BF_W - X0;
+    const Y0 = -16, Y1 = bfUnproj(BF_W / 2, vyBot).y + 6;
+    const q = dk * C, src = document.createElement("canvas");
+    src.width = Math.ceil((X1 - X0) * q);
+    src.height = Math.ceil((Y1 - Y0) * q);
+    const s2 = src.getContext("2d");
+    s2.setTransform(q, 0, 0, q, -X0 * q, -Y0 * q);
+    const R = bfRng(BF_GATES.indexOf(bf.board) * 7919 + 17);
+    bfArenaGround(s2, T, R, X0, Y0, X1, Y1);
+    bfArenaPath(s2, T, R);
+    const deco = [];
+    bfArenaDeco(s2, T, R, vx0 - 2, vyTop - 2, vx1 + 2, vyBot + 2, deco);
+    bfArenaWall(s2, T, R, X0, Y0, X1);
+    bfArenaCamp(s2, T, R, X0, X1, Y1);
+    const cv = document.createElement("canvas");
+    cv.width = bfCv.width;
+    cv.height = bfCv.height;
+    const c = cv.getContext("2d");
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    // far behind the wall: the sky and the land beyond the gate
+    c.setTransform(dk, 0, 0, dk, v.dpr * v.ox, v.dpr * v.oy);
+    bf25Backdrop(c, T, vx0, vx1, vyTop, BF25.yF - (BF_WALL_Y + 12) * kF);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    // the wall stands up at the back
+    const wh = (BF_WALL_Y + 1 - Y0) * q;
+    const wTop = BF25.yF - (BF_WALL_Y + 1 - Y0) * kF;
+    c.drawImage(src, 0, 0, src.width, wh, v.dpr * (v.ox + (BF_W / 2 + (X0 - BF_W / 2) * kF) * v.k), v.dpr * (v.oy + wTop * v.k), (X1 - X0) * kF * dk, (BF_WALL_Y + 1 - Y0) * kF * dk);
+    // the ground, one screen row at a time, from the foot of the wall down to the bottom of the screen
+    const r0 = Math.floor(v.dpr * (v.oy + BF25.yF * v.k));
+    for (let r = r0; r < cv.height; r++) {
+      const Y = ((r + 0.5) / v.dpr - v.oy) / v.k, g = bfUnproj(BF_W / 2, Y), p = bfProj(BF_W / 2, g.y);
+      const rows = Math.max(1, q / (dk * p.g)), sy = (g.y - Y0) * q - rows / 2;
+      if (sy < 0 || sy + rows > src.height) continue;
+      const dx = v.dpr * (v.ox + (BF_W / 2 + (X0 - BF_W / 2) * p.k) * v.k);
+      c.drawImage(src, 0, sy, src.width, rows, dx, r, (X1 - X0) * p.k * dk, 1.02);
+    }
+    // a soft haze toward the far end, and the decorations standing on the ground
+    c.setTransform(dk, 0, 0, dk, v.dpr * v.ox, v.dpr * v.oy);
+    const hz = c.createLinearGradient(0, BF25.yF, 0, BF25.yF + 120);
+    hz.addColorStop(0, "rgba(20,10,40,.28)");
+    hz.addColorStop(1, "rgba(20,10,40,0)");
+    c.fillStyle = hz;
+    c.fillRect(vx0, BF25.yF, vx1 - vx0, 120);
+    deco.sort((a2, b2) => a2[2] - b2[2]);
+    const R2 = bfRng(BF_GATES.indexOf(bf.board) * 131 + 5);
+    for (const [kd, x, y, sc] of deco) {
+      c.save();
+      if (BF25_FLAT.has(kd)) bfGnd(c, x, y);
+      else bfBB(c, x, y);
+      bfDeco(c, kd, x, y, sc, R2, T);
+      c.restore();
+    }
+    const vg = c.createRadialGradient(BF_W / 2, BF_H * 0.55, BF_H * 0.3, BF_W / 2, BF_H * 0.55, BF_H * 0.8);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(8,4,18,.34)");
+    c.fillStyle = vg;
+    c.fillRect(vx0, vyTop, vx1 - vx0, vyBot - vyTop);
+    bf25Cache = { key, cv };
+    return cv;
+  }
+  // the sky, far mountains and the towers of the dungeon beyond the wall, in the map's colours
+  function bf25Backdrop(c, T, x0, x1, y0, yH) {
+    const R = bfRng(BF_GATES.indexOf(bf.board) * 977 + 3), dark = T.style === "space" || bf.board === "shadow" || bf.board === "forge";
+    const sky = c.createLinearGradient(0, y0, 0, yH + 20);
+    sky.addColorStop(0, bfShade(T.wall[1], dark ? -0.82 : -0.62));
+    sky.addColorStop(1, bfShade(T.glow, dark ? -0.55 : -0.25));
+    c.fillStyle = sky;
+    c.fillRect(x0, y0, x1 - x0, yH + 30 - y0);
+    // stars on dark maps, soft clouds on the others
+    for (let i = 0; i < 40; i++) {
+      const x = x0 + R() * (x1 - x0), y = y0 + R() * (yH - y0) * 0.8;
+      if (dark) {
+        c.fillStyle = `rgba(255,255,240,${0.25 + R() * 0.55})`;
+        c.fillRect(x, y, 1.4, 1.4);
+      } else if (i < 7) {
+        c.fillStyle = "rgba(255,255,255,.16)";
+        for (let k = 0; k < 4; k++) {
+          c.beginPath();
+          c.ellipse(x + k * 12, y + Math.sin(k) * 3, 16, 7, 0, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+    }
+    // two rows of hills, then the dungeon's towers with lit windows
+    for (const [k, h, col] of [[0, 70, bfShade(T.glow, dark ? -0.72 : -0.5)], [1, 44, bfShade(T.wall[1], dark ? -0.66 : -0.48)]]) {
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(x0 - 20, yH + 20);
+      let px = x0 - 20, py = yH - h * 0.5;
+      c.lineTo(px, py);
+      for (let x = x0 + 40; x <= x1 + 80; x += 60 + R() * 40) {
+        const ny = yH - h * (0.35 + R() * 0.65) + k * 10;
+        c.quadraticCurveTo((px + x) / 2, Math.min(py, ny) - h * 0.35, x, ny);
+        px = x;
+        py = ny;
+      }
+      c.lineTo(x1 + 80, yH + 20);
+      c.closePath();
+      c.fill();
+    }
+    const tw = bfShade(T.wall[1], dark ? -0.55 : -0.32);
+    for (let i = 0; i < 7; i++) {
+      const x = x0 + 20 + i / 6 * (x1 - x0 - 40) + (R() - 0.5) * 20, w = 14 + R() * 12, h = 30 + R() * 46;
+      c.fillStyle = tw;
+      c.fillRect(x - w / 2, yH - h, w, h + 20);
+      c.beginPath();
+      c.moveTo(x - w / 2 - 3, yH - h);
+      c.lineTo(x, yH - h - 14 - R() * 10);
+      c.lineTo(x + w / 2 + 3, yH - h);
+      c.closePath();
+      c.fill();
+      c.fillStyle = T.glow;
+      c.globalAlpha = 0.75;
+      for (let j = 0; j < 2; j++) c.fillRect(x - 2, yH - h + 8 + j * 14, 4, 6);
+      c.globalAlpha = 1;
+    }
+  }
+  // effects: upright ones stand at their point, rings and splashes lie on the ground, lines go end to end
+  function bf25Fx(c, f) {
+    if (f.k === "line") {
+      const a = bfProj(f.x1, f.y1), b2 = bfProj(f.x2, f.y2);
+      return Object.assign({}, f, { x1: a.X, y1: a.Y, x2: b2.X, y2: b2.Y });
+    }
+    if (f.k === "bolt") {
+      const [x, y] = f.pts[f.pts.length - 1];
+      bfBB(c, x, y);
+      return f;
+    }
+    if (f.k === "zonehit") {
+      const z = f.z, zx = z.strip ? (z.x0 + z.x1) / 2 : z.band ? BF_W / 2 : z.x;
+      bfGnd(c, zx, z.y);
+      return f;
+    }
+    if (f.k === "ring" || f.k === "splat") bfGnd(c, f.x, f.y);
+    else if (f.x !== void 0) bfBB(c, f.x, f.y);
+    return f;
+  }
+  // particles and shots move in ground space; draw them where the camera sees them
+  function bf25Parts(list) {
+    return list.map((p) => {
+      const q = bfProj(p.x, p.y), o = Object.assign({}, p, { x: q.X, y: q.Y, r: p.r * q.k, vx: p.vx * q.k, vy: p.vy * q.k });
+      if (p.tx !== void 0) {
+        const t = bfProj(p.tx, p.ty);
+        o.tx = t.X;
+        o.ty = t.Y;
+      }
+      return o;
+    });
+  }
+  function bf25Shots(list) {
+    return list.map((s) => {
+      const a = bfProj(s.x, s.y), b2 = bfProj(s.tx, s.ty);
+      return Object.assign({}, s, { x: a.X, y: a.Y, tx: b2.X, ty: b2.Y });
+    });
+  }
+  function bf25Toggle() {
+    BF25.on = !BF25.on;
+    try {
+      localStorage.setItem("hpd-bf25", BF25.on ? "1" : "0");
+    } catch {
+    }
+    bfHud();
+  }
   function bfRender(t2) {
     const c = bfCtx, b = bf.board, B = BOARDS[b], v = bfView;
     // the painted arena fills the whole canvas; the live parts go on top
@@ -21518,10 +21741,12 @@
     c.setTransform(1, 0, 0, 1, 0, 0);
     if (sh) {
       // a jolt: the whole field moves a few pixels, drawn a little larger so no edge shows
-      const A = bfArena(), e = 6 * v.dpr;
+      const A = BF25.on ? bfArena25() : bfArena(), e = 6 * v.dpr;
       c.drawImage(A, shx * v.dpr * v.k - e, shy * v.dpr * v.k - e, A.width + e * 2, A.height + e * 2);
-    } else c.drawImage(bfArena(), 0, 0);
+    } else c.drawImage(BF25.on ? bfArena25() : bfArena(), 0, 0);
     c.setTransform(v.dpr * v.k, 0, 0, v.dpr * v.k, v.dpr * (v.ox + shx * v.k), v.dpr * (v.oy + shy * v.k));
+    c.save();
+    bfWallT(c);
     bfArenaLive(c, t2);
     // the dungeon gate
     {
@@ -21544,9 +21769,13 @@
       bfText(c, bf.gateOpen ? `DUNGEON GATE \xB7 ${Math.ceil(f * 100)}%` : "DUNGEON GATE", BF_GATE.x, BF_WALL_Y + 18, 11, bf.gateOpen ? "#ffd24a" : "#ffe6d0");
       bfBar(c, BF_GATE.x - 50, BF_WALL_Y + 27, 100, 6, f, bf.gateOpen ? "#ffb02e" : "#ff5a5a");
     }
+    c.restore();
     // the camp's name and health on the rampart's plate
+    c.save();
+    bfBB(c, BF_W / 2, BF_RAMP_Y + 12);
     bfText(c, "YOUR CAMP", BF_W / 2, BF_RAMP_Y + 12, 10, "#e4ecff");
     bfBar(c, BF_W / 2 - 60, BF_RAMP_Y + 20, 120, 6, bf.camp / bf.campMax, "#5fb0ff");
+    c.restore();
     if (bf.phase === "prep") {
       // what the next wave brings, on a card under the gate
       if (bf.wave <= BF_WAVES) {
@@ -21561,7 +21790,7 @@
           } else line = line ? line + " " + w : w;
         }
         if (line) lines.push(line);
-        const ch = 40 + lines.length * 16, cy = 152;
+        const ch = 40 + lines.length * 16, cy = BF25.on ? BF25.yF + 6 : 152;
         c.fillStyle = "rgba(0,0,0,.25)";
         rr(c, 42, cy + 3, BF_W - 84, ch, 14);
         c.fill();
@@ -21579,6 +21808,7 @@
       for (let i = 0; i < 12; i++) {
         const p = bfSlotXY(i), sel = i === bf.sel, front = i < 4;
         c.save();
+        bfGnd(c, p.x, p.y - 10);
         rr(c, p.x - 42, p.y - 44, 84, 68, 12);
         c.fillStyle = sel ? "rgba(255,220,120,.26)" : front ? "rgba(120,190,255,.14)" : "rgba(255,255,255,.1)";
         c.fill();
@@ -21589,10 +21819,13 @@
       }
       for (const [row, label, col] of [[0, "FRONT", "#2a6ad8"], [2, "BACK", "#8a5a1a"]]) {
         const y = BF_SLOT_Y[row] - 44;
+        c.save();
+        bfBB(c, 35, y);
         c.fillStyle = col;
         rr(c, 10, y - 8, 50, 15, 7.5);
         c.fill();
         bfText(c, label, 35, y, 9, "#ffffff");
+        c.restore();
       }
       const drawn = [];
       bf.slots.forEach((sl, i) => {
@@ -21604,13 +21837,19 @@
       });
       drawn.sort((a, b2) => a.y - b2.y);
       for (const d of drawn) {
+        c.save();
+        bfBB(c, d.x, d.y);
         if (bfSheetReady(d.u.id)) bfDrawSheetHero(c, { id: d.u.id, u: d.u, x: d.x, y: d.y, fv: 1, slot: d.i + d.k }, t2);
         else drawHero(c, d.u.id, d.x, d.y, BF_HERO_K, t2 + d.i * 0.7 + d.k, 0, true);
         bfBar(c, d.x - 14, d.y + 17, 28, 4, d.u.hp / d.u.max, d.u.hp < d.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
+        c.restore();
       }
       if (bf.sel >= 0 && bf.slots[bf.sel].length) {
         const u = bf.slots[bf.sel][0], def = HERO_BY_ID[u.id], p = bfSlotXY(bf.sel);
+        c.save();
+        bfBB(c, BF_W / 2, p.y - 60);
         bfText(c, `${def.name} ${"\u2605".repeat(u.st)} \xB7 ${{ tank: "Tank", melee: "Melee", ranged: "Ranged" }[bfClass(u.id)]} \xB7 ${bf.slots[bf.sel].length}/${MAX_STACK}`, BF_W / 2, p.y - 60, 12, BF_STAR_COL[u.st]);
+        c.restore();
       }
     }
     // boss warning zones
@@ -21619,6 +21858,7 @@
       const [, , color, st] = BOSS_MOVES[m.type], q = 1 - Math.max(0, m.mvT) / 1.4;
       for (const z of m.zones) {
         c.save();
+        bfGnd(c, z.strip ? (z.x0 + z.x1) / 2 : z.band ? BF_W / 2 : z.x, z.y);
         c.globalAlpha = 0.25 + q * 0.25;
         c.fillStyle = color;
         c.beginPath();
@@ -21639,8 +21879,11 @@
         c.lineWidth = 2 + q * 2;
         c.stroke();
         c.restore();
+        c.save();
+        bfBB(c, zx, zy);
         statusIcon(c, st ?? "stun", zx, zy - 6, 1, t2, color);
         bfText(c, (BOSS_STATUS[st]?.label ?? "HIT"), zx, zy + 16, 10, "#fff");
+        c.restore();
       }
     }
     bfDrawPatWarn(c, t2);
@@ -21665,7 +21908,7 @@
       for (const m of bf.dying) list.push({ y: m.y, m });
     }
     list.sort((a, b2) => a.y - b2.y);
-    for (const o of list) {
+    const drawItem = (o) => {
       if (o.h) {
         const h = o.h;
         if (h.goal) {
@@ -21675,7 +21918,8 @@
           c.lineWidth = 2;
           c.beginPath();
           c.moveTo(h.x, h.y);
-          c.lineTo(h.goal.x, h.goal.y);
+          const gl = bfLocal(h.x, h.y, h.goal.x, h.goal.y);
+          c.lineTo(gl.x, gl.y);
           c.stroke();
           c.restore();
         }
@@ -21685,12 +21929,12 @@
           if (h.u.hp <= 0) c.globalAlpha = Math.max(0, Math.min(1, (BF_KO_LIE + 0.6 - (bf.t - h.koAt)) / 0.6));
           bfDrawSheetHero(c, h, t2);
           c.restore();
-          if (h.u.hp <= 0) continue;
+          if (h.u.hp <= 0) return;
           bfBar(c, h.x - 15, h.y + 17, 30, 4, h.u.hp / h.u.max, h.u.hp < h.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
         bfBar(c, h.x - 15, h.y + 22, 30, 3, Math.min(1, h.mana / h.def.skill.every), h.mana >= h.def.skill.every ? bfHeroCol(h) : "#6ab8ff");
           const st = h.stunT > 0 ? "stun" : h.burnT > 0 ? "burn" : h.blindT > 0 ? "blind" : null;
           if (st) statusIcon(c, st, h.x, h.y - 54, 0.7, t2, st === "burn" ? "#ff8a3a" : st === "blind" ? "#e8d8b0" : "#ffe86a");
-          continue;
+          return;
         }
         c.save();
         if (h.flash > 0) c.globalAlpha = 0.55;
@@ -21723,7 +21967,7 @@
         drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, !m.boss && m.flash > 0.07, false, m.stunT > 0);
         curMon = null;
         c.restore();
-        if (m.deadAt !== void 0) continue;
+        if (m.deadAt !== void 0) return;
         if (m.stoneT > 0 || m.shell > 0) {
           c.save();
           c.globalAlpha = 0.5;
@@ -21736,13 +21980,21 @@
         }
         if (!m.boss) bfBar(c, m.x - 14, m.y - m.size * k - 12, 28, 4, m.hp / m.max, "#ff5a5a");
       }
+    };
+    for (const o of list) {
+      const u0 = o.h ?? o.m;
+      c.save();
+      bfBB(c, u0.x, u0.y);
+      drawItem(o);
+      c.restore();
     }
     bfDrawParts(c);
     bfDrawShots(c, t2);
     // effects
-    for (const f of bf.fx) {
+    for (let f of bf.fx) {
       const q = f.t / f.life;
       c.save();
+      if (BF25.on) f = bf25Fx(c, f);
       c.globalAlpha = 1 - q;
       if (f.k === "text") bfText(c, f.text, f.x, f.y - q * 22, f.size, f.col);
       else if (f.k === "line") {
@@ -21877,7 +22129,7 @@
       document.body.appendChild(el);
     }
     el.hidden = false;
-    el.innerHTML = `<div class="bftop"><button class="back" data-bf="quit" aria-label="Leave the battle">\u2039</button><span class="cpill" id="bfwave"></span><span class="cpill" id="bfgold"></span><span class="cpill" id="bfarmy"></span><span class="cpill" id="bfcamp"></span></div>
+    el.innerHTML = `<div class="bftop"><button class="back" data-bf="quit" aria-label="Leave the battle">\u2039</button><span class="cpill" id="bfwave"></span><span class="cpill" id="bfgold"></span><span class="cpill" id="bfarmy"></span><span class="cpill" id="bfcamp"></span><button class="cpill v25" data-bf="v25" id="bfv25" aria-label="Switch the camera view"></button></div>
       <div class="bfwrap"><canvas id="bfc"></canvas></div>
       <div class="bfbar"><button class="bfb sum" data-bf="summon"><b>Summon</b><small id="bfcost"></small></button><button class="bfb mrg" data-bf="merge"><b>Merge</b><small id="bfmrg"></small></button><button class="bfb heal" data-bf="heal"><b>Heal</b><small id="bfheal"></small></button><button class="bfb go" data-bf="fight"><b id="bfgo">Fight!</b><small id="bfgos"></small></button></div>
       <p class="bfhint" id="bfhint"></p><div class="bfres" id="bfres" hidden></div>`;
@@ -21905,6 +22157,7 @@
     $("bfgold").innerHTML = `<i class="coin"></i>${bf.gold}`;
     $("bfarmy").textContent = `\u2694 ${army}`;
     $("bfcamp").textContent = `\u{1F6E1} ${Math.ceil(bf.camp)}%`;
+    $("bfv25").textContent = BF25.on ? "2.5D" : "2D";
     const prep = bf.phase === "prep";
     const set = (id, txt) => $(id).textContent = txt;
     set("bfcost", `${bf.cost} gold`);
@@ -21941,8 +22194,8 @@
     showScreen("bf");
   }
   function bfLogical(e) {
-    const r = bfCv.getBoundingClientRect();
-    return { x: (e.clientX - r.left - bfView.ox) / bfView.k, y: (e.clientY - r.top - bfView.oy) / bfView.k };
+    const r = bfCv.getBoundingClientRect(), X = (e.clientX - r.left - bfView.ox) / bfView.k, Y = (e.clientY - r.top - bfView.oy) / bfView.k;
+    return BF25.on ? bfUnproj(X, Y) : { x: X, y: Y };
   }
   document.addEventListener("pointerdown", (e) => {
     if (!bf || e.target !== bfCv || bf.over) return;
@@ -21994,6 +22247,7 @@
     const b = e.target.closest("#bfv [data-bf]");
     if (!b || !bf) return;
     const a = b.dataset.bf;
+    if (a === "v25") return bf25Toggle();
     if (a === "quit") {
       if (!bf.over && bf.wave > 1 && !confirm("Leave this battle? Your progress in it is lost.")) return;
       return bfQuit();
