@@ -19411,6 +19411,12 @@
     BF_SHEETS[id] = { id, img, feet: 240, cx: 128, k: SPRITE_K * (SPRITE_SIZE[id] ?? 1) };
   }
   var BF_STRIDE = 44, BF_KO_LIE = 2.6;
+  // the Battlefield uses only the heroes drawn for it; three of the same hero merge into one with a star more
+  var BF_ROSTER = Object.keys(BF_WALK);
+  // every Battlefield hero has the same strength for its role, whatever its rarity in the main game
+  var BF_MAX_STAR = 3, BF_STAR_HP = [0, 1, 2.1, 4.4], BF_STAR_DMG = [0, 1, 2.3, 5.6];
+  var BF_BASE_HP = 150, BF_BASE_DPS = { tank: 12, melee: 19, ranged: 19 };
+  var BF_STAR_COL = [0, "#5fb0ff", "#c06bff", "#ffc83a"];
   function bfSheetReady(id) {
     const sp = BF_SHEETS[id];
     return sp && sp.img.complete && sp.img.naturalWidth > 0;
@@ -19440,7 +19446,7 @@
       ell(c, 0, 19, 15, 5, "rgba(0,0,0,.22)");
       c.beginPath();
       c.ellipse(0, 19, 16, 5.5, 0, 0, TAU3);
-      c.strokeStyle = RARITIES[h.def.rarity].color;
+      c.strokeStyle = BF_STAR_COL[h.u.st ?? 1];
       c.lineWidth = 2.2;
       c.stroke();
     }
@@ -19453,6 +19459,26 @@
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = "high";
     c.drawImage(src, f % 4 * n, (f >> 2) * n, n, n, -sp.cx * k, -sp.feet * k, 256 * k, 256 * k);
+    c.restore();
+    if (!ko && (h.u.st ?? 1) > 1) bfStarRow(c, h.x, h.y + 28, h.u.st);
+  }
+  // little stars under a hero's health bar
+  function bfStarRow(c, x, y, n) {
+    c.save();
+    c.fillStyle = BF_STAR_COL[n];
+    c.strokeStyle = "rgba(30,15,40,.85)";
+    c.lineWidth = 1.2;
+    for (let i = 0; i < n; i++) {
+      const sx = x + (i - (n - 1) / 2) * 9;
+      c.beginPath();
+      for (let j = 0; j < 10; j++) {
+        const a = -Math.PI / 2 + j * Math.PI / 5, r = j % 2 ? 1.9 : 4.4;
+        c.lineTo(sx + Math.cos(a) * r, y + Math.sin(a) * r);
+      }
+      c.closePath();
+      c.fill();
+      c.stroke();
+    }
     c.restore();
   }
   var BF_STATUS_T = { stun: 2, burn: 3, blind: 3 };
@@ -19476,13 +19502,13 @@
   function bfClass(id) {
     return BF_TANK.has(id) ? "tank" : BF_MELEE.has(id) ? "melee" : "ranged";
   }
-  function bfHeroMax(id) {
-    const def = HERO_BY_ID[id], lv = profile.heroLv[id] || 0, cl = bfClass(id);
-    return Math.round(BF_HP[def.rarity] * (cl === "tank" ? 2.3 : cl === "melee" ? 1.5 : 1) * (1 + lv * 0.04));
+  function bfHeroMax(id, st = 1) {
+    const lv = profile.heroLv[id] || 0, cl = bfClass(id);
+    return Math.round(BF_BASE_HP * BF_STAR_HP[st] * (cl === "tank" ? 2.3 : cl === "melee" ? 1.5 : 1) * (1 + lv * 0.04));
   }
-  function bfUnit(id) {
-    const m = bfHeroMax(id);
-    return { id, hp: m, max: m };
+  function bfUnit(id, st = 1) {
+    const m = bfHeroMax(id, st);
+    return { id, st, hp: m, max: m };
   }
   // a monster's strength grows with the gate and the wave
   function bfMonster(type, wave, k = 1) {
@@ -19491,14 +19517,324 @@
     // the role comes from what the monster is: a few drawn looks reuse another shape, so the name decides
     const nm = def.name ?? "", fly = !def.boss && /\b(Bat|Wisp|Ghost|Spirit|Sprite|Pixie|Seraph|Cherub|Bird|Eye)\b|Stone Gargoyle/.test(nm) && !/Cloud Spirit/.test(nm);
     const caster = /hood|caster|mage|lich/.test(shape) || /\b(Wraith|Shaman|Priest)\b/.test(nm) || type.endsWith("_caster");
-    const hp = Math.round(def.hp * 60 * G * k);
+    // normal monsters have a little less health: their patterns (guard, heal, split, reassemble) make up for it
+    const hp = Math.round(def.hp * (def.boss ? 60 : 52) * G * k);
     return {
       id: ++bf.nid, type, x: BF_GATE.x + (Math.random() - 0.5) * 70, y: BF_GATE.y + 30, hp, max: hp,
-      dmg: 5 * Math.sqrt(def.hp) * Math.pow(G, 0.85), rate: def.boss ? 1.3 : 1.05, cd: 0.6 + Math.random() * 0.6,
+      dmg: (def.boss ? 5 : 4.6 * (1 - bf.gi * 0.028)) * Math.sqrt(def.hp) * Math.pow(G, 0.85), rate: def.boss ? 1.3 : 1.05, cd: 0.6 + Math.random() * 0.6,
       range: caster ? 110 : (def.size ?? 14) + 14, speed: (def.speed ?? 60) * (def.boss ? 0.55 : 0.5), size: def.size ?? 14,
       fly, boss: !!def.boss, gold: def.boss ? 40 : (def.gold ?? 2) * 2, dir: 1, dist: 0, flash: 0, stunT: 0,
-      mv: def.boss ? BOSS_MOVES[type]?.[0] : null, mvT: 5, mvWarn: false, castT: 0, stoneT: 0, shell: 0, phaseT: 0
+      mv: def.boss ? BOSS_MOVES[type]?.[0] : null, mvT: 5, mvWarn: false, castT: 0, stoneT: 0, shell: 0, phaseT: 0,
+      pat: bfPattern(nm, fly, caster, !!def.boss), patT: 2 + Math.random() * 2.5, patWarn: 0
     };
+  }
+  // ---------- Battlefield monster patterns: each normal monster fights in its own way ----------
+  // every: seconds between uses; warn: how long the warning shows before it lands
+  var BF_PAT = {
+    charge: { name: "Charge!", col: "#ff6a4a", every: 7.5, warn: 0.75 },
+    slam: { name: "Slam!", col: "#ff9a3a", every: 8.5, warn: 0.9 },
+    spit: { name: "Spit!", col: "#9aff5a", every: 6.5, warn: 0.4 },
+    heal: { name: "Heal!", col: "#7dffa0", every: 7.5, warn: 0.6 },
+    guard: { name: "Guard!", col: "#8ad8ff", every: 9 },
+    frenzy: { name: "Frenzy!", col: "#ff5a7a", every: 8.5 },
+    ink: { name: "Ink!", col: "#b98aff", every: 7.5, warn: 0.45 },
+    bolt: { name: "", col: "#c9a8ff" },
+    dive: { name: "", col: "#ffd24a" },
+    split: { name: "Split!", col: "#ffd24a" },
+    revive: { name: "Reassemble!", col: "#e8e0ff" }
+  };
+  function bfPattern(nm, fly, caster, boss) {
+    if (boss) return null;
+    if (fly) return "dive";
+    if (/\b(Shaman|Priest|Monk)\b/.test(nm)) return "heal";
+    if (caster) return "bolt";
+    if (/Boar|Hound|Wolf|Lion|Qilin|Fennec|Centaur|Beast|Sphinx Cub/.test(nm)) return "charge";
+    if (/Golem|Bear|Walrus|Toad|\bEnt\b/.test(nm)) return "slam";
+    if (/Lizard|Drake|Salamander|Basilisk|Newt|Wyrm|Serpent|Dragonling|Seahorse/.test(nm)) return "spit";
+    if (/Crab|Turtle|Beetle|Scarab|Hedgehog|Knight|Guard|Warrior|Sentinel/.test(nm)) return "guard";
+    if (/Bones/.test(nm)) return "revive";
+    if (/Kraken|Jelly|Watcher|Galaxy Eye/.test(nm)) return "ink";
+    if (/Slime|Blob|Slag|Cloud Spirit/.test(nm)) return "split";
+    return "frenzy";
+  }
+  function bfPatSay(m, text) {
+    if (text && bf.fx.length < 160) bf.fx.push({ k: "text", x: m.x, y: m.y - m.size * 1.35 - 20, text, col: BF_PAT[m.pat].col, t: 0, life: 0.8, size: 11 });
+  }
+  // spitting maps: what a glob does on top of its damage
+  function bfGlobStatus() {
+    return { forge: "burn", sand: "burn", flora: "burn", shadow: "burn", astral: "blind" }[bf.board] ?? null;
+  }
+  // try to start the monster's pattern; true when it is now winding up (and so stands still)
+  function bfPatStart(m, heroes) {
+    const P = BF_PAT[m.pat], near = (r0, r1 = 0) => {
+      let best = null, bd = 1e9;
+      for (const h of heroes) {
+        const d = Math.hypot(h.x - m.x, h.y - m.y);
+        if (d >= r1 && d <= r0 && d < bd) {
+          bd = d;
+          best = h;
+        }
+      }
+      return best;
+    };
+    m.patT = 0.5;
+    switch (m.pat) {
+      case "charge": {
+        const h = near(200, 46);
+        if (!h) return false;
+        m.chg = { x: h.x, y: h.y };
+        break;
+      }
+      case "slam":
+        if (!near(m.range + 40)) return false;
+        break;
+      case "spit":
+      case "ink": {
+        const h = near(m.pat === "ink" ? 150 : 170, 20);
+        if (!h) return false;
+        m.aim = h;
+        break;
+      }
+      case "heal":
+        if (!bf.mons.some((o) => o.hp > 0 && o.hp < o.max * 0.85 && Math.hypot(o.x - m.x, o.y - m.y) < 110)) return false;
+        break;
+      case "guard":
+        if (!near(90)) return false;
+        m.guardT = 2.6;
+        m.patT = P.every;
+        bfPatSay(m, P.name);
+        return false;
+      case "frenzy":
+        if (!near(m.range + 30)) return false;
+        m.frenzyT = 2.2;
+        m.patT = P.every;
+        bfPatSay(m, P.name);
+        return false;
+      default:
+        m.patT = 99;
+        return false;
+    }
+    m.patT = P.every * (0.85 + Math.random() * 0.3);
+    m.patWarn = P.warn;
+    m.patWarnMax = P.warn;
+    bfPatSay(m, P.name);
+    return true;
+  }
+  function bfPatFire(m, heroes) {
+    switch (m.pat) {
+      case "charge": {
+        const dx = m.chg.x - m.x, dy = m.chg.y - m.y, d = Math.hypot(dx, dy) || 1;
+        m.dash = { vx: dx / d * 380, vy: dy / d * 380, t: Math.min(0.55, (d + 30) / 380), hit: new Set() };
+        m.dir = dx > 0 ? 1 : -1;
+        play("slash");
+        break;
+      }
+      case "slam": {
+        const r = 52;
+        for (const h of heroes) if (Math.hypot(h.x - m.x, h.y - m.y) < r) {
+          bfHitHero(h, m.dmg * 1.2);
+          h.stunT = Math.max(h.stunT, 0.4);
+        }
+        bf.fx.push({ k: "ring", x: m.x, y: m.y + 4, r, col: BF_PAT.slam.col, t: 0, life: 0.45 });
+        play("quake");
+        break;
+      }
+      case "spit":
+      case "ink": {
+        const h = m.aim?.u.hp > 0 ? m.aim : null;
+        if (!h) break;
+        bf.shots.push({ kind: m.pat === "ink" ? "ink" : "glob", x: m.x, y: m.y - 10, x0: m.x, y0: m.y - 10, tx: h.x, ty: h.y, t: 0, life: 0.55, dmg: m.dmg * (m.pat === "ink" ? 0.6 : 1.1), st: m.pat === "ink" ? "blind" : bfGlobStatus() });
+        play("spark");
+        break;
+      }
+      case "heal":
+        for (const o of bf.mons) if (o.hp > 0 && Math.hypot(o.x - m.x, o.y - m.y) < 110) {
+          const a = Math.min(o.max - o.hp, o.max * (o.boss ? 0.03 : 0.15));
+          if (a < 1) continue;
+          o.hp += a;
+          if (bf.fx.length < 160) bf.fx.push({ k: "text", x: o.x, y: o.y - o.size - 16, text: `+${fmt(a)}`, col: "#7dffa0", t: 0, life: 0.7, size: 11 });
+        }
+        bf.fx.push({ k: "ring", x: m.x, y: m.y, r: 110, col: BF_PAT.heal.col, t: 0, life: 0.6 });
+        play("holy");
+        break;
+    }
+  }
+  // a charging monster: rushes along its line and knocks over every hero it runs into
+  function bfDash(m, dt, heroes) {
+    const d = m.dash;
+    d.t -= dt;
+    m.x = Math.max(14, Math.min(BF_W - 14, m.x + d.vx * dt));
+    m.y = Math.max(BF_WALL_Y + 20, Math.min(BF_CAMP - 30, m.y + d.vy * dt));
+    m.dist += Math.hypot(d.vx, d.vy) * dt;
+    m.movedAt = bf.t;
+    for (const h of heroes) {
+      if (d.hit.has(h) || Math.hypot(h.x - m.x, h.y - m.y) > 24) continue;
+      d.hit.add(h);
+      bfHitHero(h, m.dmg * 1.4);
+      h.stunT = Math.max(h.stunT, 0.6);
+      const k = Math.hypot(d.vx, d.vy);
+      h.x = Math.max(16, Math.min(BF_W - 16, h.x + d.vx / k * 18));
+      h.y = Math.max(BF_WALL_Y + 20, Math.min(BF_CAMP - 8, h.y + d.vy / k * 18));
+      bf.fx.push({ k: "burst", x: h.x, y: h.y - 6, r: 20, col: BF_PAT.charge.col, t: 0, life: 0.3 });
+    }
+    if (d.t <= 0) m.dash = null;
+  }
+  // bolts fly straight at their hero; globs and ink arc through the air and splash where they land
+  function bfShots(dt) {
+    for (const s of bf.shots) {
+      s.t += dt;
+      if (s.kind === "bolt") {
+        const h = s.to, tx = h.u.hp > 0 ? h.x : s.tx, ty = h.u.hp > 0 ? h.y - 10 : s.ty;
+        s.tx = tx;
+        s.ty = ty;
+        const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy), v = 260 * dt;
+        if (d <= v) {
+          s.done = true;
+          if (h.u.hp > 0) bfHitHero(h, s.dmg);
+          bf.fx.push({ k: "burst", x: tx, y: ty, r: 12, col: s.col, t: 0, life: 0.25 });
+        } else {
+          s.x += dx / d * v;
+          s.y += dy / d * v;
+        }
+        continue;
+      }
+      const q = Math.min(1, s.t / s.life);
+      s.x = s.x0 + (s.tx - s.x0) * q;
+      s.y = s.y0 + (s.ty - s.y0) * q - Math.sin(q * Math.PI) * 40;
+      if (q >= 1) {
+        s.done = true;
+        const r = s.kind === "ink" ? 30 : 26;
+        for (const h of bfAlive()) if (Math.hypot(h.x - s.tx, h.y - s.ty) < r) {
+          bfHitHero(h, s.dmg);
+          if (s.st === "burn") h.burnT = Math.max(h.burnT, 2.5);
+          if (s.st === "blind") h.blindT = Math.max(h.blindT, 3);
+        }
+        bf.fx.push({ k: "splat", x: s.tx, y: s.ty, r, col: s.kind === "ink" ? "#5a3a8a" : s.st === "burn" ? "#ff8a2a" : "#8ad84a", t: 0, life: 0.6 });
+      }
+    }
+    bf.shots = bf.shots.filter((s) => !s.done);
+  }
+  function bfDrawShots(c, t2) {
+    for (const s of bf.shots) {
+      c.save();
+      if (s.kind === "bolt") {
+        const a = Math.atan2(s.ty - s.y, s.tx - s.x);
+        c.translate(s.x, s.y);
+        c.rotate(a);
+        const g = c.createLinearGradient(-22, 0, 6, 0);
+        g.addColorStop(0, s.col + "00");
+        g.addColorStop(1, s.col);
+        c.fillStyle = g;
+        c.beginPath();
+        c.ellipse(-8, 0, 14, 3.5, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "#fff";
+        c.beginPath();
+        c.arc(2, 0, 3.6, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = s.col;
+        c.lineWidth = 2;
+        c.stroke();
+      } else {
+        // shadow where it will land, then the blob itself
+        c.fillStyle = "rgba(0,0,0,.2)";
+        c.beginPath();
+        c.ellipse(s.tx, s.ty, 14, 5, 0, 0, Math.PI * 2);
+        c.fill();
+        const col = s.kind === "ink" ? "#6a4aa8" : s.st === "burn" ? "#ff8a2a" : "#8ad84a";
+        c.fillStyle = col;
+        c.strokeStyle = "rgba(20,10,30,.7)";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.arc(s.x, s.y, 5.5, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+        c.fillStyle = "rgba(255,255,255,.55)";
+        c.beginPath();
+        c.arc(s.x - 1.5, s.y - 2, 1.8, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+  }
+  // warnings on the ground: a charge's arrow, a slam's circle
+  function bfDrawPatWarn(c, t2) {
+    for (const m of bf.mons) {
+      if (m.hp <= 0 || !(m.patWarn > 0)) continue;
+      const q = 1 - m.patWarn / m.patWarnMax, pulse = 0.5 + Math.sin(t2 * 18) * 0.5;
+      c.save();
+      if (m.pat === "charge" && m.chg) {
+        const dx = m.chg.x - m.x, dy = m.chg.y - m.y, d = Math.hypot(dx, dy) || 1, L = d + 30, a = Math.atan2(dy, dx);
+        c.translate(m.x, m.y + 4);
+        c.rotate(a);
+        c.fillStyle = `rgba(255,70,50,${0.14 + q * 0.2})`;
+        rr(c, 0, -11, L, 22, 11);
+        c.fill();
+        c.fillStyle = `rgba(255,90,60,${0.35 + q * 0.35})`;
+        rr(c, 0, -11, L * q, 22, 11);
+        c.fill();
+        c.fillStyle = `rgba(255,220,200,${0.6 + pulse * 0.3})`;
+        c.beginPath();
+        c.moveTo(L + 8, 0);
+        c.lineTo(L - 8, -13);
+        c.lineTo(L - 8, 13);
+        c.closePath();
+        c.fill();
+      } else if (m.pat === "slam") {
+        c.fillStyle = `rgba(255,120,40,${0.12 + q * 0.18})`;
+        c.beginPath();
+        c.ellipse(m.x, m.y + 4, 52, 52 * 0.6, 0, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = `rgba(255,150,60,${0.6 + pulse * 0.4})`;
+        c.lineWidth = 2.5;
+        c.setLineDash([7, 5]);
+        c.stroke();
+        c.setLineDash([]);
+        c.fillStyle = "rgba(255,120,40,.3)";
+        c.beginPath();
+        c.ellipse(m.x, m.y + 4, 52 * q, 52 * 0.6 * q, 0, 0, Math.PI * 2);
+        c.fill();
+      } else if (m.pat === "heal") {
+        c.strokeStyle = `rgba(125,255,160,${0.35 + pulse * 0.4})`;
+        c.lineWidth = 3;
+        c.beginPath();
+        c.arc(m.x, m.y - 8, 18 + q * 16, 0, Math.PI * 2);
+        c.stroke();
+      } else if (m.aim?.u.hp > 0) {
+        // spit and ink: a mark on the hero it aims at
+        const h = m.aim;
+        c.strokeStyle = m.pat === "ink" ? `rgba(185,138,255,${0.5 + pulse * 0.5})` : `rgba(160,255,90,${0.5 + pulse * 0.5})`;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.ellipse(h.x, h.y + 14, 22 - q * 6, 8 - q * 2, 0, 0, Math.PI * 2);
+        c.stroke();
+      }
+      c.restore();
+    }
+  }
+  // the guard shield and the frenzy glow around a monster
+  function bfDrawPatAura(c, m, k, t2) {
+    if (m.guardT > 0) {
+      c.save();
+      c.globalAlpha = Math.min(1, m.guardT * 2) * 0.8;
+      c.strokeStyle = "#8ad8ff";
+      c.fillStyle = "rgba(138,216,255,.14)";
+      c.lineWidth = 2.5;
+      c.beginPath();
+      c.arc(m.x, m.y - m.size * k * 0.55, m.size * k * 0.95, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+    if (m.frenzyT > 0) {
+      c.save();
+      c.globalAlpha = 0.35 + Math.sin(t2 * 20) * 0.15;
+      c.fillStyle = "#ff3a5a";
+      c.beginPath();
+      c.ellipse(m.x, m.y + 6, m.size * k * 0.9, m.size * k * 0.3, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
   }
   function bfWave(wave) {
     const b = bf.board, gi = bf.gi, q = [];
@@ -19526,7 +19862,7 @@
     return {
       gi, board: b, G, phase: "prep", wave: 1, gold: 140 + gi * 70, cost: 20, slots: Array.from({ length: 12 }, () => []), units: [], mons: [], fx: [],
       zones: [], q: [], spawnT: 0, gateHp: Math.round(1500 * G), gateMax: Math.round(1500 * G), gateOpen: false, gateSpawn: 3, camp: 100, campMax: 100,
-      t: 0, nid: 0, fallen: 0, sel: -1, speed: 1, over: false, won: false, pool: teamOf(profile), waveText: "", boss: null
+      t: 0, nid: 0, fallen: 0, sel: -1, shots: [], speed: 1, over: false, won: false, pool: teamOf(profile), waveText: "", boss: null
     };
   }
   function bfSlotXY(i) {
@@ -19549,11 +19885,11 @@
       play("fail");
       return;
     }
-    const r = Math.min(3, rollRarity()), hero = pick(poolOf(bf, r)), cl = bfClass(hero.id);
+    const hero = HERO_BY_ID[pick(BF_ROSTER)], cl = bfClass(hero.id);
     // tanks go to the front row, melee heroes to the middle, the rest to the back
     const rows = cl === "tank" ? [0, 1, 2] : cl === "melee" ? [1, 0, 2] : [2, 1, 0];
     const order = rows.flatMap((row) => [0, 1, 2, 3].map((k) => row * 4 + k));
-    let i = order.find((j) => bf.slots[j].length && bf.slots[j].length < MAX_STACK && bf.slots[j][0].id === hero.id);
+    let i = order.find((j) => bf.slots[j].length && bf.slots[j].length < MAX_STACK && bf.slots[j][0].id === hero.id && bf.slots[j][0].st === 1);
     if (i === void 0) i = order.find((j) => !bf.slots[j].length);
     if (i === void 0) {
       bfToast("Formation is full: merge heroes", "#ff9a9a");
@@ -19564,22 +19900,21 @@
     bf.cost += 2;
     bf.slots[i].push(bfUnit(hero.id));
     const p = bfSlotXY(i);
-    bf.fx.push({ k: "burst", x: p.x, y: p.y, r: 34, col: RARITIES[r].color, t: 0, life: 0.5 });
-    if (r >= 2) bfToast(`${RARITIES[r].name}! ${hero.name}`, RARITIES[r].color);
-    play(["summon", "rare", "epic", "legendary"][r]);
+    bf.fx.push({ k: "burst", x: p.x, y: p.y, r: 34, col: BF_STAR_COL[1], t: 0, life: 0.5 });
+    play("summon");
   }
   function bfCanMerge(i) {
     const sl = bf.slots[i];
-    return i >= 0 && sl?.length === MAX_STACK && HERO_BY_ID[sl[0].id].rarity < 3;
+    return i >= 0 && sl?.length === MAX_STACK && sl.every((u) => u.st === sl[0].st) && sl[0].st < BF_MAX_STAR;
   }
   function bfMerge() {
     const i = bf.sel;
     if (bf.phase !== "prep" || !bfCanMerge(i)) return;
-    const r = HERO_BY_ID[bf.slots[i][0].id].rarity + 1, hero = pick(poolOf(bf, r));
-    bf.slots[i] = [bfUnit(hero.id)];
+    const u0 = bf.slots[i][0], st = u0.st + 1, hero = HERO_BY_ID[u0.id];
+    bf.slots[i] = [bfUnit(hero.id, st)];
     const p = bfSlotXY(i);
-    bf.fx.push({ k: "burst", x: p.x, y: p.y, r: 46, col: RARITIES[r].color, t: 0, life: 0.7 });
-    bfToast(`Merged into ${hero.name}`, RARITIES[r].color);
+    bf.fx.push({ k: "burst", x: p.x, y: p.y, r: 46, col: BF_STAR_COL[st], t: 0, life: 0.7 });
+    bfToast(`${hero.name} ${"\u2605".repeat(st)}`, BF_STAR_COL[st]);
     play("merge");
   }
   function bfHealCost() {
@@ -19621,7 +19956,7 @@
       const p = bfSlotXY(i), def = HERO_BY_ID[u.id], lv = profile.heroLv[u.id] || 0, n = sl.length;
       bf.units.push({
         u, slot: i, id: u.id, def, cl: bfClass(u.id), x: p.x + (n > 1 ? (k - (n - 1) / 2) * 24 : 0), y: p.y + (k % 2) * 6,
-        dmg: def.dmg * (1 + lv * HERO_LEVEL_BONUS), rate: def.rate * (1 + lv * HERO_LEVEL_SPEED),
+        dmg: BF_BASE_DPS[bfClass(u.id)] / def.rate * BF_STAR_DMG[u.st ?? 1] * (1 + lv * HERO_LEVEL_BONUS), rate: def.rate * (1 + lv * HERO_LEVEL_SPEED),
         range: bfClass(u.id) === "ranged" ? 70 + (def.range - 150) * 0.9 : 30, cd: Math.random() * 0.6, mana: Math.random() * 2,
         anim: 0, cast: 0, stunT: 0, burnT: 0, blindT: 0, goal: null, holdT: 0, flash: 0, face: 1, fv: 1
       });
@@ -19654,6 +19989,7 @@
       return;
     }
     if (m.stoneT > 0) d *= 0.5;
+    if (m.guardT > 0) d *= 0.5;
     if (m.shell > 0) {
       const a = Math.min(m.shell, d);
       m.shell -= a;
@@ -19661,10 +19997,28 @@
     }
     m.hp -= d;
     m.flash = 0.12;
+    // a skeleton falls apart the first time, then pulls itself back together
+    if (m.hp <= 0 && m.pat === "revive" && !m.revived) {
+      m.revived = true;
+      m.hp = m.max * 0.4;
+      m.downT = 1.6;
+      m.phaseT = 1.6;
+      bfPatSay(m, BF_PAT.revive.name);
+      return;
+    }
     if (m.boss && col === "#ffd24a") m.hurtAt = bf.t;
     if (d >= 1 && bf.fx.length < 160) bf.fx.push({ k: "text", x: m.x + (Math.random() - 0.5) * 16, y: m.y - m.size - 14, text: fmt(d), col, t: 0, life: 0.6, size: m.boss ? 14 : 11 });
     if (m.hp <= 0) {
       bf.gold += m.gold;
+      // a slime splits into two small ones
+      if (m.pat === "split" && !m.mini) {
+        for (const s of [-1, 1]) {
+          const o = bfMonster(m.type, bf.wave, 0.22);
+          Object.assign(o, { x: m.x + s * 14, y: m.y + 4, mini: true, pat: null, gold: 0, dmg: m.dmg * 0.5, size: m.size * 0.7, cd: 0.8 });
+          bf.mons.push(o);
+        }
+        bfPatSay(m, BF_PAT.split.name);
+      }
       bf.fx.push({ k: "burst", x: m.x, y: m.y, r: m.size + 12, col: "#ffd27a", t: 0, life: 0.45 });
       if (m.boss) {
         // a boss with a Battlefield sheet plays its defeat where it stood
@@ -19880,6 +20234,32 @@
           } else bfBossWarn(m);
         }
       }
+      // patterns: a monster down, rushing, backing off or winding up does only that
+      if (m.downT > 0) {
+        m.downT -= dt;
+        continue;
+      }
+      m.guardT = Math.max(0, (m.guardT ?? 0) - dt);
+      m.frenzyT = Math.max(0, (m.frenzyT ?? 0) - dt);
+      if (m.dash) {
+        bfDash(m, dt, heroes);
+        continue;
+      }
+      if (m.retreatT > 0) {
+        m.retreatT -= dt;
+        m.y = Math.max(BF_WALL_Y + 30, m.y - 80 * dt);
+        m.x = Math.max(14, Math.min(BF_W - 14, m.x + m.rx * dt));
+        continue;
+      }
+      if (m.patWarn > 0) {
+        m.patWarn -= dt;
+        if (m.patWarn <= 0) bfPatFire(m, heroes);
+        continue;
+      }
+      if (m.pat && heroes.length) {
+        m.patT -= dt;
+        if (m.patT <= 0 && bfPatStart(m, heroes)) continue;
+      }
       let tg = m.fly ? heroes.reduce((a, h) => !a || h.y > a.y ? h : a, null) : bfNearest(heroes, m.x, m.y);
       if (tg && !m.fly && Math.hypot(tg.x - m.x, tg.y - m.y) > 190 && !m.boss) tg = null;
       const reach = m.range + (m.boss ? 52 : 14);
@@ -19909,14 +20289,27 @@
       }
       m.cd -= dt;
       if (m.cd > 0) continue;
-      m.cd = 1 / m.rate;
+      m.cd = 1 / (m.rate * (m.frenzyT > 0 ? 2 : 1));
       m.castT = m.boss ? 0.3 : 0;
       m.atkAt = bf.t;
+      m.ax = dx / (d || 1);
+      m.ay = dy / (d || 1);
+      // casters shoot a bolt that flies to its hero; everyone else hits at once
+      if (m.range > 60 && !m.boss) {
+        bf.shots.push({ kind: "bolt", x: m.x + m.ax * 12, y: m.y - 14, tx: tg.x, ty: tg.y - 10, to: tg, dmg: m.dmg, col: (BF_THEME[bf.board] ?? BF_THEME.ruins).glow });
+        continue;
+      }
       bfHitHero(tg, m.dmg);
       if (m.boss) for (const h of heroes) if (h !== tg && Math.hypot(h.x - tg.x, h.y - tg.y) < 40) bfHitHero(h, m.dmg * 0.5);
       if (m.range > 60) bf.fx.push({ k: "line", x1: m.x, y1: m.y - 10, x2: tg.x, y2: tg.y - 10, col: "#ff7a9a", t: 0, life: 0.18 });
       else bf.fx.push({ k: "slash", x: tg.x, y: tg.y - 8, a: Math.atan2(dy, dx), col: "#ff8a7a", t: 0, life: 0.18 });
+      // flyers strike and pull back up before the next dive
+      if (m.pat === "dive") {
+        m.retreatT = 0.55;
+        m.rx = (Math.random() - 0.5) * 120;
+      }
     }
+    bfShots(dt);
     // keep fighters of the same side from piling onto one spot
     const sep = (list, r) => {
       for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
@@ -20043,34 +20436,817 @@
     rr(c, x, y, Math.max(0, w * Math.min(1, f)), h, 2);
     c.fill();
   }
+  // ---------- Battlefield arena: a painted field per map, made once and kept as a picture ----------
+  // ground: the field's two tones; path: the road from the gate to the camp; wall: the fortress around the gate;
+  // camp: your rampart; style: how the ground is drawn; deco: what lies along the sides
+  var BF_THEME = {
+    ruins: { ground: ["#86b64f", "#74a343"], path: ["#c9c1a4", "#b3aa8c"], wall: ["#9a968a", "#7c786c"], glow: "#5fe8ff", style: "grass", deco: "ruins" },
+    flora: { ground: ["#5a9640", "#4a8236"], path: ["#9a7a52", "#86683f"], wall: ["#6e5a44", "#584634"], glow: "#a8ff6a", style: "grass", deco: "flora" },
+    aqua: { ground: ["#93d3da", "#7cc0c9"], path: ["#c4ecef", "#a9dde2"], wall: ["#6a9ab0", "#54809a"], glow: "#6ae0ff", style: "tiles", deco: "aqua" },
+    sand: { ground: ["#ebcd8f", "#dcb978"], path: ["#f4e2b2", "#e6cf98"], wall: ["#cc9d5e", "#b0834a"], glow: "#ffd24a", style: "sand", deco: "sand" },
+    forge: { ground: ["#4f454e", "#433a42"], path: ["#65585f", "#564a51"], wall: ["#3e343a", "#2e262b"], glow: "#ff8a2a", style: "tiles", deco: "forge" },
+    crystal: { ground: ["#4e4070", "#42365f"], path: ["#6e5e92", "#5e4f80"], wall: ["#332a52", "#282042"], glow: "#c08aff", style: "tiles", deco: "crystal" },
+    clock: { ground: ["#8e7452", "#7c6444"], path: ["#b09064", "#9a7c54"], wall: ["#5e4d3a", "#4a3c2c"], glow: "#ffc84a", style: "plates", deco: "clock" },
+    celestial: { ground: ["#e9e7f5", "#d9d6ea"], path: ["#f6ebc4", "#eadbaa"], wall: ["#cfcbe6", "#b6b1d4"], glow: "#ffe08a", style: "tiles", deco: "celestial" },
+    shadow: { ground: ["#433f56", "#38344b"], path: ["#524d68", "#47425c"], wall: ["#2c283c", "#221f30"], glow: "#b98aff", style: "tiles", deco: "shadow" },
+    astral: { ground: ["#221d46", "#1b173a"], path: ["#342f66", "#2b2756"], wall: ["#17132f", "#110e25"], glow: "#8ab0ff", style: "space", deco: "astral" }
+  };
+  var BF_WALL_Y = 106, BF_RAMP_Y = 604;
+  var bfArenaCache = null;
+  function bfRng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = a + 0x6d2b79f5 >>> 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  // a colour a little lighter (k > 0) or darker (k < 0)
+  function bfShade(hex, k) {
+    const n = parseInt(hex.slice(1), 16), f = (v) => Math.round(Math.max(0, Math.min(255, k > 0 ? v + (255 - v) * k : v * (1 + k))));
+    return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`;
+  }
+  // the road's half width at height y: it winds a little on its way down
+  function bfPathX(y) {
+    return BF_W / 2 + Math.sin(y / 90) * 14;
+  }
+  function bfPathW(y) {
+    return 66 + Math.sin(y / 60 + 1) * 6;
+  }
+  function bfStone(c, x, y, w, h, top, side, r = 4) {
+    c.fillStyle = side;
+    rr(c, x, y, w, h, r);
+    c.fill();
+    c.fillStyle = top;
+    rr(c, x, y, w, h - 3, r);
+    c.fill();
+    c.strokeStyle = "rgba(20,12,24,.55)";
+    c.lineWidth = 1.4;
+    rr(c, x, y, w, h, r);
+    c.stroke();
+    c.fillStyle = "rgba(255,255,255,.16)";
+    rr(c, x + 2, y + 1.5, w - 4, 2.5, 1.5);
+    c.fill();
+  }
+  function bfArenaGround(c, T, R, X0, Y0, X1, Y1) {
+    const [g0, g1] = T.ground;
+    const gr = c.createLinearGradient(0, BF_WALL_Y, 0, BF_RAMP_Y);
+    gr.addColorStop(0, bfShade(g1, -0.12));
+    gr.addColorStop(0.45, g0);
+    gr.addColorStop(1, g1);
+    c.fillStyle = gr;
+    c.fillRect(X0, BF_WALL_Y, X1 - X0, BF_RAMP_Y - BF_WALL_Y + 4);
+    if (T.style === "grass") {
+      // soft patches of lighter and darker grass, then tufts
+      for (let i = 0; i < 90; i++) {
+        const x = X0 + R() * (X1 - X0), y = BF_WALL_Y + R() * (BF_RAMP_Y - BF_WALL_Y), r = 14 + R() * 30;
+        c.fillStyle = R() < 0.5 ? "rgba(255,255,200,.07)" : "rgba(20,50,10,.08)";
+        c.beginPath();
+        c.ellipse(x, y, r * 1.5, r, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.lineCap = "round";
+      for (let i = 0; i < 260; i++) {
+        const x = X0 + R() * (X1 - X0), y = BF_WALL_Y + 10 + R() * (BF_RAMP_Y - BF_WALL_Y - 10), s = 3 + R() * 4;
+        c.strokeStyle = R() < 0.5 ? bfShade(g0, 0.22) : bfShade(g1, -0.22);
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.moveTo(x - s * 0.6, y);
+        c.lineTo(x - s * 0.9, y - s);
+        c.moveTo(x, y);
+        c.lineTo(x, y - s * 1.3);
+        c.moveTo(x + s * 0.6, y);
+        c.lineTo(x + s * 0.9, y - s);
+        c.stroke();
+      }
+    } else if (T.style === "sand") {
+      c.lineCap = "round";
+      for (let i = 0; i < 46; i++) {
+        const x = X0 + R() * (X1 - X0), y = BF_WALL_Y + 12 + R() * (BF_RAMP_Y - BF_WALL_Y - 12), w = 30 + R() * 50;
+        c.strokeStyle = "rgba(150,100,40,.18)";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(x - w / 2, y);
+        c.quadraticCurveTo(x, y - 7, x + w / 2, y);
+        c.stroke();
+        c.strokeStyle = "rgba(255,250,220,.25)";
+        c.beginPath();
+        c.moveTo(x - w / 2 + 4, y - 3);
+        c.quadraticCurveTo(x, y - 10, x + w / 2 - 4, y - 3);
+        c.stroke();
+      }
+      for (let i = 0; i < 400; i++) {
+        c.fillStyle = R() < 0.5 ? "rgba(140,90,30,.2)" : "rgba(255,255,230,.3)";
+        c.fillRect(X0 + R() * (X1 - X0), BF_WALL_Y + R() * (BF_RAMP_Y - BF_WALL_Y), 1.6, 1.6);
+      }
+    } else if (T.style === "space") {
+      for (let i = 0; i < 40; i++) {
+        const x = X0 + R() * (X1 - X0), y = BF_WALL_Y + R() * (BF_RAMP_Y - BF_WALL_Y), r = 20 + R() * 50;
+        const ng = c.createRadialGradient(x, y, 0, x, y, r);
+        ng.addColorStop(0, R() < 0.5 ? "rgba(140,90,255,.16)" : "rgba(80,160,255,.13)");
+        ng.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = ng;
+        c.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      for (let i = 0; i < 220; i++) {
+        c.fillStyle = `rgba(255,255,255,${0.25 + R() * 0.6})`;
+        const s = R() < 0.9 ? 1.2 : 2.4;
+        c.fillRect(X0 + R() * (X1 - X0), BF_WALL_Y + R() * (BF_RAMP_Y - BF_WALL_Y), s, s);
+      }
+      // floating floor tiles, the arena's walkway through the void
+      for (let y = BF_WALL_Y + 14; y < BF_RAMP_Y; y += 46) for (let x = 6 + (y / 46 % 2) * 23; x < BF_W; x += 46) {
+        c.strokeStyle = "rgba(138,176,255,.13)";
+        c.lineWidth = 1.2;
+        rr(c, x, y, 40, 40, 6);
+        c.stroke();
+      }
+    } else {
+      // flagstones or plates in staggered rows
+      const plate = T.style === "plates", rowH = plate ? 44 : 34;
+      for (let y = BF_WALL_Y + 2, row = 0; y < BF_RAMP_Y + 4; y += rowH, row++) {
+        let x = X0 - (row % 2) * 24;
+        while (x < X1) {
+          const w = plate ? 60 : 34 + R() * 26, tone = R();
+          c.fillStyle = tone < 0.33 ? bfShade(g0, 0.05) : tone < 0.66 ? g0 : bfShade(g1, -0.04);
+          rr(c, x + 1.5, y + 1.5, w - 3, rowH - 3, plate ? 3 : 5);
+          c.fill();
+          c.fillStyle = "rgba(255,255,255,.07)";
+          rr(c, x + 3, y + 3, w - 6, 3, 2);
+          c.fill();
+          if (plate) {
+            c.fillStyle = "rgba(40,25,10,.45)";
+            for (const [px, py] of [[6, 6], [w - 8, 6], [6, rowH - 8], [w - 8, rowH - 8]]) {
+              c.beginPath();
+              c.arc(x + px, y + py, 1.8, 0, Math.PI * 2);
+              c.fill();
+            }
+          } else if (R() < 0.18) {
+            c.strokeStyle = "rgba(0,0,0,.16)";
+            c.lineWidth = 1;
+            c.beginPath();
+            c.moveTo(x + w * 0.3, y + 5);
+            c.lineTo(x + w * 0.45, y + rowH * 0.5);
+            c.lineTo(x + w * 0.38, y + rowH - 6);
+            c.stroke();
+          }
+          x += w;
+        }
+      }
+      c.fillStyle = "rgba(0,0,0,.06)";
+      c.fillRect(X0, BF_WALL_Y, X1 - X0, BF_RAMP_Y - BF_WALL_Y);
+    }
+  }
+  function bfArenaPath(c, T, R) {
+    // the road from the gate down to the camp
+    c.save();
+    c.beginPath();
+    for (let y = BF_WALL_Y - 4; y <= BF_RAMP_Y + 4; y += 8) c.lineTo(bfPathX(y) - bfPathW(y), y);
+    for (let y = BF_RAMP_Y + 4; y >= BF_WALL_Y - 4; y -= 8) c.lineTo(bfPathX(y) + bfPathW(y), y);
+    c.closePath();
+    c.fillStyle = "rgba(0,0,0,.12)";
+    c.save();
+    c.translate(0, 3);
+    c.fill();
+    c.restore();
+    c.fillStyle = T.path[1];
+    c.fill();
+    c.clip();
+    for (let y = BF_WALL_Y - 4, row = 0; y < BF_RAMP_Y + 8; y += 26, row++) {
+      const cx = bfPathX(y + 13), hw = bfPathW(y + 13) + 8;
+      let x = cx - hw - (row % 2) * 14;
+      while (x < cx + hw) {
+        const w = 24 + R() * 16;
+        c.fillStyle = R() < 0.5 ? T.path[0] : bfShade(T.path[0], -0.05);
+        rr(c, x + 1.5, y + 1.5, w - 3, 23, 6);
+        c.fill();
+        c.fillStyle = "rgba(255,255,255,.14)";
+        rr(c, x + 3.5, y + 3, w - 7, 3, 2);
+        c.fill();
+        x += w;
+      }
+    }
+    c.restore();
+    // a worn edge along both sides
+    c.strokeStyle = "rgba(40,25,20,.22)";
+    c.lineWidth = 2.5;
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      for (let y = BF_WALL_Y; y <= BF_RAMP_Y; y += 8) c.lineTo(bfPathX(y) + s * bfPathW(y), y);
+      c.stroke();
+    }
+  }
+  // one piece of side decoration, standing on (x, y)
+  function bfDeco(c, kind, x, y, s, R, T) {
+    const out = "rgba(25,15,30,.7)";
+    c.save();
+    c.translate(x, y);
+    c.scale(s, s);
+    c.lineWidth = 1.6;
+    c.strokeStyle = out;
+    const shadow = (w) => {
+      c.fillStyle = "rgba(0,0,0,.18)";
+      c.beginPath();
+      c.ellipse(0, 1, w, w * 0.32, 0, 0, Math.PI * 2);
+      c.fill();
+    };
+    const rock = (col) => {
+      shadow(15);
+      c.fillStyle = col;
+      c.beginPath();
+      c.moveTo(-14, 0);
+      c.lineTo(-11, -10);
+      c.lineTo(-2, -15);
+      c.lineTo(9, -12);
+      c.lineTo(14, -2);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = "rgba(255,255,255,.2)";
+      c.beginPath();
+      c.moveTo(-10, -9);
+      c.lineTo(-2, -13);
+      c.lineTo(4, -11);
+      c.lineTo(-4, -8);
+      c.fill();
+    };
+    const bush = (a, b2) => {
+      shadow(16);
+      for (const [bx, by, r] of [[-8, -7, 8], [7, -7, 8], [0, -12, 9]]) {
+        c.fillStyle = a;
+        c.beginPath();
+        c.arc(bx, by, r, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      }
+      c.fillStyle = b2;
+      for (const [bx, by] of [[-6, -12], [4, -15], [8, -9]]) {
+        c.beginPath();
+        c.arc(bx, by, 2.2, 0, Math.PI * 2);
+        c.fill();
+      }
+    };
+    switch (kind) {
+      case "rock": rock(bfShade(T.wall[0], -0.05)); break;
+      case "bush": bush("#4f8f38", "#ffd8e8"); break;
+      case "flower":
+        for (let i = 0; i < 4; i++) {
+          const fx = (i - 1.5) * 6, fy = -3 - (i % 2) * 4;
+          c.strokeStyle = "#3e7a2e";
+          c.beginPath();
+          c.moveTo(fx, 0);
+          c.lineTo(fx, fy);
+          c.stroke();
+          c.fillStyle = ["#ffe26a", "#ff9ac0", "#ffffff", "#c8a8ff"][i];
+          c.beginPath();
+          c.arc(fx, fy, 2.6, 0, Math.PI * 2);
+          c.fill();
+        }
+        break;
+      case "pillar":
+        shadow(14);
+        c.fillStyle = bfShade(T.wall[0], 0.08);
+        c.fillRect(-9, -34, 18, 34);
+        c.strokeRect(-9, -34, 18, 34);
+        c.fillStyle = bfShade(T.wall[0], 0.2);
+        c.fillRect(-12, -40, 24, 7);
+        c.strokeRect(-12, -40, 24, 7);
+        c.fillStyle = "rgba(0,0,0,.14)";
+        c.fillRect(3, -34, 6, 34);
+        c.fillStyle = "#6aa84a";
+        c.beginPath();
+        c.ellipse(-4, -40, 9, 3.5, 0, 0, Math.PI * 2);
+        c.fill();
+        break;
+      case "mushroom":
+        shadow(12);
+        c.fillStyle = "#f4ead0";
+        c.fillRect(-3.5, -12, 7, 12);
+        c.strokeRect(-3.5, -12, 7, 12);
+        c.fillStyle = R() < 0.5 ? "#d84a6a" : "#9a5ad8";
+        c.beginPath();
+        c.ellipse(0, -13, 12, 8, 0, Math.PI, 0);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.fillStyle = "#fff";
+        for (const [mx, my] of [[-5, -16], [3, -18], [6, -14]]) {
+          c.beginPath();
+          c.arc(mx, my, 1.8, 0, Math.PI * 2);
+          c.fill();
+        }
+        break;
+      case "fern":
+        c.strokeStyle = "#2f6a28";
+        c.lineWidth = 2.2;
+        for (const a of [-0.9, -0.4, 0.1, 0.6, 1.0]) {
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.quadraticCurveTo(Math.sin(a) * 10, -12, Math.sin(a) * 18, -14 + Math.abs(a) * 6);
+          c.stroke();
+        }
+        break;
+      case "lily":
+        c.fillStyle = "rgba(60,140,170,.35)";
+        c.beginPath();
+        c.ellipse(0, -2, 22, 9, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "#5fae4a";
+        c.beginPath();
+        c.moveTo(0, -3);
+        c.arc(0, -3, 9, 0.4, Math.PI * 2 - 0.2);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.fillStyle = "#ffb0d0";
+        c.beginPath();
+        c.arc(4, -6, 3, 0, Math.PI * 2);
+        c.fill();
+        break;
+      case "puddle":
+        c.fillStyle = "rgba(70,160,200,.35)";
+        c.beginPath();
+        c.ellipse(0, 0, 24, 9, 0, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = "rgba(255,255,255,.5)";
+        c.beginPath();
+        c.ellipse(-4, -2, 10, 3, 0, Math.PI * 1.1, Math.PI * 1.7);
+        c.stroke();
+        break;
+      case "pot":
+        shadow(11);
+        c.fillStyle = "#c8743a";
+        c.beginPath();
+        c.moveTo(-5, -22);
+        c.lineTo(5, -22);
+        c.quadraticCurveTo(14, -12, 8, 0);
+        c.lineTo(-8, 0);
+        c.quadraticCurveTo(-14, -12, -5, -22);
+        c.fill();
+        c.stroke();
+        c.fillStyle = "#2a4a8a";
+        c.fillRect(-10, -12, 20, 3);
+        break;
+      case "cactus":
+        shadow(10);
+        c.fillStyle = "#5aa84a";
+        rr(c, -5, -28, 10, 28, 5);
+        c.fill();
+        c.stroke();
+        rr(c, 4, -20, 9, 6, 3);
+        c.fill();
+        rr(c, 9, -26, 5, 11, 2.5);
+        c.fill();
+        c.stroke();
+        break;
+      case "lava":
+        c.fillStyle = "rgba(255,120,30,.5)";
+        c.strokeStyle = "#ffb040";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(-20, 0);
+        c.lineTo(-8, -3);
+        c.lineTo(-2, 2);
+        c.lineTo(8, -2);
+        c.lineTo(20, 1);
+        c.stroke();
+        c.lineWidth = 5;
+        c.strokeStyle = "rgba(255,120,30,.25)";
+        c.stroke();
+        break;
+      case "ember":
+        rock("#3a3036");
+        c.fillStyle = "#ff8a2a";
+        c.beginPath();
+        c.moveTo(-6, -9);
+        c.lineTo(0, -4);
+        c.lineTo(6, -10);
+        c.lineWidth = 2;
+        c.strokeStyle = "#ff9a3a";
+        c.stroke();
+        break;
+      case "crystal":
+        shadow(12);
+        for (const [cx2, h, w, a] of [[-6, 26, 7, -0.25], [4, 34, 8, 0.1], [11, 18, 6, 0.4]]) {
+          c.save();
+          c.translate(cx2, 0);
+          c.rotate(a);
+          c.fillStyle = R() < 0.5 ? "#b88aff" : "#7ad8ff";
+          c.beginPath();
+          c.moveTo(-w / 2, 0);
+          c.lineTo(-w / 2, -h * 0.75);
+          c.lineTo(0, -h);
+          c.lineTo(w / 2, -h * 0.75);
+          c.lineTo(w / 2, 0);
+          c.closePath();
+          c.fill();
+          c.stroke();
+          c.fillStyle = "rgba(255,255,255,.35)";
+          c.fillRect(-w / 2 + 1.5, -h * 0.72, 2, h * 0.6);
+          c.restore();
+        }
+        break;
+      case "gear": {
+        c.fillStyle = "rgba(0,0,0,.16)";
+        c.beginPath();
+        c.arc(1, 1, 15, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "#c89a4a";
+        c.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const a = i / 16 * Math.PI * 2, r = i % 2 ? 11 : 14;
+          c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.fillStyle = "#6a4a2a";
+        c.beginPath();
+        c.arc(0, 0, 4, 0, Math.PI * 2);
+        c.fill();
+        break;
+      }
+      case "pipe":
+        shadow(14);
+        c.fillStyle = "#a87a44";
+        c.fillRect(-14, -8, 28, 8);
+        c.strokeRect(-14, -8, 28, 8);
+        c.fillStyle = "#c89a5a";
+        c.fillRect(-4, -26, 8, 20);
+        c.strokeRect(-4, -26, 8, 20);
+        c.fillRect(-6, -28, 12, 4);
+        break;
+      case "cloud":
+        c.fillStyle = "rgba(255,255,255,.75)";
+        for (const [cx2, cy, r] of [[-10, -4, 9], [0, -8, 11], [11, -4, 8]]) {
+          c.beginPath();
+          c.arc(cx2, cy, r, 0, Math.PI * 2);
+          c.fill();
+        }
+        break;
+      case "goldpillar":
+        shadow(13);
+        c.fillStyle = "#f4f2fc";
+        c.fillRect(-8, -36, 16, 36);
+        c.strokeRect(-8, -36, 16, 36);
+        c.fillStyle = "#f0c85a";
+        c.fillRect(-11, -42, 22, 6);
+        c.strokeRect(-11, -42, 22, 6);
+        c.fillRect(-11, -3, 22, 4);
+        c.fillStyle = "rgba(120,110,170,.15)";
+        c.fillRect(2, -36, 6, 36);
+        break;
+      case "grave":
+        shadow(11);
+        c.fillStyle = "#6e6a84";
+        c.beginPath();
+        c.moveTo(-9, 0);
+        c.lineTo(-9, -16);
+        c.arc(0, -16, 9, Math.PI, 0);
+        c.lineTo(9, 0);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.strokeStyle = "rgba(20,10,30,.5)";
+        c.beginPath();
+        c.moveTo(0, -20);
+        c.lineTo(0, -10);
+        c.moveTo(-4, -16);
+        c.lineTo(4, -16);
+        c.stroke();
+        break;
+      case "candle":
+        c.fillStyle = "#e8e0c8";
+        for (const [cx2, h] of [[-5, 10], [2, 14], [8, 8]]) {
+          c.fillRect(cx2 - 2, -h, 4, h);
+          c.fillStyle = "rgba(185,138,255,.5)";
+          c.beginPath();
+          c.arc(cx2, -h - 3, 4, 0, Math.PI * 2);
+          c.fill();
+          c.fillStyle = "#e8e0c8";
+        }
+        break;
+      case "rune":
+        c.strokeStyle = "rgba(138,176,255,.45)";
+        c.lineWidth = 1.5;
+        c.beginPath();
+        c.ellipse(0, 0, 20, 8, 0, 0, Math.PI * 2);
+        c.stroke();
+        c.beginPath();
+        c.ellipse(0, 0, 13, 5, 0, 0, Math.PI * 2);
+        c.stroke();
+        break;
+      case "shard":
+        c.fillStyle = "#4a3a8a";
+        c.beginPath();
+        c.moveTo(-8, 0);
+        c.lineTo(-3, -18);
+        c.lineTo(5, -12);
+        c.lineTo(8, 0);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.fillStyle = "#ffe08a";
+        c.beginPath();
+        c.arc(-1, -8, 1.6, 0, Math.PI * 2);
+        c.fill();
+        break;
+    }
+    c.restore();
+  }
+  var BF_DECO = {
+    ruins: ["rock", "bush", "flower", "pillar", "flower"], flora: ["mushroom", "fern", "bush", "mushroom", "flower"],
+    aqua: ["lily", "puddle", "rock", "lily"], sand: ["pot", "cactus", "rock", "pot"], forge: ["ember", "rock", "ember", "lava"],
+    crystal: ["crystal", "rock", "crystal"], clock: ["gear", "pipe", "gear"], celestial: ["cloud", "goldpillar", "cloud"],
+    shadow: ["grave", "candle", "rock", "grave"], astral: ["shard", "rune", "shard"]
+  };
+  function bfArenaDeco(c, T, R, X0, Y0, X1, Y1) {
+    const kinds = BF_DECO[T.deco], items = [];
+    // along both sides of the field, clear of the road and the fighting space in the middle
+    for (let y = BF_WALL_Y + 30; y < BF_RAMP_Y - 8; y += 34 + R() * 26) {
+      for (const side of [-1, 1]) {
+        if (R() < 0.3) continue;
+        const x = side < 0 ? X0 + 8 + R() * (30 - X0 * 0.6) : X1 - 8 - R() * (30 + (X1 - BF_W) * 0.6);
+        items.push([kinds[Math.floor(R() * kinds.length)], x, y, 0.8 + R() * 0.45]);
+      }
+    }
+    // a few flat ones out in the field
+    for (let i = 0; i < 7; i++) {
+      const flat = { grass: "flower", sand: "rock", tiles: null, plates: "gear", space: "rune" }[T.style] ?? (T.deco === "aqua" ? "puddle" : T.deco === "forge" && i < 3 ? "lava" : null);
+      if (!flat) break;
+      const y = BF_WALL_Y + 60 + R() * (BF_RAMP_Y - BF_WALL_Y - 100), x = 60 + R() * (BF_W - 120);
+      if (Math.abs(x - bfPathX(y)) < bfPathW(y) + 10) continue;
+      items.push([flat, x, y, 0.7 + R() * 0.3]);
+    }
+    items.sort((a, b2) => a[2] - b2[2]);
+    for (const [k, x, y, s] of items) bfDeco(c, k, x, y, s, R, T);
+  }
+  // the fortress wall across the top, with the arch the gate opens in
+  function bfArenaWall(c, T, R, X0, Y0, X1) {
+    const [w0, w1] = T.wall, top = Math.min(Y0, -10);
+    c.fillStyle = bfShade(w1, -0.35);
+    c.fillRect(X0, top, X1 - X0, BF_WALL_Y - top);
+    // block courses, lighter toward the ground
+    for (let y = BF_WALL_Y - 24, row = 0; y > top - 24; y -= 22, row++) {
+      let x = X0 - (row % 2) * 20;
+      const dark = Math.min(0.16, row * 0.04);
+      while (x < X1) {
+        const w = 34 + R() * 18;
+        bfStone(c, x + 1, y + 1, w - 2, 20, bfShade(R() < 0.5 ? w0 : bfShade(w0, -0.04), -dark), bfShade(w1, -dark - 0.1), 3);
+        x += w;
+      }
+    }
+    // a heavier base course and its shadow on the ground
+    for (let x = X0 - 10; x < X1; x += 44) bfStone(c, x + 1, BF_WALL_Y - 2, 42, 14, bfShade(w0, 0.06), w1, 3);
+    const sh = c.createLinearGradient(0, BF_WALL_Y + 12, 0, BF_WALL_Y + 40);
+    sh.addColorStop(0, "rgba(0,0,0,.28)");
+    sh.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = sh;
+    c.fillRect(X0, BF_WALL_Y + 12, X1 - X0, 28);
+    // the arch: two towers and a ring of wedge stones around a dark opening
+    const gx = BF_GATE.x, gy = BF_GATE.y + 4;
+    for (const s of [-1, 1]) {
+      const tx = gx + s * 74;
+      for (let y = BF_WALL_Y - 4; y > -40; y -= 20) bfStone(c, tx - 17, y - 18, 34, 20, bfShade(w0, 0.12), w1, 3);
+      bfStone(c, tx - 22, -46, 44, 14, bfShade(w0, 0.18), w1, 3);
+    }
+    c.save();
+    c.beginPath();
+    c.moveTo(gx - 50, BF_WALL_Y + 8);
+    c.lineTo(gx - 50, gy);
+    c.arc(gx, gy, 50, Math.PI, 0);
+    c.lineTo(gx + 50, BF_WALL_Y + 8);
+    c.closePath();
+    const op = c.createLinearGradient(0, gy - 50, 0, BF_WALL_Y);
+    op.addColorStop(0, "#07040d");
+    op.addColorStop(1, "#1a1024");
+    c.fillStyle = op;
+    c.fill();
+    c.restore();
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI + i / 10 * Math.PI, a2 = a + Math.PI / 10 * 0.92;
+      c.beginPath();
+      c.arc(gx, gy, 66, a - 0.02, a2 - 0.02);
+      c.arc(gx, gy, 50, a2 - 0.02, a - 0.02, true);
+      c.closePath();
+      c.fillStyle = i === 5 ? bfShade(w0, 0.32) : bfShade(w0, 0.16);
+      c.fill();
+      c.strokeStyle = "rgba(20,12,24,.6)";
+      c.lineWidth = 1.4;
+      c.stroke();
+    }
+    for (const s of [-1, 1]) {
+      for (let y = gy; y < BF_WALL_Y + 6; y += 17) bfStone(c, gx + s * 58 - 8, y, 16, 17, bfShade(w0, 0.14), w1, 2);
+    }
+    // keystone gem in the map's colour
+    c.fillStyle = T.glow;
+    c.beginPath();
+    c.moveTo(gx, gy - 64);
+    c.lineTo(gx + 6, gy - 57);
+    c.lineTo(gx, gy - 50);
+    c.lineTo(gx - 6, gy - 57);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "rgba(20,12,24,.7)";
+    c.stroke();
+    // banners on the wall
+    for (const bx of [gx - 134, gx + 134]) {
+      c.fillStyle = "rgba(0,0,0,.25)";
+      c.fillRect(bx - 15, 20, 32, 56);
+      c.fillStyle = "#7a2a3a";
+      c.beginPath();
+      c.moveTo(bx - 16, 16);
+      c.lineTo(bx + 16, 16);
+      c.lineTo(bx + 16, 70);
+      c.lineTo(bx, 80);
+      c.lineTo(bx - 16, 70);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(20,8,14,.7)";
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.fillStyle = T.glow;
+      c.beginPath();
+      c.arc(bx, 42, 7, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#c8a050";
+      c.fillRect(bx - 19, 13, 38, 5);
+    }
+    // braziers either side of the arch (their fire is drawn live)
+    for (const s of [-1, 1]) {
+      const bx = gx + s * 102, by = BF_WALL_Y + 2;
+      c.fillStyle = "rgba(0,0,0,.25)";
+      c.beginPath();
+      c.ellipse(bx, by + 4, 14, 4, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#3a2e34";
+      c.fillRect(bx - 3, by - 20, 6, 22);
+      c.fillStyle = "#5a4a50";
+      c.beginPath();
+      c.moveTo(bx - 13, by - 26);
+      c.lineTo(bx + 13, by - 26);
+      c.lineTo(bx + 8, by - 16);
+      c.lineTo(bx - 8, by - 16);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(20,12,24,.7)";
+      c.stroke();
+    }
+  }
+  // your camp: a rampart along the bottom, tents behind it
+  function bfArenaCamp(c, T, R, X0, X1, Y1) {
+    const y = BF_RAMP_Y, bottom = Math.max(Y1, BF_H + 10);
+    c.fillStyle = "#3c4a2e";
+    c.fillRect(X0, y + 30, X1 - X0, bottom - y);
+    const cg = c.createLinearGradient(0, y + 30, 0, bottom);
+    cg.addColorStop(0, "#5a6e40");
+    cg.addColorStop(1, "#34422a");
+    c.fillStyle = cg;
+    c.fillRect(X0, y + 30, X1 - X0, bottom - y);
+    // tents, only where the screen is taller than the field
+    for (let x = X0 + 30; x < X1; x += 84) {
+      const ty = y + 78 + (x * 7 % 13);
+      if (ty > bottom) break;
+      c.fillStyle = "rgba(0,0,0,.2)";
+      c.beginPath();
+      c.ellipse(x, ty + 2, 28, 6, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = x / 84 % 2 < 1 ? "#4a78d8" : "#e8e4d8";
+      c.beginPath();
+      c.moveTo(x - 26, ty);
+      c.lineTo(x, ty - 30);
+      c.lineTo(x + 26, ty);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(20,20,40,.6)";
+      c.lineWidth = 1.5;
+      c.stroke();
+      c.fillStyle = "#1e2a48";
+      c.beginPath();
+      c.moveTo(x - 6, ty);
+      c.lineTo(x, ty - 14);
+      c.lineTo(x + 6, ty);
+      c.fill();
+    }
+    // the rampart: a stone wall with merlons
+    c.fillStyle = "rgba(0,0,0,.22)";
+    c.fillRect(X0, y - 10, X1 - X0, 8);
+    for (let x = X0 - 8, i = 0; x < X1; x += 40, i++) bfStone(c, x + 1, y + 2, 38, 30, "#7a88b8", "#56628e", 3);
+    for (let x = X0 + 4; x < X1; x += 30) bfStone(c, x, y - 9, 20, 13, "#8e9cca", "#5a6692", 2.5);
+    // a gatehouse plate in the middle, for the camp's name and health
+    bfStone(c, BF_W / 2 - 74, y + 4, 148, 26, "#4a5a94", "#34427a", 6);
+    for (const bx of [24, BF_W - 24]) {
+      c.fillStyle = "#c8a050";
+      c.fillRect(bx - 1.5, y - 40, 3, 44);
+      c.fillStyle = "#3a6ad8";
+      c.beginPath();
+      c.moveTo(bx + 1.5, y - 40);
+      c.lineTo(bx + 24, y - 34);
+      c.lineTo(bx + 1.5, y - 26);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(10,20,50,.6)";
+      c.lineWidth = 1.2;
+      c.stroke();
+    }
+  }
+  // the arena picture for the canvas as it is now (made again when the board or the size changes)
+  function bfArena() {
+    const v = bfView, key = `${bf.board}|${bfCv.width}|${bfCv.height}`;
+    if (bfArenaCache?.key === key) return bfArenaCache.cv;
+    const cv = document.createElement("canvas");
+    cv.width = bfCv.width;
+    cv.height = bfCv.height;
+    const c = cv.getContext("2d"), T = BF_THEME[bf.board] ?? BF_THEME.ruins, R = bfRng(BF_GATES.indexOf(bf.board) * 7919 + 17);
+    c.setTransform(v.dpr * v.k, 0, 0, v.dpr * v.k, v.dpr * v.ox, v.dpr * v.oy);
+    const X0 = -v.ox / v.k - 2, Y0 = -v.oy / v.k - 2, X1 = BF_W + v.ox / v.k + 2, Y1 = BF_H + v.oy / v.k + 2;
+    bfArenaGround(c, T, R, X0, Y0, X1, Y1);
+    bfArenaPath(c, T, R);
+    bfArenaDeco(c, T, R, X0, Y0, X1, Y1);
+    bfArenaWall(c, T, R, X0, Y0, X1);
+    bfArenaCamp(c, T, R, X0, X1, Y1);
+    // a soft vignette keeps the eye on the middle
+    const vg = c.createRadialGradient(BF_W / 2, BF_H * 0.52, BF_H * 0.3, BF_W / 2, BF_H * 0.52, BF_H * 0.78);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(8,4,18,.32)");
+    c.fillStyle = vg;
+    c.fillRect(X0, Y0, X1 - X0, Y1 - Y0);
+    bfArenaCache = { key, cv };
+    return cv;
+  }
+  // the live parts: the portal swirl, the braziers' fire and a few drifting motes
+  function bfArenaLive(c, t2) {
+    const T = BF_THEME[bf.board] ?? BF_THEME.ruins, gx = BF_GATE.x + (bf.gateShake > 0 ? Math.sin(t2 * 60) * 3 : 0), gy = BF_GATE.y + 4;
+    c.save();
+    c.beginPath();
+    c.moveTo(gx - 49, BF_WALL_Y + 6);
+    c.lineTo(gx - 49, gy);
+    c.arc(gx, gy, 49, Math.PI, 0);
+    c.lineTo(gx + 49, BF_WALL_Y + 6);
+    c.closePath();
+    c.clip();
+    const pg = c.createRadialGradient(gx, gy + 14, 4, gx, gy + 14, 62);
+    pg.addColorStop(0, "#ffffff");
+    pg.addColorStop(0.18, T.glow);
+    pg.addColorStop(1, "rgba(10,5,20,.2)");
+    c.fillStyle = pg;
+    c.fillRect(gx - 50, gy - 52, 100, 110);
+    c.lineCap = "round";
+    for (let i = 0; i < 4; i++) {
+      c.strokeStyle = i % 2 ? "rgba(255,255,255,.45)" : "rgba(10,5,25,.35)";
+      c.lineWidth = 4;
+      c.beginPath();
+      const a0 = t2 * 1.6 + i * Math.PI / 2;
+      for (let k = 0; k <= 20; k++) {
+        const a = a0 + k * 0.28, r = 4 + k * 2.2;
+        c.lineTo(gx + Math.cos(a) * r, gy + 14 + Math.sin(a) * r * 0.9);
+      }
+      c.stroke();
+    }
+    c.restore();
+    for (const s of [-1, 1]) {
+      const bx = gx + s * 102, by = BF_WALL_Y - 24, f = 1 + Math.sin(t2 * 11 + s) * 0.12;
+      const fg = c.createRadialGradient(bx, by, 2, bx, by, 30);
+      fg.addColorStop(0, T.glow + "aa");
+      fg.addColorStop(1, T.glow + "00");
+      c.fillStyle = fg;
+      c.fillRect(bx - 30, by - 30, 60, 60);
+      c.fillStyle = "#ffb03a";
+      c.beginPath();
+      c.moveTo(bx - 9, by + 2);
+      c.quadraticCurveTo(bx - 8, by - 14 * f, bx, by - 20 * f);
+      c.quadraticCurveTo(bx + 8, by - 14 * f, bx + 9, by + 2);
+      c.closePath();
+      c.fill();
+      c.fillStyle = "#fff2b0";
+      c.beginPath();
+      c.moveTo(bx - 4, by + 2);
+      c.quadraticCurveTo(bx, by - 11 * f, bx + 4, by + 2);
+      c.fill();
+    }
+    // motes: embers, petals, bubbles or stars, by map
+    const col = { forge: "#ffa040", flora: "#c8ff8a", aqua: "rgba(255,255,255,.8)", celestial: "#fff4c0", shadow: "#c8a8ff", astral: "#ffffff", crystal: "#d8b8ff", sand: "#fff0c0", clock: "#ffd88a", ruins: "#e8ffb8" }[bf.board] ?? "#fff";
+    c.fillStyle = col;
+    for (let i = 0; i < 14; i++) {
+      const p = (t2 * 0.05 + i * 0.0713) % 1, x = (i * 97.3 % BF_W) + Math.sin(t2 + i) * 10, y = BF_RAMP_Y - p * (BF_RAMP_Y - BF_WALL_Y);
+      c.globalAlpha = Math.sin(p * Math.PI) * 0.55;
+      c.beginPath();
+      c.arc(x, y, 1.6 + (i % 3) * 0.5, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+  }
   function bfRender(t2) {
     const c = bfCtx, b = bf.board, B = BOARDS[b], v = bfView;
-    c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
-    c.fillStyle = "#120c22";
-    c.fillRect(0, 0, bfCv.width, bfCv.height);
+    // the painted arena fills the whole canvas; the live parts go on top
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(bfArena(), 0, 0);
     c.setTransform(v.dpr * v.k, 0, 0, v.dpr * v.k, v.dpr * v.ox, v.dpr * v.oy);
-    const im = bfMap(b), [ix0, iy0, ix1, iy1] = B.inner ?? [214, 258, 744, 850];
-    if (im.complete && im.naturalWidth) c.drawImage(im, ix0 - 40, iy0 - 52, ix1 - ix0 + 70, iy1 - iy0 + 86, 0, 0, BF_W, BF_H);
-    const sh = c.createLinearGradient(0, 0, 0, BF_H);
-    sh.addColorStop(0, "rgba(10,5,20,.45)");
-    sh.addColorStop(0.2, "rgba(10,5,20,0)");
-    sh.addColorStop(0.85, "rgba(10,5,20,0)");
-    sh.addColorStop(1, "rgba(10,5,20,.4)");
-    c.fillStyle = sh;
-    c.fillRect(0, 0, BF_W, BF_H);
+    bfArenaLive(c, t2);
     // the dungeon gate
     {
-      const g = bfGateArt(b), w = 104, gx = BF_GATE.x + (bf.gateShake > 0 ? Math.sin(t2 * 60) * 3 : 0), gy = BF_GATE.y;
-      const col = B.portalCol ?? "#ff8a4a";
+      const gx = BF_GATE.x + (bf.gateShake > 0 ? Math.sin(t2 * 60) * 3 : 0), gy = BF_GATE.y;
       c.save();
-      const glow = c.createRadialGradient(gx, gy, 8, gx, gy, 90);
-      glow.addColorStop(0, col + "88");
-      glow.addColorStop(1, col + "00");
-      c.fillStyle = glow;
-      c.beginPath();
-      c.arc(gx, gy, 90, 0, Math.PI * 2);
-      c.fill();
-      if (g) c.drawImage(g, gx - w / 2, gy - w * 0.62, w, w * 1.17);
       const f = Math.max(0, bf.gateHp / bf.gateMax);
       if (f < 0.66) {
         c.strokeStyle = "rgba(20,8,10,.85)";
@@ -20085,42 +21261,58 @@
         }
       }
       c.restore();
-      bfText(c, bf.gateOpen ? `DUNGEON GATE \xB7 ${Math.ceil(f * 100)}%` : "DUNGEON GATE", BF_GATE.x, gy + 56, 11, bf.gateOpen ? "#ffd24a" : "#ffd0b0");
-      bfBar(c, BF_GATE.x - 60, gy + 64, 120, 7, f, bf.gateOpen ? "#ffb02e" : "#ff5a5a");
+      bfText(c, bf.gateOpen ? `DUNGEON GATE \xB7 ${Math.ceil(f * 100)}%` : "DUNGEON GATE", BF_GATE.x, BF_WALL_Y + 18, 11, bf.gateOpen ? "#ffd24a" : "#ffe6d0");
+      bfBar(c, BF_GATE.x - 50, BF_WALL_Y + 27, 100, 6, f, bf.gateOpen ? "#ffb02e" : "#ff5a5a");
     }
-    // camp wall along the bottom
-    c.fillStyle = "rgba(40,70,140,.6)";
-    c.fillRect(0, BF_CAMP, BF_W, BF_H - BF_CAMP);
-    c.fillStyle = "#6a8ad8";
-    for (let x = 6; x < BF_W; x += 26) c.fillRect(x, BF_CAMP - 6, 16, 8);
-    bfText(c, "YOUR CAMP", 52, BF_CAMP + 11, 10, "#cfe0ff");
-    bfBar(c, 96, BF_CAMP + 7, 120, 7, bf.camp / bf.campMax, "#5fb0ff");
+    // the camp's name and health on the rampart's plate
+    bfText(c, "YOUR CAMP", BF_W / 2, BF_RAMP_Y + 12, 10, "#e4ecff");
+    bfBar(c, BF_W / 2 - 60, BF_RAMP_Y + 20, 120, 6, bf.camp / bf.campMax, "#5fb0ff");
     if (bf.phase === "prep") {
-      c.save();
-      c.fillStyle = "rgba(255,70,60,.08)";
-      rr(c, 14, 112, BF_W - 28, 200, 14);
-      c.fill();
-      c.setLineDash([8, 6]);
-      c.lineWidth = 2;
-      c.strokeStyle = "rgba(255,120,100,.55)";
-      c.stroke();
-      c.restore();
-      bfText(c, bf.wave <= BF_WAVES ? `WAVE ${bf.wave}: the gate will send` : "", BF_W / 2, 136, 13, "#ffb3a0");
-      wrapText(c, bf.waveText, BF_W / 2, 164, BF_W - 60, 18, 12, "#ffe0c8");
-      bfText(c, "\u25BC drag heroes to set your formation \u25BC", BF_W / 2, 290, 11, "#ffd7a0", 700);
-      for (let i = 0; i < 12; i++) {
-        const p = bfSlotXY(i);
+      // what the next wave brings, on a card under the gate
+      if (bf.wave <= BF_WAVES) {
         c.save();
-        rr(c, p.x - 44, p.y - 46, 88, 72, 10);
-        c.fillStyle = i === bf.sel ? "rgba(255,220,120,.22)" : "rgba(20,10,40,.22)";
+        c.font = "700 12px Fredoka, system-ui, sans-serif";
+        const lines = [];
+        let line = "";
+        for (const w of bf.waveText.split(" ")) {
+          if (c.measureText(line + " " + w).width > 300 && line) {
+            lines.push(line);
+            line = w;
+          } else line = line ? line + " " + w : w;
+        }
+        if (line) lines.push(line);
+        const ch = 40 + lines.length * 16, cy = 152;
+        c.fillStyle = "rgba(0,0,0,.25)";
+        rr(c, 42, cy + 3, BF_W - 84, ch, 14);
         c.fill();
-        c.lineWidth = i === bf.sel ? 3 : 2;
-        c.strokeStyle = i === bf.sel ? "#ffd24a" : i < 4 ? "rgba(120,200,255,.6)" : "rgba(255,255,255,.3)";
-        if (i !== bf.sel) c.setLineDash([6, 5]);
+        c.fillStyle = "rgba(22,12,40,.82)";
+        rr(c, 42, cy, BF_W - 84, ch, 14);
+        c.fill();
+        c.strokeStyle = "#ffc83a";
+        c.lineWidth = 2;
         c.stroke();
         c.restore();
-        if (i === 0) bfText(c, "FRONT", p.x - 26, p.y - 38, 9, "#a8dcff");
-        if (i === 8) bfText(c, "BACK", p.x - 28, p.y - 38, 9, "#ffe9a8");
+        bfText(c, bf.wave === BF_WAVES ? `WAVE ${bf.wave} OF ${BF_WAVES} \xB7 THE GUARDIAN` : `WAVE ${bf.wave} OF ${BF_WAVES}`, BF_W / 2, cy + 17, 13, "#ffd24a");
+        lines.forEach((l, k) => bfText(c, l, BF_W / 2, cy + 36 + k * 16, 12, "#f0e6ff", 700));
+      }
+      // the formation: soft tiles on the ground, the front row tinted blue
+      for (let i = 0; i < 12; i++) {
+        const p = bfSlotXY(i), sel = i === bf.sel, front = i < 4;
+        c.save();
+        rr(c, p.x - 42, p.y - 44, 84, 68, 12);
+        c.fillStyle = sel ? "rgba(255,220,120,.26)" : front ? "rgba(120,190,255,.14)" : "rgba(255,255,255,.1)";
+        c.fill();
+        c.lineWidth = sel ? 3 : 1.5;
+        c.strokeStyle = sel ? "#ffd24a" : front ? "rgba(160,215,255,.55)" : "rgba(255,255,255,.32)";
+        c.stroke();
+        c.restore();
+      }
+      for (const [row, label, col] of [[0, "FRONT", "#2a6ad8"], [2, "BACK", "#8a5a1a"]]) {
+        const y = BF_SLOT_Y[row] - 44;
+        c.fillStyle = col;
+        rr(c, 10, y - 8, 50, 15, 7.5);
+        c.fill();
+        bfText(c, label, 35, y, 9, "#ffffff");
       }
       const drawn = [];
       bf.slots.forEach((sl, i) => {
@@ -20132,12 +21324,13 @@
       });
       drawn.sort((a, b2) => a.y - b2.y);
       for (const d of drawn) {
-        drawHero(c, d.u.id, d.x, d.y, BF_HERO_K, t2 + d.i * 0.7 + d.k, 0, true);
+        if (bfSheetReady(d.u.id)) bfDrawSheetHero(c, { id: d.u.id, u: d.u, x: d.x, y: d.y, fv: 1, slot: d.i + d.k }, t2);
+        else drawHero(c, d.u.id, d.x, d.y, BF_HERO_K, t2 + d.i * 0.7 + d.k, 0, true);
         bfBar(c, d.x - 14, d.y + 17, 28, 4, d.u.hp / d.u.max, d.u.hp < d.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
       }
       if (bf.sel >= 0 && bf.slots[bf.sel].length) {
         const u = bf.slots[bf.sel][0], def = HERO_BY_ID[u.id], p = bfSlotXY(bf.sel);
-        bfText(c, `${def.name} \xB7 ${{ tank: "Tank", melee: "Melee", ranged: "Ranged" }[bfClass(u.id)]} \xB7 ${bf.slots[bf.sel].length}/${MAX_STACK}`, BF_W / 2, p.y - 60, 12, RARITIES[def.rarity].color);
+        bfText(c, `${def.name} ${"\u2605".repeat(u.st)} \xB7 ${{ tank: "Tank", melee: "Melee", ranged: "Ranged" }[bfClass(u.id)]} \xB7 ${bf.slots[bf.sel].length}/${MAX_STACK}`, BF_W / 2, p.y - 60, 12, BF_STAR_COL[u.st]);
       }
     }
     // boss warning zones
@@ -20170,6 +21363,7 @@
         bfText(c, (BOSS_STATUS[st]?.label ?? "HIT"), zx, zy + 16, 10, "#fff");
       }
     }
+    bfDrawPatWarn(c, t2);
     // fighters, drawn back to front
     const list = [];
     if (bf.phase === "fight") for (const h of bf.units) {
@@ -20229,8 +21423,14 @@
         const st = h.stunT > 0 ? "stun" : h.burnT > 0 ? "burn" : h.blindT > 0 ? "blind" : null;
         if (st) statusIcon(c, st, h.x, h.y - 54, 0.7, t2, st === "burn" ? "#ff8a3a" : st === "blind" ? "#e8d8b0" : "#ffe86a");
       } else {
-        const m = o.m, k = m.boss ? 2.7 : 1.35;
+        const m = o.m, k = m.boss ? 2.7 : m.mini ? 0.95 : 1.35;
+        bfDrawPatAura(c, m, k, t2);
         c.save();
+        // an attack lunges toward the target and back
+        const la = bf.t - (m.atkAt ?? -9);
+        if (!m.boss && la < 0.24) c.translate((m.ax ?? 0) * Math.sin(la / 0.24 * Math.PI) * 8, (m.ay ?? 0) * Math.sin(la / 0.24 * Math.PI) * 8);
+        // winding up: a shake
+        if (m.patWarn > 0) c.translate(Math.sin(t2 * 50) * 1.2, 0);
         c.translate(m.x, m.y);
         c.scale(k, k);
         c.translate(-m.x, -m.y);
@@ -20254,6 +21454,7 @@
         if (!m.boss) bfBar(c, m.x - 14, m.y - m.size * k - 12, 28, 4, m.hp / m.max, "#ff5a5a");
       }
     }
+    bfDrawShots(c, t2);
     // effects
     for (const f of bf.fx) {
       const q = f.t / f.life;
@@ -20277,6 +21478,27 @@
         c.beginPath();
         c.arc(-6, 0, 18, -1 + q, 1 + q);
         c.stroke();
+      } else if (f.k === "ring") {
+        c.strokeStyle = f.col;
+        c.lineWidth = 5 * (1 - q) + 1;
+        c.beginPath();
+        c.ellipse(f.x, f.y, f.r * (0.5 + q * 0.6), f.r * 0.6 * (0.5 + q * 0.6), 0, 0, Math.PI * 2);
+        c.stroke();
+        c.globalAlpha = (1 - q) * 0.2;
+        c.fillStyle = f.col;
+        c.fill();
+      } else if (f.k === "splat") {
+        c.fillStyle = f.col;
+        c.globalAlpha = (1 - q) * 0.6;
+        for (let i = 0; i < 7; i++) {
+          const a = i / 7 * Math.PI * 2 + f.x, r = f.r * (0.3 + q * 0.7);
+          c.beginPath();
+          c.ellipse(f.x + Math.cos(a) * r * 0.8, f.y + Math.sin(a) * r * 0.35, 5 * (1 - q * 0.5), 3.2 * (1 - q * 0.5), 0, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.beginPath();
+        c.ellipse(f.x, f.y, f.r * 0.55, f.r * 0.22, 0, 0, Math.PI * 2);
+        c.fill();
       } else if (f.k === "burst") {
         c.strokeStyle = f.col;
         c.lineWidth = 4 * (1 - q) + 1;
@@ -20392,7 +21614,7 @@
     q("merge").disabled = !prep || !bfCanMerge(bf.sel);
     q("heal").disabled = !prep || !bfHurt() || bf.gold < bfHealCost();
     q("merge").classList.toggle("ready", prep && bf.slots.some((sl, i) => bfCanMerge(i)));
-    set("bfhint", prep ? "Tanks in front, ranged heroes at the back. Tap a full stack of 3, then Merge." : bf.gateOpen ? "Break the gate! It keeps sending monsters until it falls." : "Drag a hero to move it out of a boss's marked zone.");
+    set("bfhint", prep ? "Tanks in front, ranged heroes at the back. Merge 3 of the same hero for a star." : bf.gateOpen ? "Break the gate! It keeps sending monsters until it falls." : "Drag a hero to move it out of a boss's marked zone.");
   }
   function bfResult() {
     const r = bf.result, el = $("bfres"), next = bf.gi + 1 < BF_GATES.length && bfOpen(bf.gi + 1);
@@ -20455,7 +21677,7 @@
     const to = bfSlotAt(p.x, p.y);
     if (to < 0 || to === d.slot) return;
     const A = bf.slots[d.slot], B = bf.slots[to];
-    if (A.length && B.length && A[0].id === B[0].id && B.length < MAX_STACK) {
+    if (A.length && B.length && A[0].id === B[0].id && A[0].st === B[0].st && B.length < MAX_STACK) {
       while (A.length && B.length < MAX_STACK) B.push(A.pop());
       play("stack");
     } else {
