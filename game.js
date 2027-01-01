@@ -19836,6 +19836,272 @@
       c.restore();
     }
   }
+  // ---------- Battlefield particles: charged heroes, skill bursts, boss hits and boss moves ----------
+  var BF_PART_MAX = 700;
+  // each hero's own colour for its charge and skill
+  var BF_HERO_COL = { paladin: "#ffd86a", duelist: "#ff6a6a", archer: "#9aff6a", frost: "#8ae0ff", foxshaman: "#ff9ae0" };
+  function bfHeroCol(h) {
+    return BF_HERO_COL[h.id] ?? RARITIES[h.def.rarity].color;
+  }
+  // one particle: kind dot | spark | star | chip | smoke | plus | ember | home
+  function bfPart(o) {
+    if (!bf.parts) bf.parts = [];
+    if (bf.parts.length >= BF_PART_MAX) return;
+    bf.parts.push(Object.assign({ x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 0, t: 0, life: 0.6, r: 2.5, col: "#fff", kind: "dot", rot: Math.random() * 6.3, spin: 0 }, o));
+  }
+  function bfBurstParts(x, y, n, col, o = {}) {
+    const sp = o.speed ?? 120;
+    for (let i = 0; i < n; i++) {
+      const a = o.a0 !== void 0 ? o.a0 + (Math.random() - 0.5) * (o.spread ?? 1) : Math.random() * Math.PI * 2;
+      const v = sp * (0.35 + Math.random() * 0.75);
+      bfPart({ x: x + (Math.random() - 0.5) * (o.jit ?? 6), y: y + (Math.random() - 0.5) * (o.jit ?? 6), vx: Math.cos(a) * v, vy: Math.sin(a) * v * (o.flat ?? 0.7) + (o.up ?? 0), g: o.g ?? 0, drag: o.drag ?? 2.5, life: (o.life ?? 0.55) * (0.7 + Math.random() * 0.6), r: (o.r ?? 2.6) * (0.6 + Math.random() * 0.8), col: Array.isArray(col) ? col[i % col.length] : col, kind: o.kind ?? "dot", spin: (Math.random() - 0.5) * 12 });
+    }
+  }
+  function bfShake(s) {
+    bf.shake = Math.max(bf.shake ?? 0, s);
+  }
+  // a jagged lightning bolt from the sky onto (x, y)
+  function bfLightning(x, y, col) {
+    const pts = [];
+    let px = x + (Math.random() - 0.5) * 30;
+    for (let i = 0; i <= 9; i++) {
+      const q = i / 9;
+      pts.push([i === 9 ? x : px + (Math.random() - 0.5) * 26, y - 230 * (1 - q)]);
+      px += (x - px) * 0.3;
+    }
+    bf.fx.push({ k: "bolt", pts, col, t: 0, life: 0.35 });
+    bfBurstParts(x, y, 16, [col, "#ffffff"], { kind: "spark", speed: 190, life: 0.4 });
+  }
+  // what keeps emitting while something lasts: charged heroes and bosses winding up a move
+  function bfEmit(dt) {
+    const k = Math.min(1, dt * 60);
+    for (const h of bf.units) {
+      if (h.u.hp <= 0) continue;
+      const every = h.def.skill.every, col = bfHeroCol(h);
+      // nearly charged: light flows in toward the hero
+      if (h.mana < every) {
+        h.fullAt = void 0;
+        if (h.mana > every * 0.7 && Math.random() < 0.35 * k) {
+          const a = Math.random() * Math.PI * 2, r = 26 + Math.random() * 12;
+          bfPart({ x: h.x + Math.cos(a) * r, y: h.y - 8 + Math.sin(a) * r * 0.8, tx: h.x, ty: h.y - 8, kind: "home", life: 0.4, r: 1.6, col, spd: 7 });
+        }
+        continue;
+      }
+      // just charged: a flash of stars
+      if (h.fullAt === void 0) {
+        h.fullAt = bf.t;
+        bfBurstParts(h.x, h.y - 10, 14, [col, "#ffffff"], { kind: "star", speed: 90, life: 0.55, r: 2.2 });
+        bf.fx.push({ k: "ring", x: h.x, y: h.y + 12, r: 30, col, t: 0, life: 0.35 });
+      }
+      if (Math.random() < 0.55 * k) {
+        const a = Math.random() * Math.PI * 2;
+        bfPart({ x: h.x + Math.cos(a) * 14, y: h.y + 14 + Math.sin(a) * 5, vx: 0, vy: -38 - Math.random() * 30, drag: 0.5, life: 0.75, r: 1.8 + Math.random() * 1.6, col, kind: Math.random() < 0.3 ? "star" : "dot" });
+      }
+    }
+    for (const m of bf.mons) {
+      if (m.hp <= 0 || !m.boss) continue;
+      const mv = BOSS_MOVES[m.type], col = mv?.[2] ?? "#ffd24a", top = m.y - m.size * 1.4;
+      if (m.mvWarn) {
+        // the move gathers: sparks stream in toward the boss
+        for (let i = 0; i < 2; i++) if (Math.random() < 0.9 * k) {
+          const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 40;
+          bfPart({ x: m.x + Math.cos(a) * r, y: top + Math.sin(a) * r * 0.7, tx: m.x, ty: top, kind: "home", life: 0.55, r: 2.2 + Math.random() * 1.5, col, spd: 7 });
+        }
+      } else if (Math.random() < 0.18 * k) {
+        // a faint aura all the time, so a boss reads as a boss
+        bfPart({ x: m.x + (Math.random() - 0.5) * m.size * 2.2, y: m.y + 8, vy: -26 - Math.random() * 20, drag: 0.3, life: 1, r: 2 + Math.random() * 2, col, kind: "ember" });
+      }
+    }
+  }
+  function bfPartsUpdate(dt) {
+    bfEmit(dt);
+    bf.shake = Math.max(0, (bf.shake ?? 0) - dt);
+    if (!bf.parts) return;
+    for (const p of bf.parts) {
+      p.t += dt;
+      if (p.kind === "home") {
+        const q = Math.min(1, dt * p.spd);
+        p.x += (p.tx - p.x) * q;
+        p.y += (p.ty - p.y) * q;
+        continue;
+      }
+      const d = Math.max(0, 1 - p.drag * dt);
+      p.vx *= d;
+      p.vy = p.vy * d + p.g * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.spin * dt;
+    }
+    bf.parts = bf.parts.filter((p) => p.t < p.life);
+  }
+  function bfStarPath(c, x, y, r, rot, pts = 4) {
+    c.beginPath();
+    for (let j = 0; j < pts * 2; j++) {
+      const a = rot + j * Math.PI / pts, rr2 = j % 2 ? r * 0.38 : r;
+      c.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2);
+    }
+    c.closePath();
+  }
+  function bfDrawParts(c) {
+    if (!bf.parts?.length) return;
+    c.save();
+    // solid bits first (rock chips, smoke), then the glowing ones added on top
+    for (const p of bf.parts) {
+      const q = p.t / p.life;
+      if (p.kind === "chip") {
+        c.globalAlpha = Math.min(1, (1 - q) * 2);
+        c.fillStyle = p.col;
+        c.save();
+        c.translate(p.x, p.y);
+        c.rotate(p.rot);
+        c.fillRect(-p.r, -p.r * 0.7, p.r * 2, p.r * 1.4);
+        c.restore();
+      } else if (p.kind === "smoke") {
+        c.globalAlpha = (1 - q) * 0.45;
+        c.fillStyle = p.col;
+        c.beginPath();
+        c.arc(p.x, p.y, p.r * (1 + q * 1.8), 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.globalCompositeOperation = "lighter";
+    for (const p of bf.parts) {
+      const q = p.t / p.life, a = q < 0.15 ? q / 0.15 : 1 - (q - 0.15) / 0.85;
+      if (p.kind === "chip" || p.kind === "smoke") continue;
+      c.globalAlpha = Math.max(0, a);
+      c.fillStyle = p.col;
+      c.strokeStyle = p.col;
+      if (p.kind === "spark") {
+        c.lineWidth = p.r * 0.8;
+        c.lineCap = "round";
+        c.beginPath();
+        c.moveTo(p.x, p.y);
+        c.lineTo(p.x - p.vx * 0.05, p.y - p.vy * 0.05);
+        c.stroke();
+      } else if (p.kind === "star") {
+        bfStarPath(c, p.x, p.y, p.r * 2, p.rot);
+        c.fill();
+      } else if (p.kind === "plus") {
+        c.fillRect(p.x - p.r * 1.6, p.y - p.r * 0.5, p.r * 3.2, p.r);
+        c.fillRect(p.x - p.r * 0.5, p.y - p.r * 1.6, p.r, p.r * 3.2);
+      } else {
+        // dot, ember and home: a soft glow with a bright core
+        c.globalAlpha = Math.max(0, a) * 0.35;
+        c.beginPath();
+        c.arc(p.x, p.y, p.r * 2.4, 0, Math.PI * 2);
+        c.fill();
+        c.globalAlpha = Math.max(0, a);
+        c.beginPath();
+        c.arc(p.x, p.y, p.r * (p.kind === "ember" ? 0.8 : 1), 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+  // the charged-hero ring under its feet, pulsing until the skill goes off
+  function bfDrawCharged(c, h, t2) {
+    if (h.u.hp <= 0 || !(h.mana >= h.def.skill.every)) return;
+    const col = bfHeroCol(h), p = 0.5 + Math.sin(t2 * 9 + h.slot) * 0.5;
+    c.save();
+    c.globalCompositeOperation = "lighter";
+    c.globalAlpha = 0.35 + p * 0.35;
+    c.strokeStyle = col;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.ellipse(h.x, h.y + 19 * BF_HERO_K, 19 + p * 4, 7 + p * 1.5, 0, 0, Math.PI * 2);
+    c.stroke();
+    const g = c.createRadialGradient(h.x, h.y - 8, 2, h.x, h.y - 8, 34);
+    g.addColorStop(0, col + "55");
+    g.addColorStop(1, col + "00");
+    c.globalAlpha = 0.6 + p * 0.4;
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(h.x, h.y - 8, 34, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+  // a hero's skill goes off: a flash around the hero and a burst where it lands
+  function bfSkillParts(h, tg, r) {
+    const col = bfHeroCol(h);
+    bfBurstParts(h.x, h.y - 10, 16, [col, "#ffffff"], { kind: "star", speed: 110, life: 0.5, r: 2.2 });
+    bf.fx.push({ k: "ring", x: h.x, y: h.y + 12, r: 34, col, t: 0, life: 0.4 });
+    bfBurstParts(tg.x, tg.y - 8, 26, [col, "#ffffff", col], { kind: "spark", speed: 60 + r * 2.4, life: 0.5 });
+    bfBurstParts(tg.x, tg.y - 8, 10, col, { kind: "dot", speed: 40, life: 0.7, r: 3.2, up: -20 });
+  }
+  // a boss's plain hit: sparks, rock bits and dust where it lands, and a jolt
+  function bfBossHitParts(m, tg) {
+    const col = BOSS_MOVES[m.type]?.[2] ?? "#ffd24a", a = Math.atan2(tg.y - m.y, tg.x - m.x);
+    bfBurstParts(tg.x, tg.y - 6, 14, [col, "#ffffff"], { kind: "spark", speed: 200, a0: a, spread: 1.8, life: 0.35 });
+    bfBurstParts(tg.x, tg.y + 14, 8, ["#7a6a5a", "#a8957e", "#5a4a3e"], { kind: "chip", speed: 110, up: -90, g: 420, drag: 1, life: 0.6, r: 2.4 });
+    bfBurstParts(tg.x, tg.y + 16, 5, "rgba(200,190,170,1)", { kind: "smoke", speed: 30, life: 0.6, r: 6 });
+    bf.fx.push({ k: "ring", x: tg.x, y: tg.y + 14, r: 40, col, t: 0, life: 0.35 });
+    bfShake(0.12);
+  }
+  // a boss move lands: particles for what kind of move it is
+  function bfBossMoveParts(m, kind, col, zones) {
+    const top = m.y - m.size * 1.4;
+    if (kind === "slam") for (const z of zones ?? []) {
+      bfBurstParts(z.x, z.y, 26, ["#8a7a68", "#b8a58e", "#5a4a3e", col], { kind: "chip", speed: 170, up: -140, g: 480, drag: 1, life: 0.8, r: 3, jit: z.r });
+      bfBurstParts(z.x, z.y, 12, "rgba(210,200,180,1)", { kind: "smoke", speed: 60, life: 0.9, r: 9, jit: z.r });
+      bfBurstParts(z.x, z.y, 18, [col, "#ffffff"], { kind: "spark", speed: 240, life: 0.4 });
+      bf.fx.push({ k: "ring", x: z.x, y: z.y, r: z.r * 1.5, col, t: 0, life: 0.5 });
+      bfShake(0.35);
+    }
+    else if (kind === "breath") for (const z of zones ?? []) {
+      const dir = z.x1 > m.x ? 1 : -1, x0 = dir > 0 ? z.x0 : z.x1;
+      for (let i = 0; i < 70; i++) {
+        const v = 260 + Math.random() * 200;
+        bfPart({ x: x0 + (Math.random() - 0.5) * 10, y: z.y + (Math.random() - 0.5) * 20, vx: dir * v, vy: (Math.random() - 0.5) * 90, drag: 1.6, life: 0.5 + Math.random() * 0.5, r: 3 + Math.random() * 3, col: [col, "#ffe08a", "#ffffff"][i % 3], kind: i % 4 ? "dot" : "ember" });
+      }
+      bfBurstParts((z.x0 + z.x1) / 2, z.y, 14, "rgba(90,80,80,1)", { kind: "smoke", speed: 50, up: -30, life: 1, r: 8, jit: Math.abs(z.x1 - z.x0) * 0.8 });
+      bfShake(0.22);
+    }
+    else if (kind === "storm") {
+      for (const z of zones ?? []) bfLightning(z.x, z.y, col);
+      bf.flashT = 0.12;
+      bfShake(0.25);
+    }
+    else if (kind === "drain") {
+      for (const z of zones ?? []) for (let i = 0; i < 18; i++) {
+        const a = Math.random() * Math.PI * 2, r = Math.random() * z.r;
+        bfPart({ x: z.x + Math.cos(a) * r, y: z.y + Math.sin(a) * r * 0.6, tx: m.x, ty: top, kind: "home", life: 0.9, r: 2.5 + Math.random() * 2, col, spd: 3.5 + Math.random() * 2 });
+      }
+      bfBurstParts(m.x, top, 20, [col, "#ffffff"], { kind: "star", speed: 90, life: 0.7, r: 2.4 });
+    }
+    else if (kind === "stone" || kind === "shell") {
+      bfBurstParts(m.x, top, 24, kind === "shell" ? [col, "#ffffff", "#c8f0ff"] : ["#a8a8b0", "#d8d8e0", col], { kind: kind === "shell" ? "star" : "chip", speed: 160, up: -60, g: kind === "shell" ? 0 : 300, drag: 1.5, life: 0.8, r: 3, jit: m.size });
+      bf.fx.push({ k: "ring", x: m.x, y: m.y, r: m.size * 2.4, col, t: 0, life: 0.6 });
+    }
+    else if (kind === "heal" || kind === "rewind") {
+      for (let i = 0; i < 30; i++) {
+        const a = Math.random() * Math.PI * 2, r = 20 + Math.random() * 90;
+        bfPart({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r * 0.5, vx: kind === "rewind" ? -Math.sin(a) * 60 : 0, vy: -40 - Math.random() * 50, drag: 0.8, life: 0.9 + Math.random() * 0.4, r: 2.6, col: i % 3 ? col : "#ffffff", kind: kind === "heal" ? "plus" : "star" });
+      }
+      bf.fx.push({ k: "ring", x: m.x, y: m.y, r: 110, col, t: 0, life: 0.7 });
+    }
+    else if (kind === "summon") {
+      bfBurstParts(m.x, m.y - 10, 18, "rgba(120,100,140,1)", { kind: "smoke", speed: 90, life: 1, r: 9, jit: 60 });
+      bfBurstParts(m.x, m.y - 10, 20, [col, "#ffffff"], { kind: "star", speed: 140, life: 0.6 });
+    }
+    else if (kind === "phase") {
+      for (let i = 0; i < 30; i++) {
+        const a = Math.random() * Math.PI * 2, r = 70 + Math.random() * 30;
+        bfPart({ x: m.x + Math.cos(a) * r, y: top + Math.sin(a) * r * 0.7, tx: m.x, ty: top, kind: "home", life: 0.5, r: 2.5, col: i % 2 ? col : "#1a0a3a", spd: 9 });
+      }
+      bf.fx.push({ k: "ring", x: m.x, y: m.y, r: m.size * 3, col, t: 0, life: 0.5 });
+    }
+    // and always a wave of light out of the boss
+    bfBurstParts(m.x, top, 16, [col, "#ffffff"], { kind: "spark", speed: 220, life: 0.45 });
+  }
+  // a boss goes down: a big burst of light and rubble
+  function bfBossDeathParts(m) {
+    const col = BOSS_MOVES[m.type]?.[2] ?? "#ffd24a", top = m.y - m.size * 1.2;
+    bfBurstParts(m.x, top, 40, [col, "#ffffff", "#ffe08a"], { kind: "spark", speed: 300, life: 0.7 });
+    bfBurstParts(m.x, top, 24, [col, "#ffffff"], { kind: "star", speed: 150, life: 1, r: 3 });
+    bfBurstParts(m.x, m.y + 6, 16, "rgba(200,190,170,1)", { kind: "smoke", speed: 80, life: 1.1, r: 10, jit: m.size * 2 });
+    bf.fx.push({ k: "ring", x: m.x, y: m.y, r: 140, col, t: 0, life: 0.8 });
+    bfShake(0.4);
+  }
   function bfWave(wave) {
     const b = bf.board, gi = bf.gi, q = [];
     const lo = Math.min(8, (wave - 1) * 2), hi = Math.min(9, lo + 3), n = 6 + wave * 2 + Math.floor(gi / 2);
@@ -20025,6 +20291,7 @@
         if (BF_BOSS_SHEETS[m.type]) {
           m.deadAt = bf.t;
           (bf.dying ??= []).push(m);
+          bfBossDeathParts(m);
         }
         play("bosskill");
         bfToast(`${MONSTERS[m.type].name} falls!`, "#ffd24a");
@@ -20057,6 +20324,7 @@
   function bfBossCast(m) {
     const [kind, name, color, st] = BOSS_MOVES[m.type];
     const heroes = bfAlive();
+    bfBossMoveParts(m, kind, color, m.zones);
     m.castT = 0.36;
     m.mvCastAt = bf.t;
     if (!m.zones) {
@@ -20120,6 +20388,8 @@
     bf.t += dt;
     for (const f of bf.fx) f.t += dt;
     bf.fx = bf.fx.filter((f) => f.t < f.life);
+    bfPartsUpdate(dt);
+    bf.flashT = Math.max(0, (bf.flashT ?? 0) - dt);
     bf.gateShake = Math.max(0, (bf.gateShake ?? 0) - dt);
     if (bf.phase !== "fight") return;
     // the gate sends the wave's monsters one by one; once open, it keeps sending stragglers
@@ -20200,7 +20470,8 @@
       h.anim = 0.18;
       h.atkAt = bf.t;
       const col = RARITIES[h.def.rarity].glow;
-      const sk = h.def.skill, big = h.mana >= sk.every;
+      // the skill goes off once the hero has glowed charged for a moment
+      const sk = h.def.skill, big = h.mana >= sk.every && bf.t - (h.fullAt ?? bf.t) >= 0.5;
       let dmg = h.dmg * (big ? sk.mult ?? 2.5 : 1);
       if (gate) bfHitGate(dmg);
       else bfHitMon(tg, dmg, big ? "#ffd24a" : "#fff");
@@ -20210,7 +20481,8 @@
         h.cast = 0.5;
         h.castAt = bf.t;
         for (const m of bf.mons) if (m !== tg && m.hp > 0 && Math.hypot(m.x - tg.x, m.y - tg.y) < (sk.r ?? 60)) bfHitMon(m, dmg * 0.5, "#ffd24a");
-        bf.fx.push({ k: "burst", x: tg.x, y: tg.y, r: sk.r ?? 60, col: RARITIES[h.def.rarity].color, t: 0, life: 0.55 });
+        bf.fx.push({ k: "burst", x: tg.x, y: tg.y, r: sk.r ?? 60, col: bfHeroCol(h), t: 0, life: 0.55 });
+        bfSkillParts(h, tg, sk.r ?? 60);
         bf.fx.push({ k: "text", x: h.x, y: h.y - 58, text: sk.name, col: RARITIES[h.def.rarity].color, t: 0, life: 1, size: 12 });
         play(SKILL_SFX[sk.kind] ?? "spark");
       }
@@ -20300,7 +20572,10 @@
         continue;
       }
       bfHitHero(tg, m.dmg);
-      if (m.boss) for (const h of heroes) if (h !== tg && Math.hypot(h.x - tg.x, h.y - tg.y) < 40) bfHitHero(h, m.dmg * 0.5);
+      if (m.boss) {
+        for (const h of heroes) if (h !== tg && Math.hypot(h.x - tg.x, h.y - tg.y) < 40) bfHitHero(h, m.dmg * 0.5);
+        bfBossHitParts(m, tg);
+      }
       if (m.range > 60) bf.fx.push({ k: "line", x1: m.x, y1: m.y - 10, x2: tg.x, y2: tg.y - 10, col: "#ff7a9a", t: 0, life: 0.18 });
       else bf.fx.push({ k: "slash", x: tg.x, y: tg.y - 8, a: Math.atan2(dy, dx), col: "#ff8a7a", t: 0, life: 0.18 });
       // flyers strike and pull back up before the next dive
@@ -21239,9 +21514,14 @@
   function bfRender(t2) {
     const c = bfCtx, b = bf.board, B = BOARDS[b], v = bfView;
     // the painted arena fills the whole canvas; the live parts go on top
+    const sh = bf.shake > 0 ? Math.min(1, bf.shake * 4) * 4 : 0, shx = sh ? (Math.random() - 0.5) * sh : 0, shy = sh ? (Math.random() - 0.5) * sh : 0;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.drawImage(bfArena(), 0, 0);
-    c.setTransform(v.dpr * v.k, 0, 0, v.dpr * v.k, v.dpr * v.ox, v.dpr * v.oy);
+    if (sh) {
+      // a jolt: the whole field moves a few pixels, drawn a little larger so no edge shows
+      const A = bfArena(), e = 6 * v.dpr;
+      c.drawImage(A, shx * v.dpr * v.k - e, shy * v.dpr * v.k - e, A.width + e * 2, A.height + e * 2);
+    } else c.drawImage(bfArena(), 0, 0);
+    c.setTransform(v.dpr * v.k, 0, 0, v.dpr * v.k, v.dpr * (v.ox + shx * v.k), v.dpr * (v.oy + shy * v.k));
     bfArenaLive(c, t2);
     // the dungeon gate
     {
@@ -21399,6 +21679,7 @@
           c.stroke();
           c.restore();
         }
+        bfDrawCharged(c, h, t2);
         if (bfSheetReady(h.id)) {
           c.save();
           if (h.u.hp <= 0) c.globalAlpha = Math.max(0, Math.min(1, (BF_KO_LIE + 0.6 - (bf.t - h.koAt)) / 0.6));
@@ -21406,6 +21687,7 @@
           c.restore();
           if (h.u.hp <= 0) continue;
           bfBar(c, h.x - 15, h.y + 17, 30, 4, h.u.hp / h.u.max, h.u.hp < h.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
+        bfBar(c, h.x - 15, h.y + 22, 30, 3, Math.min(1, h.mana / h.def.skill.every), h.mana >= h.def.skill.every ? bfHeroCol(h) : "#6ab8ff");
           const st = h.stunT > 0 ? "stun" : h.burnT > 0 ? "burn" : h.blindT > 0 ? "blind" : null;
           if (st) statusIcon(c, st, h.x, h.y - 54, 0.7, t2, st === "burn" ? "#ff8a3a" : st === "blind" ? "#e8d8b0" : "#ffe86a");
           continue;
@@ -21420,6 +21702,7 @@
         drawHero(c, h.id, h.x, h.y, BF_HERO_K, t2 + h.slot * 0.7, h.anim, true, h.cast);
         c.restore();
         bfBar(c, h.x - 15, h.y + 17, 30, 4, h.u.hp / h.u.max, h.u.hp < h.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
+        bfBar(c, h.x - 15, h.y + 22, 30, 3, Math.min(1, h.mana / h.def.skill.every), h.mana >= h.def.skill.every ? bfHeroCol(h) : "#6ab8ff");
         const st = h.stunT > 0 ? "stun" : h.burnT > 0 ? "burn" : h.blindT > 0 ? "blind" : null;
         if (st) statusIcon(c, st, h.x, h.y - 54, 0.7, t2, st === "burn" ? "#ff8a3a" : st === "blind" ? "#e8d8b0" : "#ffe86a");
       } else {
@@ -21454,6 +21737,7 @@
         if (!m.boss) bfBar(c, m.x - 14, m.y - m.size * k - 12, 28, 4, m.hp / m.max, "#ff5a5a");
       }
     }
+    bfDrawParts(c);
     bfDrawShots(c, t2);
     // effects
     for (const f of bf.fx) {
@@ -21478,6 +21762,17 @@
         c.beginPath();
         c.arc(-6, 0, 18, -1 + q, 1 + q);
         c.stroke();
+      } else if (f.k === "bolt") {
+        c.globalCompositeOperation = "lighter";
+        for (const [w, a, col] of [[9, 0.25, f.col], [4, 0.8, f.col], [1.6, 1, "#ffffff"]]) {
+          c.globalAlpha = a * (1 - q);
+          c.strokeStyle = col;
+          c.lineWidth = w;
+          c.lineJoin = "round";
+          c.beginPath();
+          f.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+          c.stroke();
+        }
       } else if (f.k === "ring") {
         c.strokeStyle = f.col;
         c.lineWidth = 5 * (1 - q) + 1;
@@ -21525,6 +21820,14 @@
         c.strokeStyle = "#2a2440";
         c.stroke();
       }
+      c.restore();
+    }
+    // a lightning flash lights the whole field for a moment
+    if (bf.flashT > 0) {
+      c.save();
+      c.globalAlpha = bf.flashT / 0.12 * 0.35;
+      c.fillStyle = "#fffbe8";
+      c.fillRect(-200, -200, BF_W + 400, BF_H + 400);
       c.restore();
     }
     // the guardian's health along the top
