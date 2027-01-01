@@ -19351,6 +19351,66 @@
   var BF_TANK = new Set(["warden", "golem", "paladin", "bastion", "captain", "legion"]);
   var BF_MELEE = new Set(["squire", "ironwolf", "duelist", "reaper", "heavenfist", "monkeyking", "swordgod"]);
   var BF_HP = [130, 210, 340, 540, 860];
+  // Battlefield body sheets (assets/heroes/bf/<id>.webp, tools/heroes/BATTLEFIELD.md): frames 1-8 walk,
+  // 9-10 attack, 11-12 skill, 13 hurt, 14-16 knocked out. Number list = when each walk frame starts
+  var BF_WALK = {
+    paladin: [0, 0.062, 0.257, 0.47, 0.504, 0.565, 0.722, 0.896],
+    duelist: [0, 0.092, 0.238, 0.397, 0.527, 0.58, 0.716, 0.873],
+    archer: [0, 0.087, 0.25, 0.424, 0.531, 0.642, 0.782, 0.942],
+    frost: [0, 0.059, 0.247, 0.43, 0.489, 0.566, 0.758, 0.931],
+    foxshaman: [0, 0.141, 0.231, 0.4, 0.509, 0.642, 0.755, 0.925]
+  };
+  var BF_SHEETS = {};
+  for (const id of Object.keys(BF_WALK)) {
+    const img = new Image();
+    img.src = `assets/heroes/bf/${id}.webp`;
+    BF_SHEETS[id] = { id, img, feet: 240, cx: 128, k: SPRITE_K * (SPRITE_SIZE[id] ?? 1) };
+  }
+  var BF_STRIDE = 44, BF_KO_LIE = 2.6;
+  function bfSheetReady(id) {
+    const sp = BF_SHEETS[id];
+    return sp && sp.img.complete && sp.img.naturalWidth > 0;
+  }
+  // the frame a Battlefield hero shows now
+  function bfHeroFrame(h) {
+    const t = bf.t;
+    if (h.u.hp <= 0) {
+      const a = t - (h.koAt ?? t);
+      return a < 0.14 ? 13 : a < 0.3 ? 14 : 15;
+    }
+    if (h.castAt !== void 0 && t - h.castAt < 0.7) return t - h.castAt < 0.25 ? 10 : 11;
+    if (h.atkAt !== void 0 && t - h.atkAt < 0.3) return t - h.atkAt < 0.09 ? 8 : 9;
+    if (h.flash > 0) return 12;
+    if (t - (h.movedAt ?? -9) > 0.15) return 0;
+    const st = BF_WALK[h.id], p = (h.walk ?? 0) / BF_STRIDE % 1;
+    let f = 0;
+    while (f < 7 && p >= st[f + 1]) f++;
+    return f;
+  }
+  function bfDrawSheetHero(c, h, t2) {
+    const sp = BF_SHEETS[h.id], f = bfHeroFrame(h), ko = h.u.hp <= 0;
+    c.save();
+    c.translate(h.x, h.y);
+    c.scale(BF_HERO_K, BF_HERO_K);
+    if (!ko) {
+      ell(c, 0, 19, 15, 5, "rgba(0,0,0,.22)");
+      c.beginPath();
+      c.ellipse(0, 19, 16, 5.5, 0, 0, TAU3);
+      c.strokeStyle = RARITIES[h.def.rarity].color;
+      c.lineWidth = 2.2;
+      c.stroke();
+    }
+    c.translate(0, 19);
+    // standing still: a soft breath on frame 1
+    if (f === 0 && bf.t - (h.movedAt ?? -9) > 0.15) c.scale(1, 1 + Math.sin(t2 * 3 + h.slot) * 0.012);
+    const fv = Math.abs(h.fv) < 0.15 ? Math.sign(h.fv || 1) * 0.15 : h.fv;
+    c.scale(fv, 1);
+    const m = c.getTransform(), [src, n] = spriteSource(sp, 256 * sp.k * Math.hypot(m.a, m.b)), k = sp.k;
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    c.drawImage(src, f % 4 * n, (f >> 2) * n, n, n, -sp.cx * k, -sp.feet * k, 256 * k, 256 * k);
+    c.restore();
+  }
   var BF_STATUS_T = { stun: 2, burn: 3, blind: 3 };
   var bf = null;
   var bfCv = null;
@@ -19579,7 +19639,9 @@
     if (h.u.hp <= 0) {
       h.u.hp = 0;
       bf.fallen++;
-      bf.fx.push({ k: "grave", x: h.x, y: h.y, t: 0, life: 2.2 });
+      h.koAt = bf.t;
+      // a hero with a Battlefield sheet falls over and lies there; the others leave a grave
+      if (!bfSheetReady(h.id)) bf.fx.push({ k: "grave", x: h.x, y: h.y, t: 0, life: 2.2 });
       bf.fx.push({ k: "text", x: h.x, y: h.y - 34, text: `${h.def.name} falls`, col: "#ffb0b0", t: 0, life: 1.2, size: 11 });
       play("fail");
     }
@@ -19731,6 +19793,7 @@
       if (h.cd > 0) continue;
       h.cd = 1 / h.rate;
       h.anim = 0.18;
+      h.atkAt = bf.t;
       const col = RARITIES[h.def.rarity].glow;
       const sk = h.def.skill, big = h.mana >= sk.every;
       let dmg = h.dmg * (big ? sk.mult ?? 2.5 : 1);
@@ -19740,6 +19803,7 @@
         // the hero's skill: a big hit that also splashes the monsters around the target
         h.mana = 0;
         h.cast = 0.5;
+        h.castAt = bf.t;
         for (const m of bf.mons) if (m !== tg && m.hp > 0 && Math.hypot(m.x - tg.x, m.y - tg.y) < (sk.r ?? 60)) bfHitMon(m, dmg * 0.5, "#ffd24a");
         bf.fx.push({ k: "burst", x: tg.x, y: tg.y, r: sk.r ?? 60, col: RARITIES[h.def.rarity].color, t: 0, life: 0.55 });
         bf.fx.push({ k: "text", x: h.x, y: h.y - 58, text: sk.name, col: RARITIES[h.def.rarity].color, t: 0, life: 1, size: 12 });
@@ -20055,7 +20119,19 @@
     }
     // fighters, drawn back to front
     const list = [];
-    if (bf.phase === "fight") for (const h of bf.units) if (h.u.hp > 0) list.push({ y: h.y, h });
+    if (bf.phase === "fight") for (const h of bf.units) {
+      if (h.u.hp > 0) {
+        // walk distance, for the walk frames
+        const d = Math.hypot(h.x - (h.lx ?? h.x), h.y - (h.ly ?? h.y));
+        if (d > 0.05) {
+          h.walk = (h.walk ?? 0) + d;
+          h.movedAt = bf.t;
+        }
+        h.lx = h.x;
+        h.ly = h.y;
+        list.push({ y: h.y, h });
+      } else if (bfSheetReady(h.id) && bf.t - h.koAt < BF_KO_LIE + 0.6) list.push({ y: h.y - 30, h });
+    }
     for (const m of bf.mons) list.push({ y: m.y, m });
     list.sort((a, b2) => a.y - b2.y);
     for (const o of list) {
@@ -20071,6 +20147,17 @@
           c.lineTo(h.goal.x, h.goal.y);
           c.stroke();
           c.restore();
+        }
+        if (bfSheetReady(h.id)) {
+          c.save();
+          if (h.u.hp <= 0) c.globalAlpha = Math.max(0, Math.min(1, (BF_KO_LIE + 0.6 - (bf.t - h.koAt)) / 0.6));
+          bfDrawSheetHero(c, h, t2);
+          c.restore();
+          if (h.u.hp <= 0) continue;
+          bfBar(c, h.x - 15, h.y + 17, 30, 4, h.u.hp / h.u.max, h.u.hp < h.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
+          const st = h.stunT > 0 ? "stun" : h.burnT > 0 ? "burn" : h.blindT > 0 ? "blind" : null;
+          if (st) statusIcon(c, st, h.x, h.y - 54, 0.7, t2, st === "burn" ? "#ff8a3a" : st === "blind" ? "#e8d8b0" : "#ffe86a");
+          continue;
         }
         c.save();
         if (h.flash > 0) c.globalAlpha = 0.55;
