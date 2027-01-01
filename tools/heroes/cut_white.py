@@ -13,6 +13,12 @@ def reach(m, seed):
     ids = np.unique(lab[seed & m]); ids = ids[ids > 0]
     return np.isin(lab, ids)
 bg = reach(mn > 232, border)
+# background showing through gaps (between legs, under an arm): flat pure-white pockets, not shaded white
+lab, n = nd.label(mn >= 249)
+if n:
+    area = nd.sum(np.ones_like(mn), lab, index=np.arange(1, n + 1))
+    holes = np.isin(lab, np.nonzero(area >= 120)[0] + 1) & ~bg
+    bg |= nd.binary_dilation(holes, iterations=1) & (mn > 232)
 soft = reach(mn > 150, bg) & ~bg
 # everything inside the dark outline is the sprite itself (white hair, pale armor): never un-blended
 dark = nd.binary_dilation(mn < 150, iterations=2)

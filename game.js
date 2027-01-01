@@ -2013,6 +2013,21 @@
     astral_giant: [0.959, 0.879, 0.789, [0, 0.163, 0.344, 0.452, 0.501, 0.669, 0.853, 0.960]]
   };
   var BOSS_SHEETS = {};
+  // Battlefield boss sheets (assets/bosses/bf, tools/bosses/BATTLEFIELD.md): 1-8 walk, 9-10 basic attack,
+  // 11-12 move, 13 hurt, 14-16 defeat. Numbers from tools/bosses/import_bf_sheet.py
+  var BF_BOSS_FIT = {
+    ruins_boss: [0.934, 0.82, 0.811, [0, 0.054, 0.225, 0.397, 0.522, 0.664, 0.807, 0.973]],
+    ruins_caster: [0.922, 0.752, 0.893, [0, 0.099, 0.303, 0.466, 0.502, 0.604, 0.803, 0.907]],
+    flora_boss: [0.939, 0.846, 0.809, [0, 0.081, 0.145, 0.303, 0.426, 0.496, 0.56, 0.794]],
+    flora_giant: [0.957, 0.9, 0.74, [0, 0.148, 0.34, 0.471, 0.504, 0.642, 0.828, 0.967]],
+    aqua_boss: [0.918, 0.748, 0.84, [0, 0.176, 0.393, 0.451, 0.504, 0.675, 0.902, 0.958]],
+    aqua_caster: [0.926, 0.789, 0.848, [0, 0.046, 0.218, 0.396, 0.445, 0.491, 0.726, 0.954]],
+    sand_boss: [0.926, 0.785, 0.85, [0, 0.075, 0.304, 0.456, 0.52, 0.582, 0.786, 0.935]],
+    sand_giant: [0.93, 0.811, 0.826, [0, 0.027, 0.115, 0.302, 0.45, 0.601, 0.729, 0.836]],
+    forge_boss: [0.951, 0.805, 0.812, [0, 0.047, 0.22, 0.33, 0.458, 0.553, 0.742, 0.86]],
+    forge_giant: [0.947, 0.877, 0.801, [0, 0.141, 0.357, 0.496, 0.532, 0.728, 0.881, 0.964]]
+  };
+  var BF_BOSS_SHEETS = {};
   var curMon = null;
   function loadBossSheets() {
     if (typeof Image === "undefined") return;
@@ -2021,10 +2036,15 @@
       im.onload = () => BOSS_SHEETS[id] = im;
       im.src = `assets/bosses/${id}.webp`;
     }
+    for (const id of Object.keys(BF_BOSS_FIT)) {
+      const im = new Image();
+      im.onload = () => BF_BOSS_SHEETS[id] = im;
+      im.src = `assets/bosses/bf/${id}.webp`;
+    }
   }
   // one frame of a boss sheet, feet on the ground point; the sheet faces right
-  function bossFrame(c, im, frame, flash, id, next = -1, mix = 0) {
-    const [bot, hgt, wid] = BOSS_FIT[id] ?? [0.906, 0.78, 0.7], cell = im.width / 4;
+  function bossFrame(c, im, frame, flash, id, next = -1, mix = 0, fit = BOSS_FIT[id]) {
+    const [bot, hgt, wid] = fit ?? [0.906, 0.78, 0.7], cell = im.width / 4;
     // the body is 32 units tall, but no wider than 40
     const f = Math.min(32 / hgt, 40 / wid) / cell, sx = frame % 4 * cell, sy = Math.floor(frame / 4) * cell;
     const draw = (fr = frame) => c.drawImage(im, fr % 4 * cell, Math.floor(fr / 4) * cell, cell, cell, -cell / 2 * f, 15 - cell * bot * f, cell * f, cell * f);
@@ -2052,6 +2072,26 @@
     // each frame holds for as long as its pose needs, then dissolves quickly into the next
     const st = BOSS_FIT[id]?.[3] ?? [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875];
     const ph = (m ? m.dist / BOSS_STRIDE : t2 * 0.7) % 1;
+    let k = 7;
+    while (k > 0 && st[k] > ph) k--;
+    const end = k < 7 ? st[k + 1] : 1, u = (ph - st[k]) / Math.max(1e-3, end - st[k]);
+    const q = Math.min(1, Math.max(0, (u - 0.6) / 0.4));
+    return [k, (k + 1) % 8, q * q * (3 - 2 * q)];
+  }
+  // the frame a Battlefield boss shows: [frame, next walk frame, blend]
+  function bfBossFrame(m, t2, id) {
+    if (!m) return bossSheetFrame(null, t2, id);
+    const t = bf.t, since = (k) => m[k] === void 0 ? 9 : t - m[k];
+    if (m.deadAt !== void 0) {
+      const a = since("deadAt");
+      return [a < 0.18 ? 12 : a < 0.45 ? 13 : a < 0.8 ? 14 : 15, -1, 0];
+    }
+    if (m.mvWarn) return [10, -1, 0];
+    if (since("mvCastAt") < 0.55) return [11, -1, 0];
+    if (since("atkAt") < 0.42) return [since("atkAt") < 0.13 ? 8 : 9, -1, 0];
+    if (since("hurtAt") < 0.22) return [12, -1, 0];
+    if (since("movedAt") > 0.2) return [0, -1, 0];
+    const st = BF_BOSS_FIT[id][3], ph = m.dist / BOSS_STRIDE % 1;
     let k = 7;
     while (k > 0 && st[k] > ph) k--;
     const end = k < 7 ? st[k + 1] : 1, u = (ph - st[k]) / Math.max(1e-3, end - st[k]);
@@ -8516,16 +8556,16 @@
     captain: [128, 96, 118],
     cyber: [128, 120, 104],
     dragon: [213, 100, 119],
-    duelist: [128, 114, 116],
+    duelist: [0, 0.073, 0.219, 0.376, 0.499, 0.564, 0.713, 0.869],
     eternity: [128, 95, 116],
     forgemaster: [128, 92, 116],
-    frost: [128, 111, 116],
+    frost: [0, 0.057, 0.241, 0.422, 0.477, 0.559, 0.752, 0.924],
     heavenfist: [213, 116, 119],
     ironwolf: [128, 101, 116],
     legion: [128, 116, 109],
     mechrider: [128, 101, 116],
     monkey: [128, 92, 116],
-    paladin: [213, 112, 119],
+    paladin: [0, 0.069, 0.267, 0.481, 0.504, 0.563, 0.721, 0.895],
     phoenix: [128, 92, 116],
     reaper: [128, 92, 116],
     sovereign: [128, 107, 116],
@@ -8927,7 +8967,8 @@
       ell(c, 0, sz * 0.92, sz * 0.85 * sw, sz * 0.28, "rgba(0,0,0,.3)");
     }
     // a painted boss sheet has its own walk cycle: no extra hop or squash
-    const painted = def.boss && !!BOSS_SHEETS[type];
+    const bfb = def.boss && mode === "bf" ? BF_BOSS_SHEETS[type] : null;
+    const painted = def.boss && (!!BOSS_SHEETS[type] || !!bfb);
     const ph = painted ? 0 : Math.abs(Math.sin(t2 * 8 + x * 0.05)), hop = ph * (def.boss ? 1.5 : 3);
     c.translate(0, -hop);
     const land = painted ? 0 : (1 - ph) * 0.12, hitPop = flash ? 0.12 : 0;
@@ -8947,7 +8988,10 @@
     c.scale(k, k);
     const ld = type in RUINS_LD ? RUINS_LD[type] : type in LD_SPECS ? (cc, tt, dd) => drawLD(cc, tt, dd, LD_SPECS[type]) : void 0, spr = ld ? void 0 : SPRITES[type];
     const bsh = def.boss ? BOSS_SHEETS[type] : null;
-    if (bsh) {
+    if (bfb) {
+      const [fr, nx, mix] = bfBossFrame(curMon?.type === type ? curMon : null, t2, type);
+      bossFrame(c, bfb, fr, flash, type, nx, mix, BF_BOSS_FIT[type]);
+    } else if (bsh) {
       const [fr, nx, mix] = bossSheetFrame(curMon?.type === type ? curMon : null, t2, type);
       bossFrame(c, bsh, fr, flash, type, nx, mix);
     }
@@ -19356,7 +19400,7 @@
   var BF_WALK = {
     paladin: [0, 0.062, 0.257, 0.47, 0.504, 0.565, 0.722, 0.896],
     duelist: [0, 0.092, 0.238, 0.397, 0.527, 0.58, 0.716, 0.873],
-    archer: [0, 0.087, 0.25, 0.424, 0.531, 0.642, 0.782, 0.942],
+    archer: [0, 0.086, 0.247, 0.425, 0.537, 0.646, 0.785, 0.942],
     frost: [0, 0.059, 0.247, 0.43, 0.489, 0.566, 0.758, 0.931],
     foxshaman: [0, 0.141, 0.231, 0.4, 0.509, 0.642, 0.755, 0.925]
   };
@@ -19617,11 +19661,17 @@
     }
     m.hp -= d;
     m.flash = 0.12;
+    if (m.boss && col === "#ffd24a") m.hurtAt = bf.t;
     if (d >= 1 && bf.fx.length < 160) bf.fx.push({ k: "text", x: m.x + (Math.random() - 0.5) * 16, y: m.y - m.size - 14, text: fmt(d), col, t: 0, life: 0.6, size: m.boss ? 14 : 11 });
     if (m.hp <= 0) {
       bf.gold += m.gold;
       bf.fx.push({ k: "burst", x: m.x, y: m.y, r: m.size + 12, col: "#ffd27a", t: 0, life: 0.45 });
       if (m.boss) {
+        // a boss with a Battlefield sheet plays its defeat where it stood
+        if (BF_BOSS_SHEETS[m.type]) {
+          m.deadAt = bf.t;
+          (bf.dying ??= []).push(m);
+        }
         play("bosskill");
         bfToast(`${MONSTERS[m.type].name} falls!`, "#ffd24a");
       } else if (Math.random() < 0.3) play("coin");
@@ -19654,6 +19704,7 @@
     const [kind, name, color, st] = BOSS_MOVES[m.type];
     const heroes = bfAlive();
     m.castT = 0.36;
+    m.mvCastAt = bf.t;
     if (!m.zones) {
       if (kind === "stone") m.stoneT = 3;
       if (kind === "shell") m.shell = m.max * 0.05;
@@ -19847,6 +19898,7 @@
         m.x += ex / e * v;
         m.y += ey / e * v;
         m.dist += v;
+        if (v > 0.05) m.movedAt = bf.t;
         if (m.y >= BF_CAMP - 4) {
           bf.camp -= m.boss ? 40 : 6 + bf.gi;
           m.hp = 0;
@@ -19859,6 +19911,7 @@
       if (m.cd > 0) continue;
       m.cd = 1 / m.rate;
       m.castT = m.boss ? 0.3 : 0;
+      m.atkAt = bf.t;
       bfHitHero(tg, m.dmg);
       if (m.boss) for (const h of heroes) if (h !== tg && Math.hypot(h.x - tg.x, h.y - tg.y) < 40) bfHitHero(h, m.dmg * 0.5);
       if (m.range > 60) bf.fx.push({ k: "line", x1: m.x, y1: m.y - 10, x2: tg.x, y2: tg.y - 10, col: "#ff7a9a", t: 0, life: 0.18 });
@@ -20133,6 +20186,10 @@
       } else if (bfSheetReady(h.id) && bf.t - h.koAt < BF_KO_LIE + 0.6) list.push({ y: h.y - 30, h });
     }
     for (const m of bf.mons) list.push({ y: m.y, m });
+    if (bf.dying) {
+      bf.dying = bf.dying.filter((m) => bf.t - m.deadAt < 1.2);
+      for (const m of bf.dying) list.push({ y: m.y, m });
+    }
     list.sort((a, b2) => a.y - b2.y);
     for (const o of list) {
       if (o.h) {
@@ -20178,10 +20235,12 @@
         c.scale(k, k);
         c.translate(-m.x, -m.y);
         if (m.phaseT > 0) c.globalAlpha = 0.35;
+        if (m.deadAt !== void 0) c.globalAlpha = Math.max(0, Math.min(1, (1.2 - (bf.t - m.deadAt)) / 0.3));
         curMon = m;
         drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, !m.boss && m.flash > 0.07, false, m.stunT > 0);
         curMon = null;
         c.restore();
+        if (m.deadAt !== void 0) continue;
         if (m.stoneT > 0 || m.shell > 0) {
           c.save();
           c.globalAlpha = 0.5;
