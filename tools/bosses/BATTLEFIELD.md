@@ -29,7 +29,7 @@ Everything is the same as the current boss sheets except the frame list:
 | 13 | row 4 | **Hurt:** a short stagger when hit hard |
 | 14–16 | row 4 | **Defeat:** it staggers, falls apart or fades. Frame 16 is almost empty |
 
-Breath moves (Cinder Tyrant, the Celestial dragon) blow their breath **forward, to the right**, because
+Breath moves (Cinder Tyrant, the golden dragon of Cloud Sanctum) blow their breath **forward, to the right**, because
 in Battlefield the breath comes out of the boss's mouth sideways toward the heroes.
 
 ## 2. Master prompt
@@ -57,20 +57,31 @@ No background, no ground, no shadow, no text, no numbers, no grid lines, no wate
 
 ## 3. Basic attacks
 
-| Boss id | Boss | Attack |
+Go by the look of your current sheet (`all_bosses.png`): a few designs changed from the first descriptions
+in `README.md`, for example the Cloud Sanctum boss is now a golden dragon.
+
+| Boss id | Looks like | Attack |
 |---|---|---|
-| ruins_boss | Ruin Colossus | a heavy stone fist punch |
-| flora_boss | Spore Queen | a lash of her vine wand |
-| aqua_boss | Tide Leviathan | a lunging toothy bite |
-| sand_boss | Sun Pharaoh | a swing of the sun staff |
-| forge_boss | Cinder Tyrant | a slash of its claws |
-| crystal_boss | Crystal Archon | a thrust of the crystal staff |
-| clock_boss | Chrono Tinker | a swing of a big brass wrench |
-| celestial_boss | Sky Sovereign | a strike with the orb staff |
-| shadow_boss | Night Lich | a swipe of its bony hand trailing violet shadow |
-| astral_boss | Void Overlord | a whip of a tentacle |
-| ruins_caster, aqua_caster | the casters | a thrust of the staff with a flash at the tip |
-| *_giant | the giants | a heavy overhead slam |
+| ruins_boss | stone golem | a heavy stone fist punch |
+| ruins_caster | hooded rune mage | a thrust of the staff with a cyan flash at the tip |
+| flora_boss | mushroom fairy queen | a lash of her vine wand |
+| flora_giant | tree ent | a heavy branch-arm slam |
+| aqua_boss | shark serpent | a lunging toothy bite |
+| aqua_caster | sea witch | a thrust of the staff with a water flash at the tip |
+| sand_boss | pharaoh | a swing of the sun staff |
+| sand_giant | sphinx | a pounce with the front paws |
+| forge_boss | winged fire fiend | a slash of its claws |
+| forge_giant | iron furnace robot | a heavy overhead fist slam |
+| crystal_boss | hooded crystal mage | a thrust of the crystal staff |
+| crystal_giant | crystal golem | a heavy crystal fist punch |
+| clock_boss | goblin inventor | a swing of a big brass wrench |
+| clock_giant | brass robot king | a heavy overhead fist slam |
+| celestial_boss | golden dragon | a claw swipe (its move is a breath: breathe forward, to the right) |
+| celestial_giant | green-maned qilin lion | a pounce and bite |
+| shadow_boss | skull lich | a swipe of its bony hand trailing violet shadow |
+| shadow_giant | dark stone golem | a heavy fist punch with violet sparks |
+| astral_boss | star octopus | a whip of a tentacle |
+| astral_giant | starry armored knight | a heavy fist punch |
 
 ## 4. Sending the sheets
 
