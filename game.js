@@ -19345,6 +19345,8 @@
   var BF_SLOT_X = [58, 152, 248, 342];
   var BF_SLOT_Y = [404, 482, 560];
   var BF_WAVES = 4;
+  // heroes are drawn a bit larger than on the main board, so they stand as tall as the monsters they fight
+  var BF_HERO_K = 1.5;
   // front-line heroes: tanks hold the line, melee heroes fight up close; everyone else shoots from range
   var BF_TANK = new Set(["warden", "golem", "paladin", "bastion", "captain", "legion"]);
   var BF_MELEE = new Set(["squire", "ironwolf", "duelist", "reaper", "heavenfist", "monkeyking", "swordgod"]);
@@ -19720,7 +19722,7 @@
         h.cast = 0.5;
         for (const m of bf.mons) if (m !== tg && m.hp > 0 && Math.hypot(m.x - tg.x, m.y - tg.y) < (sk.r ?? 60)) bfHitMon(m, dmg * 0.5, "#ffd24a");
         bf.fx.push({ k: "burst", x: tg.x, y: tg.y, r: sk.r ?? 60, col: RARITIES[h.def.rarity].color, t: 0, life: 0.55 });
-        bf.fx.push({ k: "text", x: h.x, y: h.y - 42, text: sk.name, col: RARITIES[h.def.rarity].color, t: 0, life: 1, size: 12 });
+        bf.fx.push({ k: "text", x: h.x, y: h.y - 58, text: sk.name, col: RARITIES[h.def.rarity].color, t: 0, life: 1, size: 12 });
         play(SKILL_SFX[sk.kind] ?? "spark");
       }
       if (h.cl === "ranged") bf.fx.push({ k: "line", x1: h.x, y1: h.y - 14, x2: tg.x, y2: tg.y - 8, col, t: 0, life: 0.16 });
@@ -19783,7 +19785,7 @@
         }
       }
     };
-    sep(heroes.filter((h) => !h.goal), 30);
+    sep(heroes.filter((h) => !h.goal), 36);
     sep(bf.mons, 26);
     for (const h of heroes) for (const m of bf.mons) {
       const r = (m.boss ? 46 : 22) + 6, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 0.1;
@@ -19978,14 +19980,14 @@
       bf.slots.forEach((sl, i) => {
         const p = bfSlotXY(i), drag = bf.drag?.slot === i;
         sl.forEach((u, k) => {
-          const x = (drag ? bf.drag.x : p.x) + (sl.length > 1 ? (k - (sl.length - 1) / 2) * 24 : 0), y = (drag ? bf.drag.y : p.y) + (k % 2) * 5;
+          const x = (drag ? bf.drag.x : p.x) + (sl.length > 1 ? (k - (sl.length - 1) / 2) * 26 : 0), y = (drag ? bf.drag.y : p.y) + (k % 2) * 5;
           drawn.push({ u, x, y, i, k });
         });
       });
       drawn.sort((a, b2) => a.y - b2.y);
       for (const d of drawn) {
-        drawHero(c, d.u.id, d.x, d.y, 1.05, t2 + d.i * 0.7 + d.k, 0, true);
-        bfBar(c, d.x - 14, d.y + 14, 28, 4, d.u.hp / d.u.max, d.u.hp < d.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
+        drawHero(c, d.u.id, d.x, d.y, BF_HERO_K, t2 + d.i * 0.7 + d.k, 0, true);
+        bfBar(c, d.x - 14, d.y + 17, 28, 4, d.u.hp / d.u.max, d.u.hp < d.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
       }
       if (bf.sel >= 0 && bf.slots[bf.sel].length) {
         const u = bf.slots[bf.sel][0], def = HERO_BY_ID[u.id], p = bfSlotXY(bf.sel);
@@ -20042,11 +20044,11 @@
         }
         c.save();
         if (h.flash > 0) c.globalAlpha = 0.55;
-        drawHero(c, h.id, h.x, h.y, 1.05, t2 + h.slot * 0.7, h.anim, true, h.cast);
+        drawHero(c, h.id, h.x, h.y, BF_HERO_K, t2 + h.slot * 0.7, h.anim, true, h.cast);
         c.restore();
-        bfBar(c, h.x - 15, h.y + 14, 30, 4, h.u.hp / h.u.max, h.u.hp < h.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
+        bfBar(c, h.x - 15, h.y + 17, 30, 4, h.u.hp / h.u.max, h.u.hp < h.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
         const st = h.stunT > 0 ? "stun" : h.burnT > 0 ? "burn" : h.blindT > 0 ? "blind" : null;
-        if (st) statusIcon(c, st, h.x, h.y - 40, 0.7, t2, st === "burn" ? "#ff8a3a" : st === "blind" ? "#e8d8b0" : "#ffe86a");
+        if (st) statusIcon(c, st, h.x, h.y - 54, 0.7, t2, st === "burn" ? "#ff8a3a" : st === "blind" ? "#e8d8b0" : "#ffe86a");
       } else {
         const m = o.m, k = m.boss ? 2.7 : 1.35;
         c.save();
