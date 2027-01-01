@@ -19517,7 +19517,7 @@
         u, slot: i, id: u.id, def, cl: bfClass(u.id), x: p.x + (n > 1 ? (k - (n - 1) / 2) * 24 : 0), y: p.y + (k % 2) * 6,
         dmg: def.dmg * (1 + lv * HERO_LEVEL_BONUS), rate: def.rate * (1 + lv * HERO_LEVEL_SPEED),
         range: bfClass(u.id) === "ranged" ? 70 + (def.range - 150) * 0.9 : 30, cd: Math.random() * 0.6, mana: Math.random() * 2,
-        anim: 0, cast: 0, stunT: 0, burnT: 0, blindT: 0, goal: null, holdT: 0, flash: 0
+        anim: 0, cast: 0, stunT: 0, burnT: 0, blindT: 0, goal: null, holdT: 0, flash: 0, face: 1, fv: 1
       });
     }));
     if (bf.wave <= BF_WAVES) {
@@ -19621,6 +19621,7 @@
     play(kind === "breath" ? "fire" : kind === "storm" ? "thunder" : kind === "drain" ? "dark" : "quake");
   }
   function bfInZone(z, h) {
+    if (z.strip) return h.x > z.x0 && h.x < z.x1 && Math.abs(h.y - z.y) < z.h / 2;
     return z.band ? Math.abs(h.y - z.y) < z.h / 2 : Math.hypot(h.x - z.x, h.y - z.y) < z.r;
   }
   function bfBossWarn(m) {
@@ -19630,7 +19631,14 @@
     if (BOSS_ABIL[kind].cells && heroes.length) {
       // aim at the biggest group of heroes
       const c = heroes.reduce((a, h) => heroes.filter((o) => Math.hypot(o.x - h.x, o.y - h.y) < 70).length > heroes.filter((o) => Math.hypot(o.x - a.x, o.y - a.y) < 70).length ? h : a, heroes[0]);
-      if (kind === "breath") m.zones = [{ band: true, y: c.y, h: 64 }];
+      if (kind === "breath") {
+        // the breath comes out of the boss's mouth, sideways like the art: toward the side with more heroes
+        const near = heroes.filter((h) => Math.abs(h.y - m.y) < 110);
+        const right = near.filter((h) => h.x > m.x).length, left = near.length - right;
+        m.dir = right >= left ? 1 : -1;
+        const y = m.y + 6;
+        m.zones = [{ strip: true, x0: m.dir > 0 ? m.x + 20 : 8, x1: m.dir > 0 ? BF_W - 8 : m.x - 20, y, h: 78 }];
+      }
       else if (kind === "storm") m.zones = [...heroes].sort(() => Math.random() - 0.5).slice(0, 3).map((h) => ({ x: h.x, y: h.y, r: 38 }));
       else m.zones = [{ x: c.x, y: c.y, r: kind === "drain" ? 74 : 64 }];
     }
@@ -19668,6 +19676,7 @@
     }
     const heroes = bfAlive();
     for (const h of heroes) {
+      h.fv += (h.face - h.fv) * Math.min(1, dt * 9);
       h.anim = Math.max(0, h.anim - dt);
       h.cast = Math.max(0, h.cast - dt);
       h.flash = Math.max(0, h.flash - dt);
@@ -19697,12 +19706,21 @@
       }
       if (!tg) continue;
       const dx = tg.x - h.x, dy = tg.y - h.y, d = Math.hypot(dx, dy), reach = range + (tg.boss ? 48 : tg.size ?? 14);
-      if (d > reach) {
-        // ranged heroes step forward only as far as they need to; tanks lead the charge
+      // side-view art: face the target, turning only when it is clearly on the other side
+      if (Math.abs(dx) > 8) h.face = dx > 0 ? 1 : -1;
+      if (d > reach + 4) {
+        // ranged heroes step forward only as far as they need to; tanks lead the charge.
+        // Melee heroes go to the side of their target, so the two meet face to face
         if (h.holdT <= 0) {
           const v = (h.cl === "ranged" ? 44 : h.cl === "tank" ? 62 : 74) * dt;
-          h.x += dx / d * v;
-          h.y += dy / d * v;
+          let gx = tg.x, gy = tg.y;
+          if (h.cl !== "ranged" && !gate) {
+            gx = tg.x + (h.x < tg.x ? -1 : 1) * reach * 0.85;
+            gy = tg.y + 4;
+          }
+          const ex = gx - h.x, ey = gy - h.y, e = Math.hypot(ex, ey) || 1;
+          h.x += ex / e * Math.min(e, v);
+          h.y += ey / e * Math.min(e, v);
         }
         continue;
       }
@@ -19747,14 +19765,22 @@
       }
       let tg = m.fly ? heroes.reduce((a, h) => !a || h.y > a.y ? h : a, null) : bfNearest(heroes, m.x, m.y);
       if (tg && !m.fly && Math.hypot(tg.x - m.x, tg.y - m.y) > 190 && !m.boss) tg = null;
-      const gx = tg ? tg.x : m.x + (BF_W / 2 - m.x) * 0.02, gy = tg ? tg.y : BF_CAMP + 10;
-      const dx = gx - m.x, dy = gy - m.y, d = Math.hypot(dx, dy);
-      if (!tg || d > m.range + (m.boss ? 52 : 14)) {
-        const v = m.speed * dt * (m.mvWarn ? 0.3 : 1);
-        m.x += dx / Math.max(1, d) * v;
-        m.y += dy / Math.max(1, d) * v;
+      const reach = m.range + (m.boss ? 52 : 14);
+      const dx = tg ? tg.x - m.x : 0, dy = tg ? tg.y - m.y : BF_CAMP + 10 - m.y, d = Math.hypot(dx, dy);
+      // a boss winding up a breath keeps facing where it will breathe
+      if (tg && Math.abs(dx) > 8 && !(m.mvWarn && m.zones?.[0]?.strip)) m.dir = dx > 0 ? 1 : -1;
+      if (!tg || d > reach + 6) {
+        // melee monsters walk to the side of their hero, the way the side-view art fights
+        let gx = tg ? tg.x : m.x, gy = tg ? tg.y : BF_CAMP + 10;
+        if (tg && !m.fly && m.range < 60) {
+          gx = tg.x + (m.x < tg.x ? -1 : 1) * reach * 0.85;
+          gy = tg.y - 4;
+        }
+        const ex = gx - m.x, ey = gy - m.y, e = Math.max(1, Math.hypot(ex, ey));
+        const v = Math.min(e, m.speed * dt * (m.mvWarn ? 0.3 : 1));
+        m.x += ex / e * v;
+        m.y += ey / e * v;
         m.dist += v;
-        if (Math.abs(dx) > 2) m.dir = dx > 0 ? 1 : -1;
         if (m.y >= BF_CAMP - 4) {
           bf.camp -= m.boss ? 40 : 6 + bf.gi;
           m.hp = 0;
@@ -19791,10 +19817,11 @@
       const r = (m.boss ? 46 : 22) + 6, dx = h.x - m.x, dy = h.y - m.y, d = Math.hypot(dx, dy) || 0.1;
       if (d < r) {
         const p = (r - d) * Math.min(1, dt * 10);
-        h.x += dx / d * p * 0.7;
-        h.y += dy / d * p * 0.7;
-        m.x -= dx / d * p * 0.3;
-        m.y -= dy / d * p * 0.3;
+        const mk = m.boss ? 0 : 0.3;
+        h.x += dx / d * p * (1 - mk);
+        h.y += dy / d * p * (1 - mk);
+        m.x -= dx / d * p * mk;
+        m.y -= dy / d * p * mk;
       }
     }
     for (const o of [...heroes, ...bf.mons]) {
@@ -20003,7 +20030,8 @@
         c.globalAlpha = 0.25 + q * 0.25;
         c.fillStyle = color;
         c.beginPath();
-        if (z.band) c.rect(8, z.y - z.h / 2, BF_W - 16, z.h);
+        if (z.strip) c.rect(z.x0, z.y - z.h / 2, z.x1 - z.x0, z.h);
+        else if (z.band) c.rect(8, z.y - z.h / 2, BF_W - 16, z.h);
         else c.arc(z.x, z.y, z.r, 0, Math.PI * 2);
         c.fill();
         c.globalAlpha = 1;
@@ -20013,9 +20041,9 @@
         c.strokeStyle = color;
         c.stroke();
         c.setLineDash([]);
-        const zx = z.band ? BF_W / 2 : z.x, zy = z.y;
+        const zx = z.strip ? (z.x0 + z.x1) / 2 : z.band ? BF_W / 2 : z.x, zy = z.y;
         c.beginPath();
-        c.arc(zx, zy, (z.band ? 40 : z.r) * (1 - q * 0.6) + 8, 0, Math.PI * 2);
+        c.arc(zx, zy, (z.band || z.strip ? 40 : z.r) * (1 - q * 0.6) + 8, 0, Math.PI * 2);
         c.lineWidth = 2 + q * 2;
         c.stroke();
         c.restore();
@@ -20044,6 +20072,11 @@
         }
         c.save();
         if (h.flash > 0) c.globalAlpha = 0.55;
+        // turn over a moment, like the bosses do, instead of flipping in one frame
+        const fv = Math.abs(h.fv) < 0.15 ? Math.sign(h.fv || 1) * 0.15 : h.fv;
+        c.translate(h.x, h.y);
+        c.scale(fv, 1);
+        c.translate(-h.x, -h.y);
         drawHero(c, h.id, h.x, h.y, BF_HERO_K, t2 + h.slot * 0.7, h.anim, true, h.cast);
         c.restore();
         bfBar(c, h.x - 15, h.y + 17, 30, 4, h.u.hp / h.u.max, h.u.hp < h.u.max * 0.4 ? "#ffb02e" : "#5fe07a");
@@ -20109,7 +20142,8 @@
         c.fillStyle = f.col;
         c.globalAlpha = (1 - q) * 0.55;
         c.beginPath();
-        if (f.z.band) c.rect(0, f.z.y - f.z.h / 2, BF_W, f.z.h);
+        if (f.z.strip) c.rect(f.z.x0, f.z.y - f.z.h / 2, f.z.x1 - f.z.x0, f.z.h);
+        else if (f.z.band) c.rect(0, f.z.y - f.z.h / 2, BF_W, f.z.h);
         else c.arc(f.z.x, f.z.y, f.z.r * (1 + q * 0.2), 0, Math.PI * 2);
         c.fill();
       } else if (f.k === "grave") {
