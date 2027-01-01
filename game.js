@@ -20105,6 +20105,204 @@
     bf.fx.push({ k: "ring", x: m.x, y: m.y, r: 140, col, t: 0, life: 0.8 });
     bfShake(0.4);
   }
+  // ---------- Battlefield hero specials: each hero's own skill, not just a bigger hit ----------
+  // things that land a moment later (a pillar of light, arrows falling, the blizzard setting in)
+  function bfLater(delay, fn) {
+    (bf.later ??= []).push({ t: bf.t + delay, fn });
+  }
+  function bfRunLater() {
+    if (!bf.later?.length) return;
+    const due = bf.later.filter((e) => bf.t >= e.t);
+    if (!due.length) return;
+    bf.later = bf.later.filter((e) => bf.t < e.t);
+    for (const e of due) e.fn();
+  }
+  // the spot where a circle of radius r catches the most monsters, among those the hero can reach
+  function bfCluster(h, r, reach = 260) {
+    const live = bf.mons.filter((m) => m.hp > 0 && Math.hypot(m.x - h.x, m.y - h.y) < reach);
+    let best = null, bn = 0;
+    for (const m of live) {
+      const n = live.filter((o) => Math.hypot(o.x - m.x, o.y - m.y) < r).length;
+      if (n > bn) {
+        bn = n;
+        best = m;
+      }
+    }
+    return best;
+  }
+  function bfInR(x, y, r) {
+    return bf.mons.filter((m) => m.hp > 0 && Math.hypot(m.x - x, m.y - y) < r);
+  }
+  function bfFreeze(m, dur) {
+    const d = m.boss ? dur * 0.5 : dur;
+    m.stunT = Math.max(m.stunT ?? 0, d);
+    m.iceT = Math.max(m.iceT ?? 0, d);
+  }
+  var bfSealId = 0;
+  function bfCast(h, tg, gate) {
+    // the main game's multipliers are tuned for its own pace; the Battlefield uses a share of them
+    const sk = h.def.skill, col = bfHeroCol(h), base = h.dmg * BF_SKILL_K, mult = sk.mult ?? 2.5;
+    h.mana = 0;
+    h.fullAt = void 0;
+    h.cast = 0.5;
+    h.castAt = bf.t;
+    bf.fx.push({ k: "text", x: h.x, y: h.y - 58, text: sk.name, col, t: 0, life: 1.1, size: 13 });
+    play(SKILL_SFX[sk.kind] ?? "spark");
+    bfBurstParts(h.x, h.y - 10, 14, [col, "#ffffff"], { kind: "star", speed: 100, life: 0.5, r: 2.2 });
+    if (gate) {
+      // against the gate itself every special is one big blow
+      bfHitGate(base * mult);
+      bfSkillParts(h, tg, 60);
+      return;
+    }
+    switch (sk.kind) {
+      case "judgment": {
+        // a pillar of light falls on the toughest foe in sight
+        const t = bf.mons.filter((m) => m.hp > 0 && Math.hypot(m.x - h.x, m.y - h.y) < 280).reduce((a, m) => !a || m.hp > a.hp ? m : a, null) ?? tg;
+        bf.fx.push({ k: "pillar", x: t.x, y: t.y, col, t: 0, life: 0.8 });
+        bfLater(0.22, () => {
+          if (t.hp <= 0) return;
+          bfHitMon(t, base * mult, col);
+          t.stunT = Math.max(t.stunT ?? 0, t.boss ? 0.3 : 0.7);
+          bfBurstParts(t.x, t.y - 10, 26, [col, "#ffffff", "#fff2b0"], { kind: "spark", speed: 260, life: 0.5 });
+          bf.fx.push({ k: "ring", x: t.x, y: t.y + 6, r: 60, col, t: 0, life: 0.5 });
+          for (const o of bfInR(t.x, t.y, 50)) if (o !== t) bfHitMon(o, base * 1.5, col);
+          bfShake(0.15);
+        });
+        break;
+      }
+      case "eclipse": {
+        // the duelist steps beside the target and cuts six times
+        const t = tg, side = h.x < t.x ? -1 : 1;
+        bfBurstParts(h.x, h.y - 10, 16, ["#2a1030", "#b04aff"], { kind: "smoke", speed: 50, life: 0.5, r: 6 });
+        h.x = Math.max(16, Math.min(BF_W - 16, t.x + side * 24));
+        h.y = t.y + 4;
+        h.face = -side;
+        for (let i = 0; i < 6; i++) bfLater(0.05 + i * 0.08, () => {
+          if (t.hp <= 0) return;
+          bfHitMon(t, base * mult / 6, i === 5 ? col : "#e0b0ff");
+          bf.fx.push({ k: "slash", x: t.x + (Math.random() - 0.5) * 10, y: t.y - 10 + (Math.random() - 0.5) * 14, a: i * 1.1 + Math.random(), col: i % 2 ? col : "#b04aff", t: 0, life: 0.22, big: true });
+          bfBurstParts(t.x, t.y - 10, 5, [col, "#ffffff"], { kind: "spark", speed: 160, life: 0.25 });
+        });
+        break;
+      }
+      case "rain": {
+        // a volley falls over the biggest group
+        const c0 = bfCluster(h, sk.r ?? 60) ?? tg, r = sk.r ?? 60;
+        for (let i = 0; i < 16; i++) {
+          const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * r;
+          bf.fx.push({ k: "drop", x: c0.x + Math.cos(a) * d, y: c0.y + Math.sin(a) * d * 0.7, col, t: -i * 0.03, life: 0.32 });
+        }
+        bf.fx.push({ k: "ring", x: c0.x, y: c0.y, r: r * 1.2, col, t: 0, life: 0.8 });
+        bfLater(0.4, () => {
+          for (const m of bfInR(c0.x, c0.y, r)) bfHitMon(m, base * mult, col);
+          bfBurstParts(c0.x, c0.y, 18, ["#c8a878", "#8a6a48"], { kind: "chip", speed: 90, up: -60, g: 300, life: 0.5, r: 1.8, jit: r });
+        });
+        break;
+      }
+      case "blizzard": {
+        // a storm of ice over the biggest group: damage, then everyone inside freezes
+        const c0 = bfCluster(h, sk.r ?? 95) ?? tg, r = sk.r ?? 95;
+        bf.fx.push({ k: "frost", x: c0.x, y: c0.y, r, col, t: 0, life: 1.1 });
+        for (let i = 0; i < 40; i++) {
+          const a = Math.random() * Math.PI * 2, d = Math.random() * r;
+          bfPart({ x: c0.x + Math.cos(a) * d, y: c0.y + Math.sin(a) * d * 0.7 - 30, vx: 40 * Math.cos(a + 1.6), vy: 30 + Math.random() * 30, drag: 0.6, life: 0.8 + Math.random() * 0.4, r: 1.6 + Math.random() * 2, col: i % 3 ? "#e8f8ff" : col, kind: i % 2 ? "star" : "dot" });
+        }
+        bfLater(0.3, () => {
+          for (const m of bfInR(c0.x, c0.y, r)) {
+            bfHitMon(m, base * mult, col);
+            bfFreeze(m, sk.stun ?? 1.2);
+          }
+        });
+        break;
+      }
+      case "seals": {
+        // paper seals fly to three foes and tie them together: what one takes, the others share
+        const group = ++bfSealId, n = sk.n ?? 3;
+        const list = bf.mons.filter((m) => m.hp > 0).sort((a, b2) => Math.hypot(a.x - tg.x, a.y - tg.y) - Math.hypot(b2.x - tg.x, b2.y - tg.y)).slice(0, n);
+        list.forEach((m, i) => {
+          bf.fx.push({ k: "seal", x1: h.x, y1: h.y - 20, x2: m.x, y2: m.y - 14, col, t: -i * 0.06, life: 0.3 });
+          bfLater(0.3 + i * 0.06, () => {
+            if (m.hp <= 0) return;
+            m.sealT = sk.dur ?? 4;
+            m.seal = group;
+            bfHitMon(m, base * mult, col);
+            bfBurstParts(m.x, m.y - 14, 8, [col, "#ffffff"], { kind: "star", speed: 90, life: 0.45 });
+          });
+        });
+        break;
+      }
+      default: {
+        bfHitMon(tg, base * mult, col);
+        for (const m of bfInR(tg.x, tg.y, sk.r ?? 60)) if (m !== tg) bfHitMon(m, base * mult * 0.5, col);
+        bfSkillParts(h, tg, sk.r ?? 60);
+      }
+    }
+  }
+  // the charm seals' threads between the monsters they tie together
+  function bfDrawSeals(c, t2) {
+    const groups = {};
+    for (const m of bf.mons) if (m.hp > 0 && m.sealT > 0) (groups[m.seal] ??= []).push(m);
+    for (const g of Object.values(groups)) {
+      if (g.length < 2) continue;
+      c.save();
+      c.strokeStyle = "rgba(255,154,224,.8)";
+      c.lineWidth = 2;
+      c.setLineDash([6, 4]);
+      c.lineDashOffset = -t2 * 30;
+      c.beginPath();
+      g.forEach((m, i) => {
+        const p = BF25.on ? bfProj(m.x, m.y - 14) : { X: m.x, Y: m.y - 14 };
+        i ? c.lineTo(p.X, p.Y) : c.moveTo(p.X, p.Y);
+      });
+      c.stroke();
+      c.restore();
+    }
+  }
+  // a frozen monster sits in a block of ice
+  function bfDrawIce(c, m, k) {
+    const w = m.size * k * 1.1, hh = m.size * k * 1.5;
+    c.save();
+    if (m.boss) {
+      // a boss is too big for a block: frost creeps over the ground and spikes of ice grip its feet
+      c.globalAlpha = Math.min(1, m.iceT * 3) * 0.7;
+      c.fillStyle = "rgba(190,234,255,.6)";
+      c.beginPath();
+      c.ellipse(m.x, m.y + 4, w * 0.9, w * 0.28, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#e8f8ff";
+      c.strokeStyle = "#7ac8ee";
+      c.lineWidth = 1.2;
+      for (let i = 0; i < 7; i++) {
+        const x = m.x + (i - 3) * w * 0.22, h2 = 10 + (i * 7 % 5) * 4;
+        c.beginPath();
+        c.moveTo(x - 5, m.y + 6);
+        c.lineTo(x, m.y + 6 - h2);
+        c.lineTo(x + 5, m.y + 6);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      }
+      c.restore();
+      return;
+    }
+    c.globalAlpha = Math.min(1, m.iceT * 3) * 0.55;
+    c.fillStyle = "#bfeaff";
+    c.strokeStyle = "#ffffff";
+    c.lineWidth = 1.5;
+    rr(c, m.x - w, m.y - hh - 4, w * 2, hh + 10, 6);
+    c.fill();
+    c.stroke();
+    c.globalAlpha *= 0.8;
+    c.beginPath();
+    c.moveTo(m.x - w * 0.6, m.y - hh + 4);
+    c.lineTo(m.x - w * 0.2, m.y - hh * 0.4);
+    c.moveTo(m.x + w * 0.3, m.y - hh + 2);
+    c.lineTo(m.x + w * 0.6, m.y - hh * 0.6);
+    c.stroke();
+    c.restore();
+  }
+  var bfSharing = false, BF_SKILL_K = 0.3;
   function bfWave(wave) {
     const b = bf.board, gi = bf.gi, q = [];
     const lo = Math.min(8, (wave - 1) * 2), hi = Math.min(9, lo + 3), n = 6 + wave * 2 + Math.floor(gi / 2);
@@ -20226,7 +20424,7 @@
       bf.units.push({
         u, slot: i, id: u.id, def, cl: bfClass(u.id), x: p.x + (n > 1 ? (k - (n - 1) / 2) * 24 : 0), y: p.y + (k % 2) * 6,
         dmg: BF_BASE_DPS[bfClass(u.id)] / def.rate * BF_STAR_DMG[u.st ?? 1] * (1 + lv * HERO_LEVEL_BONUS), rate: def.rate * (1 + lv * HERO_LEVEL_SPEED),
-        range: bfClass(u.id) === "ranged" ? 70 + (def.range - 150) * 0.9 : 30, cd: Math.random() * 0.6, mana: Math.random() * 2,
+        range: bfClass(u.id) === "ranged" ? 70 + (def.range - 150) * 0.9 : 30, cd: Math.random() * 0.6, mana: u.mana ?? Math.random() * 2,
         anim: 0, cast: 0, stunT: 0, burnT: 0, blindT: 0, goal: null, holdT: 0, flash: 0, face: 1, fv: 1
       });
     }));
@@ -20263,6 +20461,12 @@
       const a = Math.min(m.shell, d);
       m.shell -= a;
       d -= a;
+    }
+    // charm seals: the other sealed monsters take half of it too
+    if (m.sealT > 0 && !bfSharing) {
+      bfSharing = true;
+      for (const o of bf.mons) if (o !== m && o.hp > 0 && o.sealT > 0 && o.seal === m.seal) bfHitMon(o, d * 0.5, "#ff9ae0");
+      bfSharing = false;
     }
     m.hp -= d;
     m.flash = 0.12;
@@ -20389,6 +20593,7 @@
   function bfUpdate(dt) {
     if (bf.over) return;
     bf.t += dt;
+    bfRunLater();
     for (const f of bf.fx) f.t += dt;
     bf.fx = bf.fx.filter((f) => f.t < f.life);
     bfPartsUpdate(dt);
@@ -20425,6 +20630,9 @@
       for (const k of ["stunT", "burnT", "blindT"]) h[k] = Math.max(0, h[k] - dt);
       if (h.burnT > 0) h.u.hp = Math.max(1, h.u.hp - h.u.max * 0.02 * dt);
       if (h.stunT > 0) continue;
+      // the skill charges all fight long, walking included, and carries over to the next wave
+      h.mana += dt;
+      h.u.mana = h.mana;
       // a hero you dragged walks there first, then holds the spot for a moment
       if (h.goal) {
         const dx = h.goal.x - h.x, dy = h.goal.y - h.y, d = Math.hypot(dx, dy);
@@ -20467,7 +20675,6 @@
         continue;
       }
       h.cd -= h.burnT > 0 ? dt * 0.5 : dt;
-      h.mana += dt;
       if (h.cd > 0) continue;
       h.cd = 1 / h.rate;
       h.anim = 0.18;
@@ -20475,20 +20682,13 @@
       const col = RARITIES[h.def.rarity].glow;
       // the skill goes off once the hero has glowed charged for a moment
       const sk = h.def.skill, big = h.mana >= sk.every && bf.t - (h.fullAt ?? bf.t) >= 0.5;
-      let dmg = h.dmg * (big ? sk.mult ?? 2.5 : 1);
-      if (gate) bfHitGate(dmg);
-      else bfHitMon(tg, dmg, big ? "#ffd24a" : "#fff");
       if (big) {
-        // the hero's skill: a big hit that also splashes the monsters around the target
-        h.mana = 0;
-        h.cast = 0.5;
-        h.castAt = bf.t;
-        for (const m of bf.mons) if (m !== tg && m.hp > 0 && Math.hypot(m.x - tg.x, m.y - tg.y) < (sk.r ?? 60)) bfHitMon(m, dmg * 0.5, "#ffd24a");
-        bf.fx.push({ k: "burst", x: tg.x, y: tg.y, r: sk.r ?? 60, col: bfHeroCol(h), t: 0, life: 0.55 });
-        bfSkillParts(h, tg, sk.r ?? 60);
-        bf.fx.push({ k: "text", x: h.x, y: h.y - 58, text: sk.name, col: RARITIES[h.def.rarity].color, t: 0, life: 1, size: 12 });
-        play(SKILL_SFX[sk.kind] ?? "spark");
+        bfCast(h, tg, gate);
+        continue;
       }
+      h.mana += 0.15;
+      if (gate) bfHitGate(h.dmg);
+      else bfHitMon(tg, h.dmg, "#fff");
       if (h.cl === "ranged") bf.fx.push({ k: "line", x1: h.x, y1: h.y - 14, x2: tg.x, y2: tg.y - 8, col, t: 0, life: 0.16 });
       else bf.fx.push({ k: "slash", x: tg.x, y: tg.y - 6, a: Math.atan2(dy, dx), col, t: 0, life: 0.2 });
     }
@@ -20499,6 +20699,13 @@
       m.castT = Math.max(0, m.castT - dt);
       m.stoneT = Math.max(0, m.stoneT - dt);
       m.phaseT = Math.max(0, m.phaseT - dt);
+      m.sealT = Math.max(0, (m.sealT ?? 0) - dt);
+      m.iceT = Math.max(0, (m.iceT ?? 0) - dt);
+      // frozen or struck by light: can't act
+      if (m.stunT > 0) {
+        m.stunT -= dt;
+        continue;
+      }
       if (m.boss && m.mv) {
         m.mvT -= dt;
         if (m.mvT <= 0) {
@@ -21690,7 +21897,7 @@
   }
   // effects: upright ones stand at their point, rings and splashes lie on the ground, lines go end to end
   function bf25Fx(c, f) {
-    if (f.k === "line") {
+    if (f.k === "line" || f.k === "seal") {
       const a = bfProj(f.x1, f.y1), b2 = bfProj(f.x2, f.y2);
       return Object.assign({}, f, { x1: a.X, y1: a.Y, x2: b2.X, y2: b2.Y });
     }
@@ -21704,7 +21911,7 @@
       bfGnd(c, zx, z.y);
       return f;
     }
-    if (f.k === "ring" || f.k === "splat") bfGnd(c, f.x, f.y);
+    if (f.k === "ring" || f.k === "splat" || f.k === "frost") bfGnd(c, f.x, f.y);
     else if (f.x !== void 0) bfBB(c, f.x, f.y);
     return f;
   }
@@ -21964,10 +22171,11 @@
         if (m.phaseT > 0) c.globalAlpha = 0.35;
         if (m.deadAt !== void 0) c.globalAlpha = Math.max(0, Math.min(1, (1.2 - (bf.t - m.deadAt)) / 0.3));
         curMon = m;
-        drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, !m.boss && m.flash > 0.07, false, m.stunT > 0);
+        drawMonster(c, m.type, m.x, m.y, m.dir, t2 + m.id, !m.boss && m.flash > 0.07, m.iceT > 0, m.stunT > 0 && !(m.iceT > 0));
         curMon = null;
         c.restore();
         if (m.deadAt !== void 0) return;
+        if (m.iceT > 0) bfDrawIce(c, m, k);
         if (m.stoneT > 0 || m.shell > 0) {
           c.save();
           c.globalAlpha = 0.5;
@@ -21988,6 +22196,7 @@
       drawItem(o);
       c.restore();
     }
+    bfDrawSeals(c, t2);
     bfDrawParts(c);
     bfDrawShots(c, t2);
     // effects
@@ -22009,11 +22218,67 @@
         c.translate(f.x, f.y);
         c.rotate(f.a);
         c.strokeStyle = f.col;
-        c.lineWidth = 4;
+        c.lineWidth = f.big ? 6 : 4;
         c.lineCap = "round";
         c.beginPath();
-        c.arc(-6, 0, 18, -1 + q, 1 + q);
+        c.arc(-6, 0, f.big ? 26 : 18, -1 + q, 1 + q);
         c.stroke();
+      } else if (f.k === "pillar") {
+        // judgment: a beam of light from the sky
+        c.globalCompositeOperation = "lighter";
+        const w = 22 * (1 - q * 0.6), top = f.y - 320, g = c.createLinearGradient(f.x - w, 0, f.x + w, 0);
+        g.addColorStop(0, f.col + "00");
+        g.addColorStop(0.5, "#ffffff");
+        g.addColorStop(1, f.col + "00");
+        c.globalAlpha = q < 0.2 ? q / 0.2 : (1 - q) / 0.8;
+        c.fillStyle = g;
+        c.fillRect(f.x - w, top, w * 2, f.y - top);
+        c.globalAlpha *= 0.55;
+        c.fillStyle = f.col;
+        c.beginPath();
+        c.ellipse(f.x, f.y + 4, w * 2.4, w * 0.75, 0, 0, Math.PI * 2);
+        c.fill();
+      } else if (f.k === "drop") {
+        // one arrow of the volley, falling
+        if (q >= 0) {
+          const y = f.y - 150 * (1 - q);
+          c.globalAlpha = 1;
+          c.strokeStyle = f.col;
+          c.lineWidth = 2.5;
+          c.lineCap = "round";
+          c.beginPath();
+          c.moveTo(f.x + 7 * (1 - q), y - 20);
+          c.lineTo(f.x, y);
+          c.stroke();
+          c.fillStyle = "#ffffff";
+          c.beginPath();
+          c.arc(f.x, y, 2, 0, Math.PI * 2);
+          c.fill();
+        }
+      } else if (f.k === "seal") {
+        // a paper charm flying to its target
+        if (q >= 0) {
+          c.globalAlpha = 1;
+          c.translate(f.x1 + (f.x2 - f.x1) * q, f.y1 + (f.y2 - f.y1) * q - Math.sin(q * Math.PI) * 30);
+          c.rotate(q * 6);
+          c.fillStyle = "#fff4e0";
+          c.fillRect(-4.5, -8, 9, 16);
+          c.fillStyle = "#e0304a";
+          c.fillRect(-2, -5, 4, 10);
+        }
+      } else if (f.k === "frost") {
+        // the blizzard's frozen ground
+        c.globalAlpha = (1 - q) * 0.5;
+        c.fillStyle = "#cfefff";
+        c.beginPath();
+        c.ellipse(f.x, f.y, f.r, f.r * 0.6, 0, 0, Math.PI * 2);
+        c.fill();
+        c.globalAlpha = 1 - q;
+        c.strokeStyle = "#ffffff";
+        c.lineWidth = 2;
+        c.setLineDash([5, 4]);
+        c.stroke();
+        c.setLineDash([]);
       } else if (f.k === "bolt") {
         c.globalCompositeOperation = "lighter";
         for (const [w, a, col] of [[9, 0.25, f.col], [4, 0.8, f.col], [1.6, 1, "#ffffff"]]) {
