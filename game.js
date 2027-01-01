@@ -19384,7 +19384,9 @@
   function bfMonster(type, wave, k = 1) {
     const def = MONSTERS[type], G = bf.G * (1 + (wave - 1) * 0.18);
     const look = LOOKS[type] ?? {}, shape = look.shape ?? look.arch ?? "";
-    const fly = /bat|wisp|eye|ghost|wraith/.test(shape), caster = /hood|caster|mage|lich/.test(shape) || type.endsWith("_caster");
+    // the role comes from what the monster is: a few drawn looks reuse another shape, so the name decides
+    const nm = def.name ?? "", fly = !def.boss && /\b(Bat|Wisp|Ghost|Spirit|Sprite|Pixie|Seraph|Cherub|Bird|Eye)\b|Stone Gargoyle/.test(nm) && !/Cloud Spirit/.test(nm);
+    const caster = /hood|caster|mage|lich/.test(shape) || /\b(Wraith|Shaman|Priest)\b/.test(nm) || type.endsWith("_caster");
     const hp = Math.round(def.hp * 60 * G * k);
     return {
       id: ++bf.nid, type, x: BF_GATE.x + (Math.random() - 0.5) * 70, y: BF_GATE.y + 30, hp, max: hp,
